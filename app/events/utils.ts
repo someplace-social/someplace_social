@@ -60,7 +60,7 @@ export function formatRecurrenceText(
   frequencyNotes?: string
 ): string {
   const freq = (frequency || '').trim();
-  const notes = (frequencyNotes || '').trim();
+  const notes = extractAnchorDate(frequencyNotes).cleanedNotes;
   if (freq && notes) {
     if (notes.startsWith(',') || notes.startsWith('.')) {
       return `${freq}${notes}`;
@@ -323,6 +323,9 @@ const MONTH_NAME_TO_NUM: Record<string, number> = {
   dec: 12, december: 12, diciembre: 12, dic: 12,
 };
 
+const BIWEEKLY_REGEX =
+  /\b(?:bi[-\s]?weekly|every\s+other\s+week|every\s+(?:2|two)\s+weeks?|alternating\s+weeks?)\b/i;
+
 const BIMONTHLY_REGEX =
   /\b(?:bi[-\s]?monthly|every\s+other\s+month|every\s+(?:2|two)\s+months?)\b/i;
 
@@ -331,6 +334,8 @@ const EVERY_TWO_MONTHS_REGEX =
 
 const IRREGULAR_NEXT_DATE_REGEX =
   /^Irregular\s*[—–-]\s*Next:\s*(\d{4})-(\d{2})-(\d{2})\b/i;
+
+const ANCHOR_DATE_REGEX = /\bAnchor:\s*(\d{4})-(\d{2})-(\d{2})\b/gi;
 
 const ORDINAL_TOKEN_PATTERN =
   '(?:1st|first|primer[oa]?|2nd|second|segund[oa]|3rd|third|tercer[oa]?|4th|fourth|cuart[oa]|5th|fifth|quint[oa]|last|final|ultimo|últim[oa])';
@@ -349,15 +354,7 @@ export type DateOfMonthPattern = {
   isLastDay: boolean;
 };
 
-export function parseIrregularNextDate(
-  frequencyNotes?: string
-): { year: number; month: number; day: number } | null {
-  if (!frequencyNotes) return null;
-  const match = frequencyNotes.trim().match(IRREGULAR_NEXT_DATE_REGEX);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+function parseValidLocalDate(year: number, month: number, day: number): Date | null {
   if (year < 2020 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
     return null;
   }
@@ -369,6 +366,53 @@ export function parseIrregularNextDate(
   ) {
     return null;
   }
+  return probe;
+}
+
+export function extractAnchorDate(frequencyNotes?: string): {
+  anchorDate: Date | null;
+  cleanedNotes: string;
+} {
+  if (!frequencyNotes) {
+    return { anchorDate: null, cleanedNotes: '' };
+  }
+  let anchorDate: Date | null = null;
+  const withSentinel = frequencyNotes.replace(
+    ANCHOR_DATE_REGEX,
+    (_full, y: string, m: string, d: string) => {
+      if (!anchorDate) {
+        anchorDate = parseValidLocalDate(Number(y), Number(m), Number(d));
+      }
+      return '\u0000';
+    }
+  );
+  if (!withSentinel.includes('\u0000')) {
+    return { anchorDate: null, cleanedNotes: frequencyNotes.trim() };
+  }
+  const cleanedNotes = withSentinel
+    .replace(/([;,|·•—–-])\s*\u0000\s*[;,|·•—–-]+/g, '$1 ')
+    .replace(/^\s*[;,|·•—–-]*\s*\u0000\s*[;,|·•—–-]*\s*|\s*[;,|·•—–-]*\s*\u0000\s*[;,|·•—–-]*\s*$/g, '')
+    .replace(/\s*[;,|·•—–-]+\s*\u0000\s*/g, ' ')
+    .replace(/\s*\u0000\s*/g, ' ')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return { anchorDate, cleanedNotes };
+}
+
+export function parseIrregularNextDate(
+  frequencyNotes?: string
+): { year: number; month: number; day: number } | null {
+  const { cleanedNotes } = extractAnchorDate(frequencyNotes);
+  if (!cleanedNotes) return null;
+  const match = cleanedNotes.match(IRREGULAR_NEXT_DATE_REGEX);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!parseValidLocalDate(year, month, day)) {
+    return null;
+  }
   return { year, month, day };
 }
 
@@ -376,7 +420,8 @@ export function parseDateOfMonthPattern(
   frequency?: string,
   frequencyNotes?: string
 ): DateOfMonthPattern {
-  const combined = [frequency, frequencyNotes].filter(Boolean).join(' ').trim();
+  const { cleanedNotes } = extractAnchorDate(frequencyNotes);
+  const combined = [frequency, cleanedNotes].filter(Boolean).join(' ').trim();
   if (!combined) {
     return { isDateOfMonth: false, days: [], isLastDay: false };
   }
@@ -444,18 +489,17 @@ function matchesOrdinalFlags(flags: OrdinalFlags, occurrence: number, isLast: bo
 }
 
 export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Date()): boolean {
-  if (!frequencyNotes) return true;
-  const cleaned = frequencyNotes.trim();
-  if (!cleaned) return true;
+  const { cleanedNotes } = extractAnchorDate(frequencyNotes);
+  if (!cleanedNotes) return true;
   if (
     /\b(?:irregular|hiatus|paused|cancelled|canceled|on hold|inactive|tbd|not on a fixed week)\b/i.test(
-      cleaned
+      cleanedNotes
     )
   ) {
     return false;
   }
   const targetMonth = targetDate.getMonth() + 1;
-  const exceptMatch = cleaned.match(
+  const exceptMatch = cleanedNotes.match(
     /\b(?:except|excluding|no meetings? in|off in)\s+([a-zA-Z]+)(?:\s*(?:and|&|,)\s*([a-zA-Z]+))?\b/i
   );
   if (exceptMatch) {
@@ -466,7 +510,7 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
   }
 
   const ranges: [number, number][] = [];
-  for (const rangeMatch of cleaned.matchAll(
+  for (const rangeMatch of cleanedNotes.matchAll(
     /\b([a-zA-Z]{3,10})\s*(?:[\u2013\u2014\-]|--|\bto\b|\bthrough\b|\bthru\b|\ba\b)\s*([a-zA-Z]{3,10})\b/gi
   )) {
     const startMonth = MONTH_NAME_TO_NUM[rangeMatch[1].toLowerCase()];
@@ -484,7 +528,7 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
     );
     if (!inAnyRange) return false;
   } else {
-    const singleMonthMatch = cleaned.match(/\b([a-zA-Z]{3,10})\s+only\b/i);
+    const singleMonthMatch = cleanedNotes.match(/\b([a-zA-Z]{3,10})\s+only\b/i);
     if (singleMonthMatch) {
       const m = MONTH_NAME_TO_NUM[singleMonthMatch[1].toLowerCase()];
       if (m && targetMonth !== m) {
@@ -493,27 +537,27 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
     }
   }
 
-  if (/\bsummer\b/i.test(cleaned) && (targetMonth < 6 || targetMonth > 8)) {
+  if (/\bsummer\b/i.test(cleanedNotes) && (targetMonth < 6 || targetMonth > 8)) {
     return false;
   }
-  if (/\bwinter\b/i.test(cleaned) && targetMonth !== 12 && targetMonth > 2) {
+  if (/\bwinter\b/i.test(cleanedNotes) && targetMonth !== 12 && targetMonth > 2) {
     return false;
   }
-  if (/\bspring\b/i.test(cleaned) && (targetMonth < 3 || targetMonth > 5)) {
+  if (/\bspring\b/i.test(cleanedNotes) && (targetMonth < 3 || targetMonth > 5)) {
     return false;
   }
-  if (/\b(?:fall|autumn)\b/i.test(cleaned) && (targetMonth < 9 || targetMonth > 11)) {
+  if (/\b(?:fall|autumn)\b/i.test(cleanedNotes) && (targetMonth < 9 || targetMonth > 11)) {
     return false;
   }
-  const hasEvenMonths = /\b(?:even\s*months?|months?[\s,]+even|meses\s*pares)\b/i.test(cleaned);
-  const hasOddMonths = /\b(?:odd\s*months?|months?[\s,]+odd|meses\s*impares)\b/i.test(cleaned);
+  const hasEvenMonths = /\b(?:even\s*months?|months?[\s,]+even|meses\s*pares)\b/i.test(cleanedNotes);
+  const hasOddMonths = /\b(?:odd\s*months?|months?[\s,]+odd|meses\s*impares)\b/i.test(cleanedNotes);
   if (hasEvenMonths && !hasOddMonths) {
     return targetMonth % 2 === 0;
   }
   if (hasOddMonths && !hasEvenMonths) {
     return targetMonth % 2 !== 0;
   }
-  if (!hasEvenMonths && !hasOddMonths && EVERY_TWO_MONTHS_REGEX.test(cleaned)) {
+  if (!hasEvenMonths && !hasOddMonths && EVERY_TWO_MONTHS_REGEX.test(cleanedNotes)) {
     return targetMonth % 2 === 0;
   }
   return true;
@@ -542,8 +586,17 @@ function getWeekNumber(d: Date): number {
   return Math.ceil(((target.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
+function getMondayWeekStartEpochDay(d: Date): number {
+  const epochDay = Math.floor(
+    Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000
+  );
+  const dayOffsetFromMon = (d.getDay() + 6) % 7;
+  return epochDay - dayOffsetFromMon;
+}
+
 export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
-  const nextIrregular = parseIrregularNextDate(event.frequencyNotes);
+  const { anchorDate, cleanedNotes } = extractAnchorDate(event.frequencyNotes);
+  const nextIrregular = parseIrregularNextDate(cleanedNotes);
   if (nextIrregular) {
     return (
       targetDate.getFullYear() === nextIrregular.year &&
@@ -552,7 +605,7 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
     );
   }
 
-  const combinedText = [event.frequency, event.frequencyNotes]
+  const combinedText = [event.frequency, cleanedNotes]
     .map((s) => (s || '').trim())
     .filter(Boolean)
     .join(' | ');
@@ -567,8 +620,8 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
     return false;
   }
 
-  if (isDateRecurringEvent(event)) {
-    const pattern = parseDateOfMonthPattern(event.frequency, event.frequencyNotes);
+  if (isDateRecurringEvent({ ...event, frequencyNotes: cleanedNotes })) {
+    const pattern = parseDateOfMonthPattern(event.frequency, cleanedNotes);
     if (!pattern.isDateOfMonth) {
       return false;
     }
@@ -590,7 +643,7 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
   const daySpec =
     (event.dayOfWeek || '').trim() ||
     (event.frequency || '').trim() ||
-    (event.frequencyNotes || '').trim();
+    cleanedNotes;
   if (!matchesDay(daySpec, targetDayName)) {
     return false;
   }
@@ -649,6 +702,14 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
     globalFlags.hasLast
   ) {
     return matchesOrdinalFlags(globalFlags, occurrence, isLast);
+  }
+  if (anchorDate && BIWEEKLY_REGEX.test(combinedText)) {
+    const weeksDiff = Math.round(
+      (getMondayWeekStartEpochDay(targetDate) -
+        getMondayWeekStartEpochDay(anchorDate)) /
+        7
+    );
+    return Math.abs(weeksDiff) % 2 === 0;
   }
   const isBiMonthly = BIMONTHLY_REGEX.test(combinedText);
   const isPlainMonthly =
@@ -776,6 +837,7 @@ export function indexEvents(
     const parsedPrice = freeOrDonation ? 0 : parseEventPrice(ev.price, currencyCode);
     const ageList = Array.isArray(ev.ages) ? ev.ages : [];
     const activityList = Array.isArray(ev.activities) ? ev.activities : [];
+    const cleanedFreqNotes = extractAnchorDate(ev.frequencyNotes).cleanedNotes;
     const searchCorpus = [
       ev.title,
       ev.venue,
@@ -789,7 +851,7 @@ export function indexEvents(
       ev.about,
       ev.notes,
       ev.frequency,
-      ev.frequencyNotes,
+      cleanedFreqNotes,
     ]
       .filter(Boolean)
       .join(' ')

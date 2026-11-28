@@ -18,6 +18,7 @@ import {
   getEventDisplayDetails,
   buildProveItSources,
   parseLastUpdatedDate,
+  getLastUpdatedFromEvents,
   formatIsoDateAttribute,
   groupEventsForDirectory,
 } from './event-helpers';
@@ -119,7 +120,7 @@ describe('next occurrence, invite text, and JSON-LD', () => {
     );
   });
 
-  it('builds formatted schedule lines using frequency text for Varies and date-of-month rows', () => {
+  it('builds formatted schedule lines using frequency text for Varies and date-of-month rows and omits Anchor metadata', () => {
     const potluck = makeEvent({
       title: 'Community Potluck',
       dayOfWeek: 'Varies',
@@ -146,6 +147,16 @@ describe('next occurrence, invite text, and JSON-LD', () => {
       endTime: '',
     });
     assert.equal(buildScheduleLine(lastDay), 'Monthly, Last day');
+
+    const anchoredBiWeekly = makeEvent({
+      title: 'Silent Book Club',
+      dayOfWeek: 'Fri',
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-01-02',
+      startTime: '7:00 PM',
+      endTime: '9:00 PM',
+    });
+    assert.equal(buildScheduleLine(anchoredBiWeekly), 'Fri (Bi-weekly) · 7p – 9p');
   });
 
   it('builds formatted invite text skipping missing fields cleanly', () => {
@@ -255,6 +266,7 @@ describe('last updated date parsing & directory grouping', () => {
     assert.equal(formatIsoDateAttribute('Nov 8, 2026'), '2026-11-08');
     assert.equal(formatIsoDateAttribute('November 8, 2026'), '2026-11-08');
     assert.equal(formatIsoDateAttribute('2026-11-08'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('2026-11-08 04:30:00'), '2026-11-08');
     assert.equal(formatIsoDateAttribute('11/8/2026'), '2026-11-08');
     assert.equal(formatIsoDateAttribute('Date(2026, 10, 8)'), '2026-11-08');
     assert.equal(formatIsoDateAttribute('8 Nov 2026'), '2026-11-08');
@@ -262,6 +274,26 @@ describe('last updated date parsing & directory grouping', () => {
     assert.equal(parseLastUpdatedDate('Recently'), null);
     assert.equal(parseLastUpdatedDate(''), null);
     assert.equal(parseLastUpdatedDate(null), null);
+  });
+
+  it('computes the newest Last Verified date across city rows and returns null when none exist', () => {
+    const events = [
+      makeEvent({ id: '1', lastVerified: '2026-11-02' }),
+      makeEvent({ id: '2', lastVerified: '' }),
+      makeEvent({ id: '3', lastVerified: '11/28/2026' }),
+      makeEvent({ id: '4', lastVerified: 'Date(2026, 10, 15)' }),
+      makeEvent({ id: '5', lastVerified: 'Nov 20, 2026' }),
+      makeEvent({ id: '6', lastVerified: 'invalid' }),
+    ];
+    assert.equal(getLastUpdatedFromEvents(events), 'Nov 28, 2026');
+    assert.equal(
+      getLastUpdatedFromEvents([
+        makeEvent({ id: '1', lastVerified: '' }),
+        makeEvent({ id: '2', lastVerified: 'not a date' }),
+      ]),
+      null
+    );
+    assert.equal(getLastUpdatedFromEvents([]), null);
   });
 
   it('groups daily, weekly, multi-day, monthly, and date-recurring events chronologically into directory buckets', () => {

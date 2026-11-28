@@ -8,6 +8,7 @@ import {
 } from '../lib/cities';
 import {
   ensureExternalUrl,
+  extractAnchorDate,
   formatRecurrenceText,
   formatTimeRange,
   isDateRecurringEvent,
@@ -130,7 +131,7 @@ export function parseLastUpdatedDate(value?: string | null): Date | null {
     );
   }
 
-  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/);
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T|\s)/);
   if (isoMatch) {
     return buildValidUtcNoonDate(
       Number(isoMatch[1]),
@@ -187,6 +188,26 @@ export function parseLastUpdatedDate(value?: string | null): Date | null {
   return null;
 }
 
+export function getLastUpdatedFromEvents(
+  events: Pick<Event, 'lastVerified'>[]
+): string | null {
+  let newestDate: Date | null = null;
+  for (const ev of events) {
+    const parsed = parseLastUpdatedDate(ev.lastVerified);
+    if (!parsed) continue;
+    if (!newestDate || parsed.getTime() > newestDate.getTime()) {
+      newestDate = parsed;
+    }
+  }
+  if (!newestDate) return null;
+  return newestDate.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 export function formatIsoDateAttribute(value?: string | null): string | null {
   const date = parseLastUpdatedDate(value);
   if (!date) return null;
@@ -210,7 +231,10 @@ export function groupEventsForDirectory(events: Event[]): DirectoryGroup[] {
 
     const daySpec =
       (ev.dayOfWeek || '').trim() ||
-      [ev.frequency, ev.frequencyNotes].filter(Boolean).join(' ').trim();
+      [ev.frequency, extractAnchorDate(ev.frequencyNotes).cleanedNotes]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
 
     if (/\b(?:daily|everyday|every day)\b/i.test(daySpec)) {
       dailyEvents.push(ev);
@@ -590,9 +614,9 @@ export function buildScheduleLine(event: Event): string {
   const { start, end } = formatTimeRange(event.startTime, event.endTime);
   const timePart = start && end ? `${start} – ${end}` : start || '';
   const freqRaw = (event.frequency || '').trim();
-  const notesRaw = (event.frequencyNotes || '').trim();
-  const isPlainWeekly = /^weekly$/i.test(freqRaw) && !notesRaw;
-  const recurrencePart = formatRecurrenceText(freqRaw, notesRaw);
+  const notesClean = extractAnchorDate(event.frequencyNotes).cleanedNotes;
+  const isPlainWeekly = /^weekly$/i.test(freqRaw) && !notesClean;
+  const recurrencePart = formatRecurrenceText(freqRaw, notesClean);
   const dayRaw = (event.dayOfWeek || '').trim();
   let whenPart = '';
   if (/^varies$/i.test(dayRaw) || isDateRecurringEvent(event)) {

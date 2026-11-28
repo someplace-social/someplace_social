@@ -30,6 +30,7 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     url2Notes: '',
     about: '',
     notes: '',
+    lastVerified: '',
     database: '',
     ...overrides,
   };

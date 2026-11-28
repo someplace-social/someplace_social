@@ -1,7 +1,8 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getCityBySlug, getAllCitySlugs, SITE_URL } from '../../lib/cities';
-import { getEvents, getLastUpdated } from '../../lib/google-sheets';
+import { getEvents } from '../../lib/google-sheets';
+import { getLastUpdatedFromEvents } from '../../events/event-helpers';
 import CityEventsView from '../../events/CityEventsView';
 
 export const revalidate = 60;
@@ -74,10 +75,8 @@ export default async function CityEventsPage({ params, searchParams }: PageProps
   if (city.slug !== citySlug) {
     permanentRedirect(`/${city.slug}/events`);
   }
-  const [events, lastUpdated] = await Promise.all([
-    getEvents(city),
-    getLastUpdated(city),
-  ]);
+  const events = await getEvents(city);
+  const lastUpdated = getLastUpdatedFromEvents(events);
 
   const breadcrumbsJsonLd = {
     '@context': 'https://schema.org',

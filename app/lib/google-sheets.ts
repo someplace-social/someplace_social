@@ -33,6 +33,7 @@ export type Event = {
   url2Notes: string;
   about: string;
   notes: string;
+  lastVerified: string;
   database: string;
 };
 
@@ -209,49 +210,6 @@ const normalizeHeader = (header: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
 
-const normalizeCityKey = (value: string): string =>
-  value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-
-function formatSheetDate(value: string): string {
-  const gvizDateMatch = value.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})\)$/);
-  if (gvizDateMatch) {
-    const year = parseInt(gvizDateMatch[1], 10);
-    const month = parseInt(gvizDateMatch[2], 10);
-    const day = parseInt(gvizDateMatch[3], 10);
-    const date = new Date(year, month, day);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-  return value;
-}
-
-function parseLastUpdatedRows(rows: string[][]): Map<string, string> | null {
-  if (rows.length < 2) return null;
-  const headerRow = rows[0].map((h) => normalizeHeader(h));
-  const dateColIdx = headerRow.findIndex((h) =>
-    ['lastupdateddate', 'lastupdated', 'updateddate', 'lastupdate'].includes(h)
-  );
-  const cityColIdx = headerRow.findIndex((h) => h === 'city');
-  if (dateColIdx === -1 || cityColIdx === -1) {
-    return null;
-  }
-  const map = new Map<string, string>();
-  for (const row of rows.slice(1)) {
-    const rawDate = (row[dateColIdx] || '').trim();
-    const rawCity = (row[cityColIdx] || '').trim();
-    if (!rawDate || !rawCity || rawDate.toLowerCase() === 'x') continue;
-    map.set(normalizeCityKey(rawCity), formatSheetDate(rawDate));
-  }
-  return map.size > 0 ? map : null;
-}
-
 function findTabGidInHtml(html: string, tabNames: string[]): string | null {
   const targets = new Set(tabNames.map((n) => normalizeHeader(n)));
   const itemNameFirstRegex = /\{[^{}]*?name:\s*["']([^"']+)["'][^{}]*?gid:\s*["'](\d+)["']/gi;
@@ -356,54 +314,8 @@ const HEADER_ALIASES: Record<string, string[]> = {
   url2Notes: ['url2notes', 'url2note'],
   about: ['about', 'description'],
   notes: ['notes', 'note'],
+  lastVerified: ['lastverified', 'lastverifieddate', 'verifieddate', 'verified'],
 };
-
-export async function getLastUpdated(
-  city: CityConfig,
-  revalidateSeconds: number = 30
-): Promise<string | null> {
-  try {
-    const targetId = city.spreadsheetId || MAIN_SPREADSHEET_ID;
-    const tabNames = ['LastUpdate', 'Last Update'];
-    const discoveredGid = await discoverTabGid(targetId, tabNames, revalidateSeconds);
-    const candidateUrls: string[] = [];
-    if (discoveredGid) {
-      candidateUrls.push(
-        `https://docs.google.com/spreadsheets/d/${targetId}/export?format=csv&gid=${discoveredGid}`,
-        `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&gid=${discoveredGid}`
-      );
-    }
-    for (const tabName of tabNames) {
-      candidateUrls.push(
-        `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
-          tabName
-        )}`
-      );
-    }
-    let cityDateMap: Map<string, string> | null = null;
-    for (const url of candidateUrls) {
-      const text = await fetchValidSheetText(url, revalidateSeconds);
-      if (!text) continue;
-      const parsedMap = parseLastUpdatedRows(parseSheetData(text));
-      if (parsedMap) {
-        cityDateMap = parsedMap;
-        break;
-      }
-    }
-    if (!cityDateMap) {
-      return null;
-    }
-    return (
-      cityDateMap.get(normalizeCityKey(city.sheetTab)) ??
-      cityDateMap.get(normalizeCityKey(city.name)) ??
-      cityDateMap.get(normalizeCityKey(city.slug)) ??
-      null
-    );
-  } catch (error) {
-    console.error('Error fetching last updated date:', error);
-    return null;
-  }
-}
 
 export async function getEvents(
   cityOrTab?: CityConfig | string,
@@ -540,6 +452,7 @@ export async function getEvents(
           url2Notes: getValue('url2Notes'),
           about: getValue('about'),
           notes: getValue('notes'),
+          lastVerified: getValue('lastVerified'),
           database: '',
         };
       })

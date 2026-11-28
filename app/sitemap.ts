@@ -1,7 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL, getAllCities } from './lib/cities';
-import { getEvents, getLastUpdated } from './lib/google-sheets';
-import { getEventSlug, parseLastUpdatedDate } from './events/event-helpers';
+import { getEvents } from './lib/google-sheets';
+import {
+  getEventSlug,
+  getLastUpdatedFromEvents,
+  parseLastUpdatedDate,
+} from './events/event-helpers';
 
 export const revalidate = 3600;
 
@@ -11,10 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const cityData = await Promise.all(
     cities.map(async (city) => {
-      const [events, lastUpdatedRaw] = await Promise.all([
-        getEvents(city, 3600),
-        getLastUpdated(city, 3600),
-      ]);
+      const events = await getEvents(city, 3600);
+      const lastUpdatedRaw = getLastUpdatedFromEvents(events);
       return {
         citySlug: city.slug,
         events,
