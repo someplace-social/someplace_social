@@ -2,7 +2,13 @@
 import { useState, useRef, useEffect, useMemo, memo } from 'react';
 import FilterDropdown from './FilterDropdown';
 import PriceFilterDropdown from './PriceFilterDropdown';
-import { ChevronDownIcon, CloseIcon, PinIcon, UsersIcon } from './EventIcons';
+import {
+  ChevronDownIcon,
+  CloseIcon,
+  PinIcon,
+  RotateCcwIcon,
+  UsersIcon,
+} from './EventIcons';
 import { CityPriceConfig } from '../../lib/cities';
 import styles from './FilterControls.module.css';
 
@@ -173,7 +179,6 @@ function FilterDropdownGroup({
         onToggleOption={onToggleAge}
         onClear={onClearAges}
         containerRef={ageRef}
-        flexStyle={isMobile}
       />
       <FilterDropdown
         icon={activityIcon}
@@ -187,7 +192,6 @@ function FilterDropdownGroup({
         onToggleOption={onToggleActivity}
         onClear={onClearActivities}
         containerRef={actRef}
-        flexStyle={isMobile}
       />
       <FilterDropdown
         icon={timeIcon}
@@ -201,7 +205,6 @@ function FilterDropdownGroup({
         onToggleOption={onToggleTime}
         onClear={onClearTimes}
         containerRef={timeRef}
-        flexStyle={isMobile}
       />
       <FilterDropdown
         icon={<PinIcon strokeWidth={2.2} />}
@@ -215,7 +218,6 @@ function FilterDropdownGroup({
         onToggleOption={onToggleArea}
         onClear={onClearAreas}
         containerRef={areaRef}
-        flexStyle={isMobile}
       />
       <PriceFilterDropdown
         priceConfig={priceConfig}
@@ -224,7 +226,7 @@ function FilterDropdownGroup({
         isOpen={openMenu === 'price'}
         onToggleOpen={() => toggleMenu('price')}
         containerRef={priceRef}
-        flexStyle={isMobile}
+        isMobile={isMobile}
       />
     </>
   );
@@ -397,18 +399,23 @@ function FilterControls({
             {renderSearchInput()}
             <div className={styles.mobileFiltersRow}>
               <FilterDropdownGroup isMobile {...sharedDropdownProps} />
+              <button
+                type="button"
+                className={`${styles.mobileResetBtn} ${
+                  hasActiveFilters ? styles.mobileResetBtnActive : ''
+                }`}
+                onClick={onClearAllFilters}
+                disabled={!hasActiveFilters}
+                aria-label={
+                  hasActiveFilters
+                    ? `Reset all ${activeFilterCount} filters`
+                    : 'Reset filters'
+                }
+              >
+                <RotateCcwIcon size={15} strokeWidth={2.2} />
+                <span>Reset</span>
+              </button>
             </div>
-            {hasActiveFilters && (
-              <div className={styles.mobileClearRow}>
-                <button
-                  type="button"
-                  className={styles.clearFiltersBtn}
-                  onClick={onClearAllFilters}
-                >
-                  Reset all filters ({activeFilterCount})
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>

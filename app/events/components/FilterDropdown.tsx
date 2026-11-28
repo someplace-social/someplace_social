@@ -15,7 +15,6 @@ interface FilterDropdownProps {
   onToggleOption: (option: string) => void;
   onClear: () => void;
   containerRef?: Ref<HTMLDivElement>;
-  flexStyle?: boolean;
 }
 
 export default function FilterDropdown({
@@ -30,14 +29,9 @@ export default function FilterDropdown({
   onToggleOption,
   onClear,
   containerRef,
-  flexStyle = false,
 }: FilterDropdownProps) {
   return (
-    <div
-      className={styles.multiSelectWrapper}
-      ref={containerRef}
-      style={flexStyle ? { flex: 1 } : undefined}
-    >
+    <div className={styles.multiSelectWrapper} ref={containerRef}>
       <button
         type="button"
         className={`${styles.multiSelectTrigger} ${
@@ -48,8 +42,10 @@ export default function FilterDropdown({
       >
         <span className={styles.filterTriggerLeft}>
           <span className={styles.filterTriggerIcon}>{icon}</span>
-          <span className={styles.filterCategory}>{category}</span>
-          <span className={styles.filterValue}>{value}</span>
+          <span className={styles.filterTriggerText}>
+            <span className={styles.filterCategory}>{category}</span>
+            <span className={styles.filterValue}>{value}</span>
+          </span>
         </span>
         <ChevronDownIcon
           className={styles.filterChevron}

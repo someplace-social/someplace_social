@@ -12,7 +12,7 @@ interface PriceFilterDropdownProps {
   isOpen: boolean;
   onToggleOpen: () => void;
   containerRef?: Ref<HTMLDivElement>;
-  flexStyle?: boolean;
+  isMobile?: boolean;
 }
 
 export default function PriceFilterDropdown({
@@ -22,7 +22,7 @@ export default function PriceFilterDropdown({
   isOpen,
   onToggleOpen,
   containerRef,
-  flexStyle = false,
+  isMobile = false,
 }: PriceFilterDropdownProps) {
   const isFreeActive = maxPrice === 0;
   const isUnderActive = maxPrice === priceConfig.underValue;
@@ -52,11 +52,7 @@ export default function PriceFilterDropdown({
   };
 
   return (
-    <div
-      className={styles.multiSelectWrapper}
-      ref={containerRef}
-      style={flexStyle ? { flex: 1, minWidth: 120 } : undefined}
-    >
+    <div className={styles.multiSelectWrapper} ref={containerRef}>
       <button
         type="button"
         className={`${styles.multiSelectTrigger} ${
@@ -69,8 +65,10 @@ export default function PriceFilterDropdown({
           <span className={styles.filterTriggerIcon}>
             <TagIcon size={16} strokeWidth={2.2} />
           </span>
-          <span className={styles.filterCategory}>Price</span>
-          <span className={styles.filterValue}>{priceValue}</span>
+          <span className={styles.filterTriggerText}>
+            <span className={styles.filterCategory}>Price</span>
+            <span className={styles.filterValue}>{priceValue}</span>
+          </span>
         </span>
         <ChevronDownIcon
           className={styles.filterChevron}
@@ -80,7 +78,7 @@ export default function PriceFilterDropdown({
         />
       </button>
       {isOpen && (
-        <div className={`${styles.priceMenu} ${flexStyle ? styles.mobilePriceMenu : ''}`}>
+        <div className={`${styles.priceMenu} ${isMobile ? styles.mobilePriceMenu : ''}`}>
           <div className={styles.priceHeaderRow}>
             <span className={styles.priceHeaderTitle}>Price</span>
             <span
