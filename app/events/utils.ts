@@ -90,6 +90,7 @@ export function isFreeOrDonation(price: string): boolean {
   return (
     isFreePrice(p) ||
     p.includes('donation') ||
+    p.includes('pay what you can') ||
     p.includes('aporte') ||
     p.includes('voluntari') ||
     p === '0k'
@@ -101,6 +102,9 @@ export function parseEventPrice(priceStr: string, currencyCode: string = 'USD'):
   const cleaned = priceStr.trim().toLowerCase();
   if (isFreeOrDonation(cleaned)) return 0;
   if (currencyCode === 'COP') {
+    if (/\busd\b/i.test(cleaned)) {
+      return null;
+    }
     const kMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*k/i);
     if (kMatch) {
       return parseFloat(kMatch[1]);
@@ -322,6 +326,12 @@ const MONTH_NAME_TO_NUM: Record<string, number> = {
 const BIMONTHLY_REGEX =
   /\b(?:bi[-\s]?monthly|every\s+other\s+month|every\s+(?:2|two)\s+months?)\b/i;
 
+const EVERY_TWO_MONTHS_REGEX =
+  /\b(?:every\s+other\s+month|every\s+(?:2|two)\s+months?)\b/i;
+
+const IRREGULAR_NEXT_DATE_REGEX =
+  /^Irregular\s*[—–-]\s*Next:\s*(\d{4})-(\d{2})-(\d{2})\b/i;
+
 const ORDINAL_TOKEN_PATTERN =
   '(?:1st|first|primer[oa]?|2nd|second|segund[oa]|3rd|third|tercer[oa]?|4th|fourth|cuart[oa]|5th|fifth|quint[oa]|last|final|ultimo|últim[oa])';
 
@@ -338,6 +348,29 @@ export type DateOfMonthPattern = {
   days: number[];
   isLastDay: boolean;
 };
+
+export function parseIrregularNextDate(
+  frequencyNotes?: string
+): { year: number; month: number; day: number } | null {
+  if (!frequencyNotes) return null;
+  const match = frequencyNotes.trim().match(IRREGULAR_NEXT_DATE_REGEX);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 2020 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  const probe = new Date(year, month - 1, day);
+  if (
+    probe.getFullYear() !== year ||
+    probe.getMonth() + 1 !== month ||
+    probe.getDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
 
 export function parseDateOfMonthPattern(
   frequency?: string,
@@ -414,7 +447,11 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
   if (!frequencyNotes) return true;
   const cleaned = frequencyNotes.trim();
   if (!cleaned) return true;
-  if (/\b(?:irregular|hiatus|paused|cancelled|canceled|on hold|inactive|tbd)\b/i.test(cleaned)) {
+  if (
+    /\b(?:irregular|hiatus|paused|cancelled|canceled|on hold|inactive|tbd|not on a fixed week)\b/i.test(
+      cleaned
+    )
+  ) {
     return false;
   }
   const targetMonth = targetDate.getMonth() + 1;
@@ -476,7 +513,7 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
   if (hasOddMonths && !hasEvenMonths) {
     return targetMonth % 2 !== 0;
   }
-  if (!hasEvenMonths && !hasOddMonths && BIMONTHLY_REGEX.test(cleaned)) {
+  if (!hasEvenMonths && !hasOddMonths && EVERY_TWO_MONTHS_REGEX.test(cleaned)) {
     return targetMonth % 2 === 0;
   }
   return true;
@@ -506,11 +543,24 @@ function getWeekNumber(d: Date): number {
 }
 
 export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
+  const nextIrregular = parseIrregularNextDate(event.frequencyNotes);
+  if (nextIrregular) {
+    return (
+      targetDate.getFullYear() === nextIrregular.year &&
+      targetDate.getMonth() + 1 === nextIrregular.month &&
+      targetDate.getDate() === nextIrregular.day
+    );
+  }
+
   const combinedText = [event.frequency, event.frequencyNotes]
     .map((s) => (s || '').trim())
     .filter(Boolean)
     .join(' | ');
-  if (/\b(?:irregular|hiatus|paused|cancelled|canceled|on hold|inactive|tbd)\b/i.test(combinedText)) {
+  if (
+    /\b(?:irregular|hiatus|paused|cancelled|canceled|on hold|inactive|tbd|not on a fixed week)\b/i.test(
+      combinedText
+    )
+  ) {
     return false;
   }
   if (!isMonthActive(combinedText, targetDate)) {
@@ -606,7 +656,7 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
     !/\b(?:twice|semi)[-\s]?monthly\b/i.test(combinedText) &&
     /\b(?:monthly|once\s+a\s+month|every\s+month)\b/i.test(combinedText);
   if (isPlainMonthly) {
-    return occurrence === 1;
+    return false;
   }
   return true;
 }
@@ -744,10 +794,7 @@ export function indexEvents(
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
-    const isDateRec = isDateRecurringEvent(ev);
-    const activeDays = isDateRec
-      ? [false, false, false, false, false, false, false]
-      : rollingWeek.map((day) => isEventActiveOnDate(ev, day));
+    const activeDays = rollingWeek.map((day) => isEventActiveOnDate(ev, day));
     return {
       ...ev,
       ages: ageList,
@@ -816,10 +863,13 @@ export function filterAndCountEvents(
       if (!hasAgeMatch) continue;
     }
     if (selectedTimes.length > 0) {
-      const matchesTime = selectedTimes.some((tgName) => {
-        const group = timeGroups.find((g) => g.name === tgName);
-        return group ? group.predicate(ev.parsedHour) : false;
-      });
+      const hasStart = Boolean((ev.startTime || '').trim());
+      const matchesTime =
+        hasStart &&
+        selectedTimes.some((tgName) => {
+          const group = timeGroups.find((g) => g.name === tgName);
+          return group ? group.predicate(ev.parsedHour) : false;
+        });
       if (!matchesTime) continue;
     }
     if (selectedActivitiesLower) {
@@ -847,11 +897,15 @@ export function filterAndCountEvents(
         dayCounts[d]++;
       }
     }
-    const isDateRec = isDateRecurringEvent(ev);
-    if (isAllEvents || (queryTerms !== null && isDateRec) || ev.activeDays[activeDayIdx]) {
+    if (isAllEvents || ev.activeDays[activeDayIdx]) {
       currentList.push(ev);
     }
   }
-  currentList.sort((a, b) => a.parsedHour - b.parsedHour);
+  currentList.sort((a, b) => {
+    const aHasTime = Boolean((a.startTime || '').trim());
+    const bHasTime = Boolean((b.startTime || '').trim());
+    if (aHasTime !== bHasTime) return aHasTime ? -1 : 1;
+    return a.parsedHour - b.parsedHour;
+  });
   return { currentList, dayCounts, allCount };
 }

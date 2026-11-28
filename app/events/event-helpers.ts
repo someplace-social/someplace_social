@@ -759,10 +759,12 @@ export function buildEventJsonLd(
     endDate = formatLocalIsoDateTime(endDay, endHour, timeZone);
   }
   const priceConfig = getCityPriceConfig(city);
-  const numericPrice = parseEventPrice(event.price, priceConfig.currencyCode);
+  const hasExplicitUsd = /\busd\b/i.test(event.price || '');
+  const offerCurrencyCode = hasExplicitUsd ? 'USD' : priceConfig.currencyCode;
+  const numericPrice = parseEventPrice(event.price, offerCurrencyCode);
   const resolvedOfferPrice =
     numericPrice !== null
-      ? priceConfig.currencyCode === 'COP'
+      ? offerCurrencyCode === 'COP'
         ? Math.round(numericPrice * 1000)
         : numericPrice
       : null;
@@ -807,7 +809,7 @@ export function buildEventJsonLd(
           offers: {
             '@type': 'Offer',
             price: resolvedOfferPrice,
-            priceCurrency: priceConfig.currencyCode,
+            priceCurrency: offerCurrencyCode,
             availability: 'https://schema.org/InStock',
             url: registrationUrl || canonicalUrl,
           },

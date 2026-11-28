@@ -19,7 +19,6 @@ import {
   indexEvents,
   filterAndCountEvents,
   getEffectivePriceConfig,
-  isDateRecurringEvent,
 } from './utils';
 import {
   getCityToday,
@@ -349,11 +348,18 @@ export default function CityEventsView({
     return groupEventsForDirectory(currentList);
   }, [isAllEventsTab, currentList]);
 
+  const untimedDayEvents = useMemo(() => {
+    if (isAllEventsTab) return [];
+    return currentList.filter((ev) => !(ev.startTime || '').trim());
+  }, [isAllEventsTab, currentList]);
+
   const nextUpEventId = useMemo(() => {
     if (!mounted || activeDayIdx !== 0) return null;
     const now = new Date();
     const nowHour = now.getHours() + now.getMinutes() / 60;
-    const nextEvent = currentList.find((ev) => ev.parsedHour >= nowHour);
+    const nextEvent = currentList.find(
+      (ev) => Boolean((ev.startTime || '').trim()) && ev.parsedHour >= nowHour
+    );
     if (!nextEvent) return null;
     const idx = indexedEvents.indexOf(nextEvent);
     const sourceEvent = idx >= 0 ? allEvents[idx] : nextEvent;
@@ -563,40 +569,70 @@ export default function CityEventsView({
                 );
               })
             ) : (
-              TIME_GROUPS.map((group) => {
-                const groupEvents = currentList.filter((ev) =>
-                  group.predicate(ev.parsedHour)
-                );
-                if (groupEvents.length === 0) return null;
-                return (
-                  <div key={group.name}>
+              <>
+                {TIME_GROUPS.map((group) => {
+                  const groupEvents = currentList.filter(
+                    (ev) =>
+                      Boolean((ev.startTime || '').trim()) &&
+                      group.predicate(ev.parsedHour)
+                  );
+                  if (groupEvents.length === 0) return null;
+                  return (
+                    <div key={group.name}>
+                      <div className={styles.timeGroupHeader}>
+                        {group.name}
+                        <div className={styles.timeGroupLine} />
+                      </div>
+                      {groupEvents.map((ev) => {
+                        const idx = indexedEvents.indexOf(ev);
+                        const sourceEvent = idx >= 0 ? allEvents[idx] : ev;
+                        const uniqueId =
+                          eventKeyMap.get(sourceEvent) || getEventSlug(ev);
+                        return (
+                          <EventCard
+                            key={uniqueId}
+                            domId={`event-card-${uniqueId}`}
+                            event={sourceEvent}
+                            isOpen={openEventId === uniqueId}
+                            isNextUp={uniqueId === nextUpEventId}
+                            city={city}
+                            selectedDate={activeDate}
+                            onToggle={() => handleToggleEvent(sourceEvent, uniqueId)}
+                            onOpenEdit={setEditModalEvent}
+                          />
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+                {untimedDayEvents.length > 0 && (
+                  <div key="time-varies">
                     <div className={styles.timeGroupHeader}>
-                      {group.name}
+                      Time varies
                       <div className={styles.timeGroupLine} />
                     </div>
-                    {groupEvents.map((ev) => {
+                    {untimedDayEvents.map((ev) => {
                       const idx = indexedEvents.indexOf(ev);
                       const sourceEvent = idx >= 0 ? allEvents[idx] : ev;
                       const uniqueId =
                         eventKeyMap.get(sourceEvent) || getEventSlug(ev);
-                      const isDateRec = isDateRecurringEvent(sourceEvent);
                       return (
                         <EventCard
                           key={uniqueId}
                           domId={`event-card-${uniqueId}`}
                           event={sourceEvent}
                           isOpen={openEventId === uniqueId}
-                          isNextUp={uniqueId === nextUpEventId}
+                          isNextUp={false}
                           city={city}
-                          selectedDate={isDateRec ? null : activeDate}
+                          selectedDate={activeDate}
                           onToggle={() => handleToggleEvent(sourceEvent, uniqueId)}
                           onOpenEdit={setEditModalEvent}
                         />
                       );
                     })}
                   </div>
-                );
-              })
+                )}
+              </>
             )}
           </section>
         </div>

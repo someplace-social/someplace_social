@@ -8,7 +8,10 @@ import {
   indexEvents,
   isDateRecurringEvent,
   isEventActiveOnDate,
+  isFreeOrDonation,
   isMonthActive,
+  parseEventPrice,
+  parseIrregularNextDate,
 } from './utils';
 import { expandEventSchedules } from './schedule-splitter';
 import { makeEvent } from './test-fixtures';
@@ -44,6 +47,10 @@ const feb28Sat = new Date(2026, 1, 28);
 const mar3Tue = new Date(2026, 2, 3);
 const mar17Tue = new Date(2026, 2, 17);
 const mar31Tue = new Date(2026, 2, 31);
+const dec6Sun = new Date(2026, 11, 6);
+const dec12Sat = new Date(2026, 11, 12);
+const dec13Sun = new Date(2026, 11, 13);
+const dec19Sat = new Date(2026, 11, 19);
 
 describe('isEventActiveOnDate frequency parsing', () => {
   it('handles Weekly and Weekly, Sat & Sun', () => {
@@ -148,15 +155,12 @@ describe('isEventActiveOnDate frequency parsing', () => {
     assert.equal(isEventActiveOnDate(pluralTue, feb17Tue), true);
   });
 
-  it('defaults plain Monthly with no ordinal to the 1st occurrence', () => {
+  it('keeps bare Monthly without ordinal or Next date directory-only instead of guessing 1st occurrence', () => {
     for (const freq of ['Monthly', 'Once a month', 'Every month']) {
       const ev = makeEvent({ frequency: freq, frequencyNotes: '', dayOfWeek: 'Fri' });
-      assert.equal(isEventActiveOnDate(ev, jan2Fri), true, `${freq} on 1st Fri`);
+      assert.equal(isEventActiveOnDate(ev, jan2Fri), false, `${freq} on 1st Fri`);
       assert.equal(isEventActiveOnDate(ev, jan9Fri), false, `${freq} on 2nd Fri`);
-      assert.equal(isEventActiveOnDate(ev, jan16Fri), false, `${freq} on 3rd Fri`);
-      assert.equal(isEventActiveOnDate(ev, jan23Fri), false, `${freq} on 4th Fri`);
-      assert.equal(isEventActiveOnDate(ev, feb6Fri), true, `${freq} on Feb 1st Fri`);
-      assert.equal(isEventActiveOnDate(ev, feb13Fri), false, `${freq} on Feb 2nd Fri`);
+      assert.equal(isEventActiveOnDate(ev, feb6Fri), false, `${freq} on Feb 1st Fri`);
     }
   });
 
@@ -247,45 +251,92 @@ describe('isEventActiveOnDate frequency parsing', () => {
     assert.equal(isEventActiveOnDate(lastDay, feb28Sat), true);
   });
 
-  it('handles Bi-monthly variations, odd months override, and day-paired ordinals', () => {
-    const variations = [
-      'Bi-monthly',
-      'Bimonthly',
-      'Bi monthly',
-      'Every other month',
-      'Every 2 months',
-    ];
-    for (const freq of variations) {
-      const ev = makeEvent({ frequency: freq, frequencyNotes: '', dayOfWeek: 'Fri' });
-      assert.equal(isEventActiveOnDate(ev, jan2Fri), false, `${freq} in Jan (odd)`);
-      assert.equal(isEventActiveOnDate(ev, feb6Fri), true, `${freq} in Feb (even)`);
-      assert.equal(isEventActiveOnDate(ev, feb13Fri), true, `${freq} in Feb 2nd Fri`);
-    }
-    const oddMonthsEv = makeEvent({
+  it('handles Bi-monthly as twice-monthly and Every other month / Odd/Even Months Only for 2-month cycles', () => {
+    const twiceMonthly = makeEvent({
       frequency: 'Bi-monthly',
-      frequencyNotes: 'Odd months',
+      frequencyNotes: '',
       dayOfWeek: 'Fri',
     });
-    assert.equal(isEventActiveOnDate(oddMonthsEv, jan2Fri), true);
-    assert.equal(isEventActiveOnDate(oddMonthsEv, feb6Fri), false);
-    const ordinalBiMonthlyEv = makeEvent({
-      frequency: 'Every 2 months',
-      frequencyNotes: '1st Fri',
-      dayOfWeek: 'Fri',
-    });
-    assert.equal(isEventActiveOnDate(ordinalBiMonthlyEv, jan2Fri), false);
-    assert.equal(isEventActiveOnDate(ordinalBiMonthlyEv, feb6Fri), true);
-    assert.equal(isEventActiveOnDate(ordinalBiMonthlyEv, feb13Fri), false);
+    assert.equal(isEventActiveOnDate(twiceMonthly, jan2Fri), true);
+    assert.equal(isEventActiveOnDate(twiceMonthly, feb6Fri), true);
+
     const pairedBiMonthlyEv = makeEvent({
       frequency: 'Bi-monthly, 1st Wed & 3rd Thu',
       dayOfWeek: 'Wed, Thu',
     });
+    assert.equal(isEventActiveOnDate(pairedBiMonthlyEv, jan7Wed), true);
     assert.equal(isEventActiveOnDate(pairedBiMonthlyEv, feb4Wed), true);
     assert.equal(isEventActiveOnDate(pairedBiMonthlyEv, feb5Thu), false);
     assert.equal(isEventActiveOnDate(pairedBiMonthlyEv, feb18Wed), false);
     assert.equal(isEventActiveOnDate(pairedBiMonthlyEv, feb19Thu), true);
     assert.equal(isEventActiveOnDate(pairedBiMonthlyEv, feb3Tue), false);
-    assert.equal(isEventActiveOnDate(pairedBiMonthlyEv, jan7Wed), false);
+
+    for (const freq of ['Every other month', 'Every 2 months']) {
+      const ev = makeEvent({ frequency: freq, frequencyNotes: '', dayOfWeek: 'Fri' });
+      assert.equal(isEventActiveOnDate(ev, jan2Fri), false, `${freq} in Jan (odd)`);
+      assert.equal(isEventActiveOnDate(ev, feb6Fri), true, `${freq} in Feb (even)`);
+    }
+
+    const oddMonthsEv = makeEvent({
+      frequency: 'Monthly, 1st Fri',
+      frequencyNotes: 'Odd Months Only',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(isEventActiveOnDate(oddMonthsEv, jan2Fri), true);
+    assert.equal(isEventActiveOnDate(oddMonthsEv, feb6Fri), false);
+
+    const evenMonthsEv = makeEvent({
+      frequency: 'Monthly, 1st Fri',
+      frequencyNotes: 'Even Months Only',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(isEventActiveOnDate(evenMonthsEv, jan2Fri), false);
+    assert.equal(isEventActiveOnDate(evenMonthsEv, feb6Fri), true);
+  });
+
+  it('handles Irregular — Next: YYYY-MM-DD and degrades gracefully when stale or invalid', () => {
+    assert.deepEqual(parseIrregularNextDate('Irregular — Next: 2026-12-12'), {
+      year: 2026,
+      month: 12,
+      day: 12,
+    });
+    assert.deepEqual(parseIrregularNextDate('Irregular — Next: 2026-12-06; day and time vary'), {
+      year: 2026,
+      month: 12,
+      day: 6,
+    });
+    assert.equal(parseIrregularNextDate('Irregular — Next: 2026-02-30'), null);
+    assert.equal(parseIrregularNextDate('Irregular — weekday varies'), null);
+
+    const artistsClub = makeEvent({
+      id: 'MDE0231',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly',
+      frequencyNotes: 'Irregular — Next: 2026-12-12; day and time vary',
+      startTime: '',
+      endTime: '',
+    });
+    assert.equal(isEventActiveOnDate(artistsClub, dec12Sat), true);
+    assert.equal(isEventActiveOnDate(artistsClub, dec6Sun), false);
+    assert.equal(isEventActiveOnDate(artistsClub, dec19Sat), false);
+
+    const artsyFartsy = makeEvent({
+      id: 'FOCO0596',
+      dayOfWeek: 'Sun',
+      frequency: 'Monthly',
+      frequencyNotes: 'Irregular — Next: 2026-12-06',
+    });
+    assert.equal(isEventActiveOnDate(artsyFartsy, dec6Sun), true);
+    assert.equal(isEventActiveOnDate(artsyFartsy, dec13Sun), false);
+
+    const proseIrregular = makeEvent({
+      id: 'FOCO0201',
+      dayOfWeek: 'Sun',
+      frequency: 'Monthly',
+      frequencyNotes:
+        'Monthly on Sundays, but not on a fixed week: Nov 22, 2026 is the 4th Sunday; 2nd Sundays in 2027.',
+    });
+    assert.equal(isEventActiveOnDate(proseIrregular, dec13Sun), false);
   });
 
   it('handles paused and hiatus statuses', () => {
@@ -452,7 +503,7 @@ describe('expandEventSchedules', () => {
 });
 
 describe('isMonthActive seasonal multi-ranges and exclusions', () => {
-  it('respects single ranges, multi-season ranges (Sep-Nov & Feb-Apr), exclusions, and bimonthly', () => {
+  it('respects single ranges, multi-season ranges (Sep-Nov & Feb-Apr), exclusions, and even/odd months', () => {
     assert.equal(isMonthActive('May-Sep', new Date(2026, 5, 1)), true);
     assert.equal(isMonthActive('May-Sep', new Date(2026, 0, 1)), false);
     assert.equal(isMonthActive('Sep–Nov Only', new Date(2026, 9, 15)), true);
@@ -465,38 +516,58 @@ describe('isMonthActive seasonal multi-ranges and exclusions', () => {
 
     assert.equal(isMonthActive('Except July and August', new Date(2026, 6, 1)), false);
     assert.equal(isMonthActive('Except July and August', new Date(2026, 5, 1)), true);
-    assert.equal(isMonthActive('Bi-monthly', new Date(2026, 0, 1)), false);
-    assert.equal(isMonthActive('Bi-monthly', new Date(2026, 1, 1)), true);
-    assert.equal(isMonthActive('Bi-monthly, odd months', new Date(2026, 0, 1)), true);
-    assert.equal(isMonthActive('Bi-monthly, odd months', new Date(2026, 1, 1)), false);
+    assert.equal(isMonthActive('Every other month', new Date(2026, 0, 1)), false);
+    assert.equal(isMonthActive('Every other month', new Date(2026, 1, 1)), true);
+    assert.equal(isMonthActive('Odd Months Only', new Date(2026, 0, 1)), true);
+    assert.equal(isMonthActive('Odd Months Only', new Date(2026, 1, 1)), false);
   });
 });
 
-describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, and All Events tab', () => {
-  it('does not pin date-recurring rows to weekday tabs but includes them in full directory and search results', () => {
+describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time filters', () => {
+  it('places Monthly 1st and Irregular Next events on their exact active date in the 7-day rolling week', () => {
     const rollingWeek = [
-      new Date(2026, 0, 1),
-      new Date(2026, 0, 2),
-      new Date(2026, 0, 3),
-      new Date(2026, 0, 4),
-      new Date(2026, 0, 5),
-      new Date(2026, 0, 6),
-      new Date(2026, 0, 7),
+      new Date(2026, 11, 1),
+      new Date(2026, 11, 2),
+      new Date(2026, 11, 3),
+      new Date(2026, 11, 4),
+      new Date(2026, 11, 5),
+      new Date(2026, 11, 6),
+      new Date(2026, 11, 7),
     ];
     const events = [
       makeEvent({ id: '1', title: 'Friday Jam', dayOfWeek: 'Fri', startTime: '7:00 PM', price: 'Free' }),
-      makeEvent({ id: '2', title: 'Saturday Hike', dayOfWeek: 'Sat', startTime: '9:00 AM', price: '$10' }),
-      makeEvent({ id: '3', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM', price: 'Free' }),
+      makeEvent({ id: '2', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM', price: 'Free' }),
+      makeEvent({
+        id: '3',
+        title: 'Artsy Fartsy',
+        dayOfWeek: 'Sun',
+        frequency: 'Monthly',
+        frequencyNotes: 'Irregular — Next: 2026-12-06',
+        startTime: '1p',
+        price: 'Free',
+      }),
+      makeEvent({
+        id: '4',
+        title: 'Stale Irregular',
+        dayOfWeek: 'Varies',
+        frequency: 'Monthly',
+        frequencyNotes: 'Irregular — Next: 2026-11-15',
+        startTime: '',
+        price: 'Free',
+      }),
     ];
     const indexed = indexEvents(events, rollingWeek, 'USD');
     const timeGroups = [
       { name: 'Morning', predicate: (h: number) => h < 12 },
+      { name: 'Afternoon', predicate: (h: number) => h >= 12 && h < 17 },
       { name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 },
     ];
 
-    assert.deepEqual(indexed[2].activeDays, [false, false, false, false, false, false, false]);
+    assert.deepEqual(indexed[1].activeDays, [true, false, false, false, false, false, false]);
+    assert.deepEqual(indexed[2].activeDays, [false, false, false, false, false, true, false]);
+    assert.deepEqual(indexed[3].activeDays, [false, false, false, false, false, false, false]);
 
-    const day0NoSearch = filterAndCountEvents(
+    const dec1Res = filterAndCountEvents(
       indexed,
       0,
       DEFAULT_USD_PRICE_CONFIG.maxPrice,
@@ -508,14 +579,16 @@ describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, 
       '',
       timeGroups
     );
-    assert.equal(day0NoSearch.currentList.some((e) => e.title === 'Community Potluck'), false);
-    assert.equal(day0NoSearch.dayCounts[0], 0);
-    assert.equal(day0NoSearch.dayCounts[1], 1);
-    assert.equal(day0NoSearch.dayCounts[2], 1);
-    assert.equal(day0NoSearch.dayCounts[7], 3);
-    assert.equal(day0NoSearch.allCount, 3);
+    assert.deepEqual(
+      dec1Res.currentList.map((e) => e.title),
+      ['Community Potluck']
+    );
+    assert.equal(dec1Res.dayCounts[0], 1);
+    assert.equal(dec1Res.dayCounts[3], 1);
+    assert.equal(dec1Res.dayCounts[5], 1);
+    assert.equal(dec1Res.allCount, 4);
 
-    const day0WithSearch = filterAndCountEvents(
+    const searchOnDec1 = filterAndCountEvents(
       indexed,
       0,
       DEFAULT_USD_PRICE_CONFIG.maxPrice,
@@ -524,11 +597,12 @@ describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, 
       [],
       [],
       [],
-      'potluck',
+      'artsy',
       timeGroups
     );
-    assert.equal(day0WithSearch.currentList.length, 1);
-    assert.equal(day0WithSearch.currentList[0].title, 'Community Potluck');
+    assert.equal(searchOnDec1.currentList.length, 0);
+    assert.equal(searchOnDec1.dayCounts[5], 1);
+    assert.equal(searchOnDec1.allCount, 1);
 
     const allEventsTab = filterAndCountEvents(
       indexed,
@@ -542,8 +616,61 @@ describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, 
       '',
       timeGroups
     );
-    assert.equal(allEventsTab.currentList.length, 3);
-    assert.equal(allEventsTab.currentList.some((e) => e.title === 'Community Potluck'), true);
+    assert.equal(allEventsTab.currentList.length, 4);
+    assert.equal(allEventsTab.currentList[3].title, 'Stale Irregular');
+  });
+
+  it('excludes blank startTime events from Time-of-day filter while keeping them unfiltered', () => {
+    const rollingWeek = [
+      dec12Sat,
+      dec13Sun,
+      new Date(2026, 11, 14),
+      new Date(2026, 11, 15),
+      new Date(2026, 11, 16),
+      new Date(2026, 11, 17),
+      new Date(2026, 11, 18),
+    ];
+    const events = [
+      makeEvent({
+        id: 'MDE0231',
+        title: 'Artists Club',
+        dayOfWeek: 'Varies',
+        frequency: 'Monthly',
+        frequencyNotes: 'Irregular — Next: 2026-12-12',
+        startTime: '',
+        endTime: '',
+      }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'COP');
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+
+    const noTimeFilter = filterAndCountEvents(
+      indexed,
+      0,
+      100,
+      CITIES['medellin-colombia'].priceConfig!,
+      [],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.equal(noTimeFilter.currentList.length, 1);
+
+    const eveningFilter = filterAndCountEvents(
+      indexed,
+      0,
+      100,
+      CITIES['medellin-colombia'].priceConfig!,
+      [],
+      ['Evening'],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.equal(eveningFilter.currentList.length, 0);
   });
 
   it('filters by selectedAges and includes age in searchCorpus', () => {
@@ -615,6 +742,17 @@ describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, 
       searchByAge.currentList.map((e) => e.title),
       ['Brewery Trivia']
     );
+  });
+});
+
+describe('price parsing: Pay What You Can and USD in COP', () => {
+  it('treats Pay What You Can as free/donation and does not parse $7 USD as 7k COP', () => {
+    assert.equal(isFreeOrDonation('Pay What You Can'), true);
+    assert.equal(parseEventPrice('Pay What You Can', 'USD'), 0);
+    assert.equal(parseEventPrice('$7 USD', 'COP'), null);
+    assert.equal(parseEventPrice('$7 USD', 'USD'), 7);
+    assert.equal(parseEventPrice('30k COP', 'COP'), 30);
+    assert.equal(parseEventPrice('25k-40k COP', 'COP'), 25);
   });
 });
 

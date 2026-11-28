@@ -76,7 +76,7 @@ describe('slug generation and event resolution', () => {
 });
 
 describe('next occurrence, invite text, and JSON-LD', () => {
-  it('finds next occurrence beyond 7 days for monthly events, date-recurring events, and omits paused events', () => {
+  it('finds next occurrence beyond 7 days for monthly events, date-recurring events, Irregular Next events, and omits stale/paused events', () => {
     const monthlyEv = makeEvent({
       frequency: 'Monthly',
       frequencyNotes: '1st Fri',
@@ -96,6 +96,21 @@ describe('next occurrence, invite text, and JSON-LD', () => {
     assert.ok(potluckOcc);
     assert.equal(potluckOcc.date.getMonth(), 1);
     assert.equal(potluckOcc.date.getDate(), 1);
+
+    const irregularNextEv = makeEvent({
+      id: 'MDE0231',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly',
+      frequencyNotes: 'Irregular — Next: 2026-12-12',
+    });
+    const irrOcc = getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-11-28T15:00:00Z'));
+    assert.ok(irrOcc);
+    assert.equal(irrOcc.date.getMonth(), 11);
+    assert.equal(irrOcc.date.getDate(), 12);
+    assert.equal(
+      getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-12-15T15:00:00Z')),
+      null
+    );
 
     const pausedEv = makeEvent({ frequency: 'Weekly', frequencyNotes: 'Paused' });
     assert.equal(
@@ -166,7 +181,7 @@ describe('next occurrence, invite text, and JSON-LD', () => {
     );
   });
 
-  it('builds valid schema.org/Event JSON-LD including image, addressCountry, venue, organizer, and registration URLs', () => {
+  it('builds valid schema.org/Event JSON-LD including image, addressCountry, explicit USD in Medellin, venue, organizer, and registration URLs', () => {
     const ev = makeEvent({
       id: '14',
       title: 'Salsa Night',
@@ -205,6 +220,23 @@ describe('next occurrence, invite text, and JSON-LD', () => {
       (ld['offers'] as Record<string, unknown>)['url'],
       'https://eventbrite.com/e/salsa-14'
     );
+
+    const usdInMedellin = makeEvent({
+      id: 'MDE0155',
+      title: 'Bilingual Conversation Club',
+      dayOfWeek: 'Wed',
+      price: '$7 USD',
+    });
+    const usdOcc = getNextEventOccurrence(usdInMedellin, 'America/Bogota', 90, new Date('2026-01-07T15:00:00Z'));
+    const usdLd = buildEventJsonLd(
+      usdInMedellin,
+      CITIES['medellin-colombia'],
+      'https://www.someplacesocial.org/medellin-colombia/events/bilingual-conversation-club-mde0155',
+      usdOcc
+    ) as Record<string, unknown>;
+    const usdOffers = usdLd['offers'] as Record<string, unknown>;
+    assert.equal(usdOffers['price'], 7);
+    assert.equal(usdOffers['priceCurrency'], 'USD');
 
     const focoOcc = getNextEventOccurrence(ev, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
     const focoLd = buildEventJsonLd(
