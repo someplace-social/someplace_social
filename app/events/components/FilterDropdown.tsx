@@ -1,6 +1,7 @@
 'use client';
-import type { Ref } from 'react';
+import { useRef, type Ref } from 'react';
 import { CheckIcon, ChevronDownIcon } from './EventIcons';
+import { useDropdownPosition } from './useDropdownPosition';
 import styles from './FilterControls.module.css';
 
 interface FilterDropdownProps {
@@ -30,6 +31,9 @@ export default function FilterDropdown({
   onClear,
   containerRef,
 }: FilterDropdownProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDropdownPosition(isOpen, menuRef, 250);
+
   return (
     <div className={styles.multiSelectWrapper} ref={containerRef}>
       <button
@@ -55,7 +59,7 @@ export default function FilterDropdown({
         />
       </button>
       {isOpen && (
-        <div className={styles.multiSelectMenu}>
+        <div ref={menuRef} className={styles.multiSelectMenu}>
           <div className={styles.multiSelectMenuHeader}>
             <span>{title}</span>
             {selected.length > 0 && (

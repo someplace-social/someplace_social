@@ -138,9 +138,42 @@ export function formatPriceValue(val: number, config: CityPriceConfig): string {
 
 export function formatPriceReadout(val: number, config: CityPriceConfig): string {
   if (val === 0) return 'Free / donation';
-  if (val === config.underValue) return config.underLabel;
   if (val >= config.maxPrice) return 'Any price';
+  if (val === config.underValue) return config.underLabel;
   return `Up to ${formatPriceValue(val, config)}`;
+}
+
+export function getEffectivePriceConfig(
+  baseConfig: CityPriceConfig,
+  events: Pick<IndexedEvent, 'parsedPrice'>[]
+): CityPriceConfig {
+  if (events.length === 0) {
+    return baseConfig;
+  }
+  let highestEventPrice = 0;
+  for (const ev of events) {
+    if (ev.parsedPrice !== null && ev.parsedPrice > highestEventPrice) {
+      highestEventPrice = ev.parsedPrice;
+    }
+  }
+  const rawCap = Math.min(baseConfig.maxPrice, highestEventPrice);
+  const maxPrice = rawCap > 0 && rawCap < 1 ? rawCap : Math.floor(rawCap);
+  const step =
+    maxPrice === 0
+      ? baseConfig.step
+      : maxPrice < 1
+      ? maxPrice
+      : maxPrice % baseConfig.step === 0 && maxPrice >= baseConfig.step * 2
+      ? baseConfig.step
+      : 1;
+  const midVal =
+    maxPrice < 1 ? Number((maxPrice / 2).toFixed(2)) : Math.round(maxPrice / 2);
+  return {
+    ...baseConfig,
+    maxPrice,
+    step,
+    midLabel: formatPriceValue(midVal, baseConfig),
+  };
 }
 
 const DAY_ALIAS_MAP: Record<string, string[]> = {

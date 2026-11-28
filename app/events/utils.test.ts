@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   ensureExternalUrl,
   filterAndCountEvents,
+  formatPriceReadout,
+  getEffectivePriceConfig,
   indexEvents,
   isDateRecurringEvent,
   isEventActiveOnDate,
@@ -10,7 +12,7 @@ import {
 } from './utils';
 import { expandEventSchedules } from './schedule-splitter';
 import { makeEvent } from './test-fixtures';
-import { DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
+import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
 
 const jan1Thu = new Date(2026, 0, 1);
 const jan2Fri = new Date(2026, 0, 2);
@@ -613,6 +615,73 @@ describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, 
       searchByAge.currentList.map((e) => e.title),
       ['Brewery Trivia']
     );
+  });
+});
+
+describe('getEffectivePriceConfig & formatPriceReadout', () => {
+  it('caps maxPrice to the most expensive event on the list and updates step and midLabel', () => {
+    const usdEffective = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: 10 },
+      { parsedPrice: 20 },
+    ]);
+    assert.equal(usdEffective.maxPrice, 20);
+    assert.equal(usdEffective.step, 5);
+    assert.equal(usdEffective.midLabel, '$10');
+    assert.equal(formatPriceReadout(20, usdEffective), 'Any price');
+    assert.equal(formatPriceReadout(10, usdEffective), 'Under $10');
+
+    const copConfig = CITIES['medellin-colombia'].priceConfig!;
+    const copEffective = getEffectivePriceConfig(copConfig, [
+      { parsedPrice: 0 },
+      { parsedPrice: 35 },
+      { parsedPrice: 60 },
+    ]);
+    assert.equal(copEffective.maxPrice, 60);
+    assert.equal(copEffective.step, 5);
+    assert.equal(copEffective.midLabel, '30k');
+  });
+
+  it('adjusts step to 1 when the highest price is not divisible by default step or is small', () => {
+    const oddMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: 18 },
+    ]);
+    assert.equal(oddMax.maxPrice, 18);
+    assert.equal(oddMax.step, 1);
+    assert.equal(oddMax.midLabel, '$9');
+
+    const smallMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 5 },
+    ]);
+    assert.equal(smallMax.maxPrice, 5);
+    assert.equal(smallMax.step, 1);
+    assert.equal(smallMax.midLabel, '$3');
+  });
+
+  it('never exceeds baseConfig maxPrice or highest decimal price, and handles all-free lists', () => {
+    const aboveBase = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 75 },
+    ]);
+    assert.equal(aboveBase.maxPrice, 50);
+
+    const decimalMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 15.5 },
+    ]);
+    assert.equal(decimalMax.maxPrice, 15);
+    assert.equal(decimalMax.maxPrice <= 15.5, true);
+
+    const allFree = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: null },
+    ]);
+    assert.equal(allFree.maxPrice, 0);
+    assert.equal(formatPriceReadout(0, allFree), 'Free / donation');
+
+    const maxEqualsUnder = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 10 },
+    ]);
+    assert.equal(formatPriceReadout(10, maxEqualsUnder), 'Any price');
   });
 });
 

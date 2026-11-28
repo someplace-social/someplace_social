@@ -18,6 +18,7 @@ import type { Event } from '../lib/google-sheets';
 import {
   indexEvents,
   filterAndCountEvents,
+  getEffectivePriceConfig,
   isDateRecurringEvent,
 } from './utils';
 import {
@@ -85,7 +86,7 @@ export default function CityEventsView({
     () => true,
     () => false
   );
-  const priceConfig = useMemo(() => getCityPriceConfig(city), [city]);
+  const basePriceConfig = useMemo(() => getCityPriceConfig(city), [city]);
   const timeZone = useMemo(() => getCityTimeZone(city), [city]);
   const [activeDayIdx, setActiveDayIdx] = useState(() =>
     initialTab === 'all' ? ALL_EVENTS_IDX : 0
@@ -104,17 +105,6 @@ export default function CityEventsView({
   const [editModalEvent, setEditModalEvent] = useState<Event | null>(null);
   const pendingScrollIdRef = useRef<string | null>(null);
   const handledInitialHashRef = useRef<string | null>(null);
-
-  const maxPrice =
-    selectedMaxPrice && selectedMaxPrice.citySlug === city.slug
-      ? selectedMaxPrice.value
-      : priceConfig.maxPrice;
-  const handlePriceChange = useCallback(
-    (val: number) => {
-      setSelectedMaxPrice({ citySlug: city.slug, value: val });
-    },
-    [city.slug]
-  );
 
   const allEvents = initialEvents;
   const eventKeyMap = useMemo(() => {
@@ -139,8 +129,24 @@ export default function CityEventsView({
   }, [timeZone]);
 
   const indexedEvents = useMemo(() => {
-    return indexEvents(allEvents, rollingWeek, priceConfig.currencyCode);
-  }, [allEvents, rollingWeek, priceConfig.currencyCode]);
+    return indexEvents(allEvents, rollingWeek, basePriceConfig.currencyCode);
+  }, [allEvents, rollingWeek, basePriceConfig.currencyCode]);
+
+  const priceConfig = useMemo(
+    () => getEffectivePriceConfig(basePriceConfig, indexedEvents),
+    [basePriceConfig, indexedEvents]
+  );
+
+  const maxPrice =
+    selectedMaxPrice && selectedMaxPrice.citySlug === city.slug
+      ? Math.min(selectedMaxPrice.value, priceConfig.maxPrice)
+      : priceConfig.maxPrice;
+  const handlePriceChange = useCallback(
+    (val: number) => {
+      setSelectedMaxPrice({ citySlug: city.slug, value: val });
+    },
+    [city.slug]
+  );
 
   const syncEventHash = useCallback((slug: string | null) => {
     if (typeof window === 'undefined') return;
