@@ -1,12 +1,12 @@
 'use client';
-import { getTagStyle, isFreePrice } from '../utils';
-import { CompassIcon, TagIcon } from './EventIcons';
+import { isFreePrice } from '../utils';
+import { CompassIcon, TagIcon, UsersIcon } from './EventIcons';
 import styles from './EventMeta.module.css';
 
 interface EventMetaProps {
   price?: string;
   area?: string;
-  activities?: string[];
+  age?: string;
   variant?: 'compact' | 'detail';
   className?: string;
 }
@@ -14,11 +14,11 @@ interface EventMetaProps {
 export default function EventMeta({
   price,
   area,
-  activities = [],
+  age,
   variant = 'compact',
   className,
 }: EventMetaProps) {
-  if (!price && !area && activities.length === 0) {
+  if (!price && !area && !age) {
     return null;
   }
   const isFree = isFreePrice(price || '');
@@ -39,34 +39,19 @@ export default function EventMeta({
           <span>{price}</span>
         </span>
       )}
-      {price && area && <span className={styles.dot} aria-hidden="true" />}
+      {price && (area || age) && <span className={styles.dot} aria-hidden="true" />}
       {area && (
         <span className={styles.area}>
           <CompassIcon />
           <span>{area}</span>
         </span>
       )}
-      {(price || area) && activities.length > 0 && (
-        <span className={`${styles.dot} ${styles.sep2}`} aria-hidden="true" />
-      )}
-      {activities.length > 0 && (
-        <div className={styles.tags}>
-          {activities.map((tag) => {
-            const customStyle = getTagStyle(tag);
-            return (
-              <span
-                key={tag}
-                className={styles.tag}
-                style={{
-                  color: customStyle.color,
-                  backgroundColor: customStyle.background,
-                }}
-              >
-                {tag}
-              </span>
-            );
-          })}
-        </div>
+      {area && age && <span className={styles.dot} aria-hidden="true" />}
+      {age && (
+        <span className={styles.age}>
+          <UsersIcon />
+          <span>{age}</span>
+        </span>
       )}
     </div>
   );

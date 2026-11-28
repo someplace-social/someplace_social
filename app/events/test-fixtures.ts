@@ -10,6 +10,8 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     organizerUrl: '',
     location: '123 Main St',
     area: 'Downtown',
+    age: '',
+    ages: [],
     activity: 'Social',
     activities: ['Social'],
     dayOfWeek: 'Fri',

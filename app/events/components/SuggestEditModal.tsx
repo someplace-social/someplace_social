@@ -11,6 +11,7 @@ interface SuggestEditModalProps {
 
 interface FormValues {
   title: string;
+  age: string;
   organization: string;
   organizerUrl: string;
   venue: string;
@@ -30,6 +31,7 @@ interface FormValues {
 
 const FIELD_LABELS: Record<keyof FormValues, string> = {
   title: 'Event Title',
+  age: 'Age',
   organization: 'Organizer / Host',
   organizerUrl: 'Organizer URL',
   venue: 'Venue',
@@ -93,6 +95,7 @@ export default function SuggestEditModal({
   const initialValues: FormValues = useMemo(
     () => ({
       title: event.title || '',
+      age: event.age || '',
       organization: event.organization || '',
       organizerUrl: event.organizerUrl || '',
       venue: event.venue || '',
@@ -276,13 +279,23 @@ export default function SuggestEditModal({
                 <span className={styles.sectionTitle}>Event Info</span>
                 <div className={styles.sectionLine} aria-hidden="true" />
               </div>
-              <EditField
-                id="edit-title"
-                label="Event Title"
-                value={values.title}
-                changed={isFieldChanged('title')}
-                onChange={(v) => handleChange('title', v)}
-              />
+              <div className={styles.gridRow}>
+                <EditField
+                  id="edit-title"
+                  label="Event Title"
+                  value={values.title}
+                  changed={isFieldChanged('title')}
+                  onChange={(v) => handleChange('title', v)}
+                />
+                <EditField
+                  id="edit-age"
+                  label="Age"
+                  value={values.age}
+                  changed={isFieldChanged('age')}
+                  placeholder="e.g. All ages, 18+, 21+"
+                  onChange={(v) => handleChange('age', v)}
+                />
+              </div>
               <div className={styles.gridRow}>
                 <EditField
                   id="edit-org"

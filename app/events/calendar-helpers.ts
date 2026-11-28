@@ -181,6 +181,11 @@ function buildCalendarDescription(
     detailLines.push(`Price: ${priceText}`);
   }
 
+  const ageText = (event.age || '').trim();
+  if (ageText) {
+    detailLines.push(`Age: ${ageText}`);
+  }
+
   if (preRegistrationText && registrationUrl) {
     if (preRegistrationText.toLowerCase() === 'registration') {
       detailLines.push(`RSVP: ${registrationUrl}`);

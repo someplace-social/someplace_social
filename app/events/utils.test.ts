@@ -470,7 +470,7 @@ describe('isMonthActive seasonal multi-ranges and exclusions', () => {
   });
 });
 
-describe('filterAndCountEvents with Date-of-Month recurring events and All Events tab', () => {
+describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, and All Events tab', () => {
   it('does not pin date-recurring rows to weekday tabs but includes them in full directory and search results', () => {
     const rollingWeek = [
       new Date(2026, 0, 1),
@@ -502,6 +502,7 @@ describe('filterAndCountEvents with Date-of-Month recurring events and All Event
       [],
       [],
       [],
+      [],
       '',
       timeGroups
     );
@@ -520,6 +521,7 @@ describe('filterAndCountEvents with Date-of-Month recurring events and All Event
       [],
       [],
       [],
+      [],
       'potluck',
       timeGroups
     );
@@ -534,11 +536,83 @@ describe('filterAndCountEvents with Date-of-Month recurring events and All Event
       [],
       [],
       [],
+      [],
       '',
       timeGroups
     );
     assert.equal(allEventsTab.currentList.length, 3);
     assert.equal(allEventsTab.currentList.some((e) => e.title === 'Community Potluck'), true);
+  });
+
+  it('filters by selectedAges and includes age in searchCorpus', () => {
+    const rollingWeek = [
+      new Date(2026, 0, 2),
+      new Date(2026, 0, 3),
+      new Date(2026, 0, 4),
+      new Date(2026, 0, 5),
+      new Date(2026, 0, 6),
+      new Date(2026, 0, 7),
+      new Date(2026, 0, 8),
+    ];
+    const events = [
+      makeEvent({ id: '1', title: 'Brewery Trivia', dayOfWeek: 'Fri', age: '21+', ages: ['21+'] }),
+      makeEvent({ id: '2', title: 'Park Storytime', dayOfWeek: 'Fri', age: 'All ages', ages: ['All ages'] }),
+      makeEvent({ id: '3', title: 'Board Game Cafe', dayOfWeek: 'Fri', age: 'Teens, Adults', ages: ['Teens', 'Adults'] }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'USD');
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+
+    const age21Plus = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      ['21+'],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.deepEqual(
+      age21Plus.currentList.map((e) => e.title),
+      ['Brewery Trivia']
+    );
+    assert.equal(age21Plus.dayCounts[0], 1);
+
+    const multiAge = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      ['all ages', 'teens'],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.deepEqual(
+      multiAge.currentList.map((e) => e.title),
+      ['Park Storytime', 'Board Game Cafe']
+    );
+
+    const searchByAge = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      [],
+      [],
+      [],
+      [],
+      '21+',
+      timeGroups
+    );
+    assert.deepEqual(
+      searchByAge.currentList.map((e) => e.title),
+      ['Brewery Trivia']
+    );
   });
 });
 

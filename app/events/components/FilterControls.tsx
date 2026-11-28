@@ -2,11 +2,11 @@
 import { useState, useRef, useEffect, useMemo, memo } from 'react';
 import FilterDropdown from './FilterDropdown';
 import PriceFilterDropdown from './PriceFilterDropdown';
-import { ChevronDownIcon, CloseIcon, PinIcon } from './EventIcons';
+import { ChevronDownIcon, CloseIcon, PinIcon, UsersIcon } from './EventIcons';
 import { CityPriceConfig } from '../../lib/cities';
 import styles from './FilterControls.module.css';
 
-type MenuKey = 'activity' | 'time' | 'area' | 'price';
+type MenuKey = 'age' | 'activity' | 'time' | 'area' | 'price';
 
 interface FilterControlsProps {
   searchQuery: string;
@@ -14,6 +14,10 @@ interface FilterControlsProps {
   priceConfig: CityPriceConfig;
   maxPrice: number;
   onPriceChange: (val: number) => void;
+  ages: string[];
+  selectedAges: string[];
+  onToggleAge: (ageVal: string) => void;
+  onClearAges: () => void;
   timeSections: string[];
   selectedTimes: string[];
   onToggleTime: (timeName: string) => void;
@@ -105,6 +109,10 @@ function FilterDropdownGroup({
   priceConfig,
   maxPrice,
   onPriceChange,
+  ages,
+  selectedAges,
+  onToggleAge,
+  onClearAges,
   timeSections,
   selectedTimes,
   onToggleTime,
@@ -119,6 +127,7 @@ function FilterDropdownGroup({
   onClearAreas,
 }: FilterDropdownGroupProps) {
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
+  const ageRef = useRef<HTMLDivElement>(null);
   const actRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
@@ -129,7 +138,9 @@ function FilterDropdownGroup({
     function handleClickOutside(e: MouseEvent) {
       const target = e.target as Node;
       const activeRef =
-        openMenu === 'activity'
+        openMenu === 'age'
+          ? ageRef
+          : openMenu === 'activity'
           ? actRef
           : openMenu === 'time'
           ? timeRef
@@ -150,6 +161,20 @@ function FilterDropdownGroup({
 
   return (
     <>
+      <FilterDropdown
+        icon={<UsersIcon size={16} strokeWidth={2.2} />}
+        category="Age"
+        value={formatSelectionValue(selectedAges)}
+        title={isMobile ? 'Ages' : 'Select ages'}
+        options={ages}
+        selected={selectedAges}
+        isOpen={openMenu === 'age'}
+        onToggleOpen={() => toggleMenu('age')}
+        onToggleOption={onToggleAge}
+        onClear={onClearAges}
+        containerRef={ageRef}
+        flexStyle={isMobile}
+      />
       <FilterDropdown
         icon={activityIcon}
         category="Activity"
@@ -211,6 +236,10 @@ function FilterControls({
   priceConfig,
   maxPrice,
   onPriceChange,
+  ages,
+  selectedAges,
+  onToggleAge,
+  onClearAges,
   timeSections,
   selectedTimes,
   onToggleTime,
@@ -226,17 +255,24 @@ function FilterControls({
   hasActiveFilters,
   onClearAllFilters,
 }: FilterControlsProps) {
-  const [mobileAccordionOpen, setMobileAccordionOpen] = useState(false);
+  const [mobileAccordionOpen, setMobileAccordionOpen] = useState(true);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (searchQuery.trim().length > 0) count++;
     if (maxPrice < priceConfig.maxPrice) count++;
-    return count + selectedTimes.length + selectedActivities.length + selectedAreas.length;
+    return (
+      count +
+      selectedAges.length +
+      selectedTimes.length +
+      selectedActivities.length +
+      selectedAreas.length
+    );
   }, [
     searchQuery,
     maxPrice,
     priceConfig.maxPrice,
+    selectedAges.length,
     selectedTimes.length,
     selectedActivities.length,
     selectedAreas.length,
@@ -246,6 +282,10 @@ function FilterControls({
     priceConfig,
     maxPrice,
     onPriceChange,
+    ages,
+    selectedAges,
+    onToggleAge,
+    onClearAges,
     timeSections,
     selectedTimes,
     onToggleTime,

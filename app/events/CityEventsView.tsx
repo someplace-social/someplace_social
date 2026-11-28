@@ -96,6 +96,7 @@ export default function CityEventsView({
     citySlug: string;
     value: number;
   } | null>(null);
+  const [selectedAges, setSelectedAges] = useState<string[]>([]);
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
   const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
@@ -232,6 +233,31 @@ export default function CityEventsView({
     ? rollingWeek[0]
     : rollingWeek[activeDayIdx] || rollingWeek[0];
 
+  const ages = useMemo(() => {
+    const map = new Map<string, string>();
+    allEvents.forEach((ev) => {
+      const ageList =
+        Array.isArray(ev.ages) && ev.ages.length > 0
+          ? ev.ages
+          : ev.age
+          ? [ev.age]
+          : [];
+      ageList.forEach((ageVal) => {
+        const trimmed = ageVal.trim();
+        if (trimmed && !map.has(trimmed.toLowerCase())) {
+          map.set(trimmed.toLowerCase(), trimmed);
+        }
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const aIsAll = /^all\s*ages?$/i.test(a);
+      const bIsAll = /^all\s*ages?$/i.test(b);
+      if (aIsAll && !bIsAll) return -1;
+      if (!aIsAll && bIsAll) return 1;
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }, [allEvents]);
+
   const activityFrequencies = useMemo(() => {
     const counts = new Map<string, number>();
     allEvents.forEach((ev) => {
@@ -262,6 +288,12 @@ export default function CityEventsView({
     });
     return Array.from(set).sort();
   }, [allEvents]);
+
+  const toggleAge = useCallback((ageVal: string) => {
+    setSelectedAges((prev) =>
+      prev.includes(ageVal) ? prev.filter((a) => a !== ageVal) : [...prev, ageVal]
+    );
+  }, []);
 
   const toggleTime = useCallback((tName: string) => {
     setSelectedTimes((prev) =>
@@ -296,6 +328,7 @@ export default function CityEventsView({
       activeDayIdx,
       maxPrice,
       priceConfig,
+      selectedAges,
       selectedTimes,
       selectedActivities,
       selectedAreas,
@@ -307,6 +340,7 @@ export default function CityEventsView({
     activeDayIdx,
     maxPrice,
     priceConfig,
+    selectedAges,
     selectedTimes,
     selectedActivities,
     selectedAreas,
@@ -364,6 +398,7 @@ export default function CityEventsView({
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     maxPrice < priceConfig.maxPrice ||
+    selectedAges.length > 0 ||
     selectedTimes.length > 0 ||
     selectedActivities.length > 0 ||
     selectedAreas.length > 0;
@@ -371,6 +406,7 @@ export default function CityEventsView({
   const clearAllFilters = useCallback(() => {
     setSearchQuery('');
     setSelectedMaxPrice(null);
+    setSelectedAges([]);
     setSelectedTimes([]);
     setSelectedActivities([]);
     setSelectedAreas([]);
@@ -458,6 +494,10 @@ export default function CityEventsView({
               priceConfig={priceConfig}
               maxPrice={maxPrice}
               onPriceChange={handlePriceChange}
+              ages={ages}
+              selectedAges={selectedAges}
+              onToggleAge={toggleAge}
+              onClearAges={() => setSelectedAges([])}
               timeSections={TIME_GROUPS.map((g) => g.name)}
               selectedTimes={selectedTimes}
               onToggleTime={toggleTime}

@@ -173,7 +173,7 @@ function EventCard({
           <EventMeta
             price={event.price}
             area={event.area}
-            activities={event.activities}
+            age={event.age}
             className={styles.meta}
           />
         </div>

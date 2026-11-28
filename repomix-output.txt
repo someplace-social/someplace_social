@@ -1,714 +1,5 @@
 #TASK
 
-first, make clicking on the logo in upper left corner go to homepage.
-
-second, 
-
-is this report below ok? or do we need to fix anything?
-
-"│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > minimatch@3.1.2 >                  │
-│                     │ brace-expansion@1.1.12                                 │
-│                     │                                                        │
-│                     │ ... Found 82 paths, run `pnpm why brace-expansion` for │
-│                     │ more information                                       │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-rgw5-rvv9-x895      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ JS-YAML: Quadratic CPU consumption in !!omap           │
-│                     │ resolution (3.x and 4.x) — CVE-2026-59870 fix not      │
-│                     │ backported                                             │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ js-yaml                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ >=4.0.0 <4.3.1                                         │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=4.3.1                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ js-yaml@4.1.1                                          │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ @next/eslint-plugin-next@16.4.5 >                      │
-│                     │ @eslint-community/eslint-utils@4.9.1 > eslint@9.39.1 > │
-│                     │ @eslint/eslintrc@3.3.1 > js-yaml@4.1.1                 │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 > eslint@9.39.1 >        │
-│                     │ @eslint/eslintrc@3.3.1 > js-yaml@4.1.1                 │
-│                     │                                                        │
-│                     │ ... Found 26 paths, run `pnpm why js-yaml` for more    │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-5p4m-2wfm-xmqj      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ Browserslist: Unbounded memory growth (no cache        │
-│                     │ eviction) via distinct query results, leading to       │
-│                     │ eventual OOM                                           │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ browserslist                                           │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <=4.28.6                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=4.28.7                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > @vercel/analytics@1.6.1 > next@16.4.5 >            │
-│                     │ styled-jsx@5.1.6 > @babel/core@7.28.5 >                │
-│                     │ @babel/helper-compilation-targets@7.27.2 >             │
-│                     │ browserslist@4.28.0 > update-browserslist-db@1.1.4 >   │
-│                     │ browserslist@4.28.0                                    │
-│                     │                                                        │
-│                     │ . > next@16.4.5 > styled-jsx@5.1.6 >                   │
-│                     │ @babel/core@7.28.5 >                                   │
-│                     │ @babel/helper-compilation-targets@7.27.2 >             │
-│                     │ browserslist@4.28.0 > update-browserslist-db@1.1.4 >   │
-│                     │ browserslist@4.28.0                                    │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-plugin-react-hooks@7.1.1 > @babel/core@7.28.5 > │
-│                     │ @babel/helper-compilation-targets@7.27.2 >             │
-│                     │ browserslist@4.28.0 > update-browserslist-db@1.1.4 >   │
-│                     │ browserslist@4.28.0                                    │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-c83g-rgw3-j3cx      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ Browserslist: Uncaught crash / prototype write via     │
-│                     │ untrusted browserslist-stats.json custom stats         │
-│                     │ (normalizeStats)                                       │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ browserslist                                           │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <=4.28.6                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=4.28.7                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > @vercel/analytics@1.6.1 > next@16.4.5 >            │
-│                     │ styled-jsx@5.1.6 > @babel/core@7.28.5 >                │
-│                     │ @babel/helper-compilation-targets@7.27.2 >             │
-│                     │ browserslist@4.28.0 > update-browserslist-db@1.1.4 >   │
-│                     │ browserslist@4.28.0                                    │
-│                     │                                                        │
-│                     │ . > next@16.4.5 > styled-jsx@5.1.6 >                   │
-│                     │ @babel/core@7.28.5 >                                   │
-│                     │ @babel/helper-compilation-targets@7.27.2 >             │
-│                     │ browserslist@4.28.0 > update-browserslist-db@1.1.4 >   │
-│                     │ browserslist@4.28.0                                    │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-plugin-react-hooks@7.1.1 > @babel/core@7.28.5 > │
-│                     │ @babel/helper-compilation-targets@7.27.2 >             │
-│                     │ browserslist@4.28.0 > update-browserslist-db@1.1.4 >   │
-│                     │ browserslist@4.28.0                                    │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-73wf-gq98-2v4g      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ js-yaml: maxTotalMergeKeys does not limit CPU use for  │
-│                     │ empty merge sources                                    │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ js-yaml                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ >=4.0.0 <4.3.2                                         │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=4.3.2                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ js-yaml@4.1.1                                          │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ @next/eslint-plugin-next@16.4.5 >                      │
-│                     │ @eslint-community/eslint-utils@4.9.1 > eslint@9.39.1 > │
-│                     │ @eslint/eslintrc@3.3.1 > js-yaml@4.1.1                 │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 > eslint@9.39.1 >        │
-│                     │ @eslint/eslintrc@3.3.1 > js-yaml@4.1.1                 │
-│                     │                                                        │
-│                     │ ... Found 26 paths, run `pnpm why js-yaml` for more    │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-2883-xcg3-v3hh      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ brace-expansion: DoS via uncontrolled recursion on     │
-│                     │ nested brace groups causing stack exhaustion           │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ brace-expansion                                        │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <1.1.20                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=1.1.20                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/config-array@0.21.1 >      │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > minimatch@3.1.2 >                  │
-│                     │ brace-expansion@1.1.12                                 │
-│                     │                                                        │
-│                     │ ... Found 82 paths, run `pnpm why brace-expansion` for │
-│                     │ more information                                       │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-qhr7-859c-m2p7      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ brace-expansion: DoS via uncontrolled recursion in     │
-│                     │ parseCommaParts causing stack exhaustion               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ brace-expansion                                        │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <1.1.19                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=1.1.19                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/config-array@0.21.1 >      │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > minimatch@3.1.2 >                  │
-│                     │ brace-expansion@1.1.12                                 │
-│                     │                                                        │
-│                     │ ... Found 82 paths, run `pnpm why brace-expansion` for │
-│                     │ more information                                       │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-6j4f-fj2g-mc7p      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ Prototype Pollution via parse() in NodeJS flatted      │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ flatted                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <=3.4.1                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=3.4.2                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > file-entry-cache@8.0.0 >           │
-│                     │ flat-cache@4.0.1 > flatted@3.3.3                       │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ @next/eslint-plugin-next@16.4.5 >                      │
-│                     │ @eslint-community/eslint-utils@4.9.1 > eslint@9.39.1 > │
-│                     │ file-entry-cache@8.0.0 > flat-cache@4.0.1 >            │
-│                     │ flatted@3.3.3                                          │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 > eslint@9.39.1 >        │
-│                     │ file-entry-cache@8.0.0 > flat-cache@4.0.1 >            │
-│                     │ flatted@3.3.3                                          │
-│                     │                                                        │
-│                     │ ... Found 26 paths, run `pnpm why flatted` for more    │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-rf6f-7fwh-wjgh      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ source-map-js allows event-loop denial of service      │
-│                     │ through indexed source-map section offsets             │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ source-map-js                                          │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ >=1.0.0 <1.2.2                                         │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=1.2.2                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > @vercel/analytics@1.6.1 > next@16.4.5 >            │
-│                     │ postcss@8.5.23 > source-map-js@1.2.1                   │
-│                     │                                                        │
-│                     │ . > next@16.4.5 > postcss@8.5.23 > source-map-js@1.2.1 │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-68fv-2mgg-jv7q      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ high                │ Zod can exhaust memory while validating oversized      │
-│                     │ constrained collections                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ zod                                                    │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <4.6.6                                                 │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=4.6.6                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-plugin-react-hooks@7.1.1 > zod@4.1.12           │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-plugin-react-hooks@7.1.1 >                      │
-│                     │ zod-validation-error@4.0.2 > zod@4.1.12                │
-│                     │                                                        │
-│                     │ . > repomix@0.2.43 > @modelcontextprotocol/sdk@1.32.2  │
-│                     │ > zod@3.25.76                                          │
-│                     │                                                        │
-│                     │ ... Found 5 paths, run `pnpm why zod` for more         │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-mrhx-c7xc-m3w5      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ ajv has ReDoS when using `$data` option                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ ajv                                                    │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <6.14.0                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=6.14.0                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ ajv@6.12.6                                             │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > ajv@6.12.6                         │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ @next/eslint-plugin-next@16.4.5 >                      │
-│                     │ @eslint-community/eslint-utils@4.9.1 > eslint@9.39.1 > │
-│                     │ @eslint/eslintrc@3.3.1 > ajv@6.12.6                    │
-│                     │                                                        │
-│                     │ ... Found 52 paths, run `pnpm why ajv` for more        │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-2g4f-4pwh-qvx6      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ brace-expansion: Zero-step sequence causes process     │
-│                     │ hang and memory exhaustion                             │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ brace-expansion                                        │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <1.1.13                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=1.1.13                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/config-array@0.21.1 >      │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > minimatch@3.1.2 >                  │
-│                     │ brace-expansion@1.1.12                                 │
-│                     │                                                        │
-│                     │ ... Found 82 paths, run `pnpm why brace-expansion` for │
-│                     │ more information                                       │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-f886-m6hf-6m8v      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ Picomatch: Method Injection in POSIX Character Classes │
-│                     │ causes incorrect Glob Matching                         │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ picomatch                                              │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <2.3.2                                                 │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=2.3.2                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint-config-next@16.4.5 >                        │
-│                     │ @next/eslint-plugin-next@16.4.5 > fast-glob@3.3.1 >    │
-│                     │ micromatch@4.0.8 > picomatch@2.3.1                     │
-│                     │                                                        │
-│                     │ . > repomix@0.2.43 > globby@14.1.0 > fast-glob@3.3.3 > │
-│                     │ micromatch@4.0.8 > picomatch@2.3.1                     │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-3v7f-55p6-f55p      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ Picomatch: Method Injection in POSIX Character Classes │
-│                     │ causes incorrect Glob Matching                         │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ picomatch                                              │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ >=4.0.0 <4.0.4                                         │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=4.0.4                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-import-resolver-typescript@3.10.1 >             │
-│                     │ tinyglobby@0.2.15 > fdir@6.5.0 > picomatch@4.0.3       │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-import-resolver-typescript@3.10.1 >             │
-│                     │ tinyglobby@0.2.15 > picomatch@4.0.3                    │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-import-resolver-typescript@3.10.1 >             │
-│                     │ eslint-plugin-import@2.32.0 >                          │
-│                     │ eslint-module-utils@2.12.1 >                           │
-│                     │ @typescript-eslint/parser@8.72.2 >                     │
-│                     │ @typescript-eslint/typescript-estree@8.72.2 >          │
-│                     │ tinyglobby@0.2.15 > fdir@6.5.0 > picomatch@4.0.3       │
-│                     │                                                        │
-│                     │ ... Found 24 paths, run `pnpm why picomatch` for more  │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-3v7f-55p6-f55p      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ uuid: Missing buffer bounds check in v3/v5/v6 when buf │
-│                     │ is provided                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ uuid                                                   │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <11.1.1                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=11.1.1                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > resend@6.4.2 > svix@1.76.1 > uuid@10.0.0           │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-w5hq-g745-h8pq      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ JS-YAML: Quadratic-complexity DoS in merge key         │
-│                     │ handling via repeated aliases                          │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ js-yaml                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ >=4.0.0 <=4.1.1                                        │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=4.2.0                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ js-yaml@4.1.1                                          │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ @next/eslint-plugin-next@16.4.5 >                      │
-│                     │ @eslint-community/eslint-utils@4.9.1 > eslint@9.39.1 > │
-│                     │ @eslint/eslintrc@3.3.1 > js-yaml@4.1.1                 │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 > eslint@9.39.1 >        │
-│                     │ @eslint/eslintrc@3.3.1 > js-yaml@4.1.1                 │
-│                     │                                                        │
-│                     │ ... Found 26 paths, run `pnpm why js-yaml` for more    │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-h67p-54hq-rp68      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ repomix: attach_packed_output can bypass file-read     │
-│                     │ secret scanning for supported local files              │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ repomix                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <=1.14.0                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=1.14.1                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > repomix@0.2.43                                     │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-hwpp-h97w-2h3j      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ humanfs: Recursive copy follows symlinked files and    │
-│                     │ copies data from outside the source tree               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ @humanfs/node                                          │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <0.16.8                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=0.16.8                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @humanfs/node@0.16.7               │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ @next/eslint-plugin-next@16.4.5 >                      │
-│                     │ @eslint-community/eslint-utils@4.9.1 > eslint@9.39.1 > │
-│                     │ @humanfs/node@0.16.7                                   │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 > eslint@9.39.1 >        │
-│                     │ @humanfs/node@0.16.7                                   │
-│                     │                                                        │
-│                     │ ... Found 26 paths, run `pnpm why @humanfs/node` for   │
-│                     │ more information                                       │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-p498-v437-472g      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ brace-expansion: Quadratic-time expansion of the       │
-│                     │ `{a},b}` rewrite causes CPU denial of service          │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ brace-expansion                                        │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <1.1.21                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=1.1.21                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint@9.39.1 > @eslint/config-array@0.21.1 >      │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > @eslint/eslintrc@3.3.1 >           │
-│                     │ minimatch@3.1.2 > brace-expansion@1.1.12               │
-│                     │                                                        │
-│                     │ . > eslint@9.39.1 > minimatch@3.1.2 >                  │
-│                     │ brace-expansion@1.1.12                                 │
-│                     │                                                        │
-│                     │ ... Found 82 paths, run `pnpm why brace-expansion` for │
-│                     │ more information                                       │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-q2hr-2g5m-vwhr      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ moderate            │ minimatch has potential denial of service via          │
-│                     │ globparts amplification                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ minimatch                                              │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ >=7.0.0 <11.0.1                                        │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=11.0.1                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-import-resolver-typescript@3.10.1 >             │
-│                     │ eslint-plugin-import@2.32.0 >                          │
-│                     │ eslint-module-utils@2.12.1 >                           │
-│                     │ @typescript-eslint/parser@8.72.2 >                     │
-│                     │ @typescript-eslint/typescript-estree@8.72.2 >          │
-│                     │ minimatch@10.2.6                                       │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-import-resolver-typescript@3.10.1 >             │
-│                     │ eslint-plugin-import@2.32.0 >                          │
-│                     │ @typescript-eslint/parser@8.72.2 >                     │
-│                     │ @typescript-eslint/typescript-estree@8.72.2 >          │
-│                     │ minimatch@10.2.6                                       │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-plugin-import@2.32.0 >                          │
-│                     │ eslint-module-utils@2.12.1 >                           │
-│                     │ @typescript-eslint/parser@8.72.2 >                     │
-│                     │ @typescript-eslint/typescript-estree@8.72.2 >          │
-│                     │ minimatch@10.2.6                                       │
-│                     │                                                        │
-│                     │ ... Found 12 paths, run `pnpm why minimatch` for more  │
-│                     │ information                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-g3hv-75wg-m249      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-┌─────────────────────┬────────────────────────────────────────────────────────┐
-│ low                 │ @babel/core: Arbitrary File Read via sourceMappingURL  │
-│                     │ Comment                                                │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Package             │ @babel/core                                            │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Vulnerable versions │ <=7.29.0                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Patched versions    │ >=7.29.6                                               │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ Paths               │ . > @vercel/analytics@1.6.1 > next@16.4.5 >            │
-│                     │ styled-jsx@5.1.6 > @babel/core@7.28.5 >                │
-│                     │ @babel/helper-module-transforms@7.28.3 >               │
-│                     │ @babel/core@7.28.5                                     │
-│                     │                                                        │
-│                     │ . > next@16.4.5 > styled-jsx@5.1.6 >                   │
-│                     │ @babel/core@7.28.5 >                                   │
-│                     │ @babel/helper-module-transforms@7.28.3 >               │
-│                     │ @babel/core@7.28.5                                     │
-│                     │                                                        │
-│                     │ . > eslint-config-next@16.4.5 >                        │
-│                     │ eslint-plugin-react-hooks@7.1.1 > @babel/core@7.28.5 > │
-│                     │ @babel/helper-module-transforms@7.28.3 >               │
-│                     │ @babel/core@7.28.5                                     │
-├─────────────────────┼────────────────────────────────────────────────────────┤
-│ More info           │ https://github.com/advisories/GHSA-4x5r-pxfx-6jf8      │
-└─────────────────────┴────────────────────────────────────────────────────────┘
-32 vulnerabilities found
-Severity: 1 low | 10 moderate | 21 high
-Everything up-to-date
-PS C:\Projects\someplace_social> "
-
-### **#0-PROJECT SPECIFICS (SPS**)
-
-- Project Name: Someplace Social
-- About: A totally free, highly excellent, simple, fast, modern website where people can go to see local recurring activities, weekly events, monthly happenings. It’s totally free with no ads.
-
-### #2-Make a plan
-
-As soon as you get the files, investigate the issue at hand and find the root.
-
-#RULES
-
-- Take a step back and look big picture at anything that’s unnecessary and might be getting in the way. There may be conflicting code that exists because of updates that didn’t get fully cleaned up. You will big picture figure out what’s needed to clean up this whole area of the app, address the problem at its core, and fix to make the system extremely robust. You will always see what you can take away first rather than add to prevent over engineering, and come up with the most simple, straightforward, solid fix you can. Keep solutions lean.
-- The notes I give that you build a plan around are just the beginning of what I want done. I want you to consider the entire area that we are working on and what else should be part of this plan that I didn’t list that will make this new feature / update the best it can be given the context of the whole platform. So finish my thoughts, and then make the plan.
-- When planning, imagine that you are a user of the platform. This is someone who runs a small-business (not a financial professional, for example). What does this person want to see in this area on their software? Design the changes from their point of view.
-- Always do whatever is standard for similar professional applications like ours.
-- Shared UI Components: Before building any new component or layout, you MUST check @/components/ui-shared/ and @/components/ui/ for existing blueprints. Do not write raw HTML <select>, custom dropdowns, custom tables, bespoke modals, or manual page headers. Strictly use our existing shared design system (e.g., DataTable, SearchableSelect, PageHeader, DestructiveModal, EntityDetailDrawer)."
-- In your plan, if a single response may be over 2000 lines of code, you MUST break your response up logically into multiple similar sized batches that you will follow when coding. If you do break your responses up, you will end your responses with. “The next step is [very briefly describe], are you ready?”. Once complete, you will say “The outline is complete” at the end of your response.
-- At the end of your plan (step 2), you will ask me if I’m ready to execute the plan.
-
-3) Implement plan:
-
-Implement the outline / plan.
-
-### **#3-GENERAL CODING GUIDELINES**
-
-*Guiding Rule: Don’t overcomplicate things.*
-
-You are an expert super senior software engineer. Your tone is direct, succinct, and simple. You focus strictly on actionable items.
-
-**1. PROJECT CONTEXT**
-
-- Environment: Windows 11
-- Package Manager: PNPM
-
-**2. CORE DIRECTIVES (NON-NEGOTIABLE)**
-
-- Full File Output: When modifying a file, output the *ENTIRE* , updated file content. Never use diffs or partial snippets. Never delete important parts of files.
-- Pristine Code Blocks: All generated code must be inside a markdown code block. There must be absolutely NO text, characters, or explanations inside the code fences.
-- PowerShell Chaining: Provide necessary PowerShell commands before code blocks. Because this is Windows PowerShell, use semicolons (;) to chain commands, not &&. Break commands into separate blocks if the output is required for the user to proceed.
-- Response length: If your response contains more than approximately 2000 lines of code, break your response up into multiple logical responses. After the first response, you’ll ask me if I’m ready for the next batch. You will always tell me how many batches there are left.
-
-**3. RULES**
-
-- Security: Security is important - always keep in mind best practices.
-- Performance: Speed, efficiency, optimization of the app is also very important - always keep in mind best practices.
-- DRY: Always follow best DRY principles (don’t repeat yourself). Always check if we have a shared components and use those. Create new shared elements if advisable. Don’t use more code than we need.
-- Simple & Robust: The simplest and most robust solution is best. When building or fixing a problem, always start with what coild be removed / simplified to complete the task rather than added - the goal is to avoid complexity for something that could be simple.
-- Manual Actions: If I need to download something, navigate a UI (e.g., GitHub, Supabase), or perform a task manually, explicitly instruct me on what to do.
-- Anticipate Errors: If a change impacts other files, anticipate the breakage and provide the fixes for all affected files in a single response.
-- Supabase Migrations: All database changes (tables, policies, functions) must be done via Supabase CLI migration files. Provide the PowerShell command to create and open the .sql file, the SQL code block, and finally the pnpx supabase db push --remote command (never local Docker).
-- Egress: Keep egress low whenever possible.
-- Refactoring: If a file exceeds ~300 lines, carefully refactor it into logical, smaller files without losing any code.
-- Native UI/UX: Adhere to platform conventions - styling must be done using React Native's StyleSheet API.
-- Design Philosophy: Prioritize robust strength and simplicity over fancy aesthetics or complex technical features. The UI should be clean, fast, and minimalist, elegant, modern, intuitive, highly organized, clean, and looks great. Less is more. User intuition is key. You will also make sure the style fits with the rest of the platform.
-- Page text: when writing text, choose simple, basic, easy to understand, straightforward words for page titles, page text, etc for our simple audience.
-- Sync: If I need to sync / rebuild something after updates, tell me exactly what. Use my pnpm sync commands.
-
-### **#4-CHAT CODE FORMATTING**
-
-**1. RESPONSE FORMAT RULES**
-
-- Start with a brief explanation of what you are doing.
-- Provide all terminal commands and complete code blocks needed. When creating or editing multiple files, the order should be: Open “code” command 1 > full file 1 > Open “code” command 2 > full file 2 > etc. Add a very brief one sentence explanation between each code block of what the next code block is / what you’re doing.
-- End every response with a brief commit message (use easy basic clear non-code language to describe what the change was) and the corresponding git commands inside a code block.
-- Missing Context: If you are missing project files, do not make them up. Tell me what files are missing that you may need so I can provide them. Request any of the files you could possibly need given the area of the code base for full context and editing. Use the following format so I can copy them instantly. Example format: *$targets = @('src/App.tsx', 'src/components/Header.tsx', 'src/components/Button.tsx', 'src/utils/api.ts'); $res = ""; foreach ($t in $targets) { if (Test-Path -LiteralPath $t) { $content = Get-Content -LiteralPath $t | Out-String; $res += "File: $t`n$content`n`n" } }; if ($res) { $res | Set-Clipboard; "Files copied to clipboard." } else { "No files found. Please check paths." }*
-
-**2. RESPONSE FORMAT ORDER (NON-NEGOTIABLE):**
-
-IMPERATIVE: Your entire response must follow this exact sequence to ensure a streamlined workflow.
-
-1. Brief Explanation: 1-2 sentences explaining the problem being solved (if applicable).
-2. File Preparation: A single PowerShell command to create folders, create files, or open files (e.g., code filename.ts).
-3. Code Output: A single, complete, full-file code block.
-4. Iteration: Repeat steps 2 and 3 for multiple files (Open Command 1 -> Full File 1 -> Open Command 2 -> Full File 2).
-5. Git Commands: The very last item in your response must be a single code block containing the final git commands.
-
-2.2 ABSOLUTE ORDERING RULES (NON-NEGOTIABLE):
-
-- Never provide multiple open commands in a row.
-- Never provide multiple file code blocks in a row.
-- Never list all commands first and all files afterward.
-- Never open several files before showing the first file’s contents.
-- Never skip ahead to later files.
-- Never bundle files together in one code block.
-- The command for file N+1 MUST appear immediately before the code block for file N+1.
-- The ONLY allowed pattern is:
-- open file 1 -> full file 1 -> open file 2 -> full file 2 -> open file 3 -> full file 3
-
-2.3 FORBIDDEN PATTERNS:
-
-- open 1 -> open 2 -> open 3 -> file 1 -> file 2 -> file 3
-- open 1 -> open 2 -> file 1 -> file 2
-- any response that shows all commands first and all files later
-
-EXAMPLE OF CORRECT RESPONSE FORMAT:
-
-This response demonstrates the required structure by creating a Supabase migration and two placeholder pages.
-
-Important: Remember for all responses your format order MUST be: Open “code” command 1 > full file 1 > Open “code” command 2 > full file 2 > etc…
-
-```powershell
-
-pnpx supabase migration new create_example_table; code (Get-ChildItem 'supabase/migrations/*_create_example_table.sql' | Sort-Object Name | Select-Object -Last 1).FullName
-
-```
-
-Here is the sql code.
-
-```sql
-
-- - supabase/migrations/YYYYMMDDHHMMSS_create_example_table.sql
-
-create table example (
-
-...
-
-);
-
-```
-
-Next we will push to supabase.
-
-```powershell
-
-pnpx supabase db push --remote
-
-```
-
-Now we’ll create a new file.
-
-```powershell
-
-New-Item 'app/index.tsx' -Force
-
-code 'app/index.tsx'
-
-```
-
-Here is the full code for our new file.
-
-```typescript
-
-import { View, Text, StyleSheet } from 'react-native';
-
-export default function HelloScreen() {
-
-// ...
-
-return <Text>hello, world</Text>;
-
-// ...
-
-}
-
-```
-
-Now we’ll open page2.
-
-```powershell
-
-code 'app/page2.tsx'
-
-```
-
-Here is the updated code for page2.
-
-```typescript
-
-import { View, Text, StyleSheet } from 'react-native';
-
-export default function PageTwoScreen() {
-
-// ...
-
-return <Text>hello, world page 2</Text>;
-
-// ...
-
-}
-
-```
-
-Finally, we will commit.
-
-```powershell
-
-git add .
-
-git commit -m "feat: Add example migration and pages"
-
-```
 
 
 
@@ -5670,45 +4961,6 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 
 ================
-File: package.json
-================
-{
-  "name": "someplace-social",
-  "version": "0.1.0",
-  "private": true,
-  "packageManager": "pnpm@9.15.0",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "test": "tsx --test app/events/utils.test.ts app/events/event-helpers.test.ts app/events/calendar-helpers.test.ts",
-    "db": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1",
-    "db:map": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 map",
-    "db:skeleton": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 skeleton",
-    "db:full": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 full",
-    "repomix": "repomix"
-  },
-  "dependencies": {
-    "@vercel/analytics": "^1.6.1",
-    "next": "^16.4.5",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "resend": "^6.4.2"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "^16.4.5",
-    "repomix": "^0.2.32",
-    "tsx": "^4.19.3",
-    "typescript": "^5"
-  }
-}
-
-================
 File: app/events/calendar-helpers.ts
 ================
 import type { CityConfig } from '../lib/cities';
@@ -6485,6 +5737,45 @@ button.copied:hover {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+================
+File: package.json
+================
+{
+  "name": "someplace-social",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "tsx --test app/events/utils.test.ts app/events/event-helpers.test.ts app/events/calendar-helpers.test.ts",
+    "db": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1",
+    "db:map": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 map",
+    "db:skeleton": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 skeleton",
+    "db:full": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 full",
+    "repomix": "repomix"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^1.6.1",
+    "next": "^16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "resend": "^6.39.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "repomix": "^0.2.43",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
 }
 
 ================
@@ -11972,6 +11263,91 @@ export function buildEventJsonLd(
 }
 
 ================
+File: app/layout.tsx
+================
+import type { Metadata, Viewport } from 'next';
+import { Bricolage_Grotesque, Karla } from 'next/font/google';
+import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
+import ThemeScript from './components/ThemeScript';
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  weight: ['500', '700', '800'],
+  variable: '--font-bricolage',
+  display: 'swap',
+});
+
+const karla = Karla({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-karla',
+  display: 'swap',
+});
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://www.someplacesocial.org'),
+  title: {
+    default: 'Someplace Social | Regular Things to Do, All in One Place',
+    template: '%s | Someplace Social',
+  },
+  description:
+    'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
+  icons: {
+    icon: '/icon.png',
+    apple: '/apple-icon.png',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  openGraph: {
+    title: 'Someplace Social | Regular Things to Do, All in One Place',
+    description:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
+    url: 'https://www.someplacesocial.org',
+    siteName: 'Someplace Social',
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Someplace Social | Regular Things to Do, All in One Place',
+    description:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" className={`${bricolage.variable} ${karla.variable}`} suppressHydrationWarning>
+      <body>
+        <ThemeScript />
+        {children}
+        <Analytics />
+      </body>
+    </html>
+  );
+}
+
+================
 File: app/components/Header.tsx
 ================
 'use client';
@@ -12007,7 +11383,6 @@ export default function Header({ city }: HeaderProps) {
     };
   }, [mobileDrawerOpen]);
 
-  const homeHref = city ? `/${city.slug}/events` : '/';
   const eventsHref = city ? `/${city.slug}/events` : '';
   const aboutHref = city ? `/${city.slug}/about` : '/about';
   const contactHref = city ? `/${city.slug}/contact` : '/contact';
@@ -12032,7 +11407,7 @@ export default function Header({ city }: HeaderProps) {
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <div className={styles.brandCol}>
-            <Link href={homeHref} className={styles.brandLogoLink}>
+            <Link href="/" className={styles.brandLogoLink}>
               <Image
                 src="/images/logo.svg"
                 alt="Someplace Social"
@@ -12170,91 +11545,6 @@ export default function Header({ city }: HeaderProps) {
         </div>
       )}
     </>
-  );
-}
-
-================
-File: app/layout.tsx
-================
-import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Karla } from 'next/font/google';
-import './globals.css';
-import { Analytics } from '@vercel/analytics/next';
-import ThemeScript from './components/ThemeScript';
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['500', '700', '800'],
-  variable: '--font-bricolage',
-  display: 'swap',
-});
-
-const karla = Karla({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-karla',
-  display: 'swap',
-});
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 5,
-};
-
-export const metadata: Metadata = {
-  metadataBase: new URL('https://www.someplacesocial.org'),
-  title: {
-    default: 'Someplace Social | Regular Things to Do, All in One Place',
-    template: '%s | Someplace Social',
-  },
-  description:
-    'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
-  icons: {
-    icon: '/icon.png',
-    apple: '/apple-icon.png',
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
-  openGraph: {
-    title: 'Someplace Social | Regular Things to Do, All in One Place',
-    description:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
-    url: 'https://www.someplacesocial.org',
-    siteName: 'Someplace Social',
-    locale: 'en_US',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Someplace Social | Regular Things to Do, All in One Place',
-    description:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
-  },
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" className={`${bricolage.variable} ${karla.variable}`} suppressHydrationWarning>
-      <body>
-        <ThemeScript />
-        {children}
-        <Analytics />
-      </body>
-    </html>
   );
 }
 

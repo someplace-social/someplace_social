@@ -647,41 +647,6 @@ export function ensureExternalUrl(url: string): string {
   return '';
 }
 
-export function getTagStyle(tag: string): { color: string; background: string } {
-  const t = (tag || '').trim().toLowerCase();
-  if (t.includes('science')) {
-    return { color: 'var(--tag-science-ink, #0f5c5c)', background: 'var(--tag-science-bg, #d3efec)' };
-  }
-  if (t.includes('craft')) {
-    return { color: 'var(--tag-craft-ink, #8a3d0c)', background: 'var(--tag-craft-bg, #fde4cf)' };
-  }
-  if (t.includes('food') || t.includes('drink')) {
-    return { color: 'var(--tag-food-ink, #6b5200)', background: 'var(--tag-food-bg, #f4eab8)' };
-  }
-  if (t.includes('community') || t.includes('social')) {
-    return { color: 'var(--tag-community-ink, #3b4a54)', background: 'var(--tag-community-bg, #e1e7ea)' };
-  }
-  if (t.includes('music') || t.includes('bluegrass')) {
-    return { color: 'var(--tag-music-ink, #5b2a86)', background: 'var(--tag-music-bg, #ecdcf7)' };
-  }
-  if (t.includes('trivia')) {
-    return { color: 'var(--tag-trivia-ink, #2d3f7a)', background: 'var(--tag-trivia-bg, #dde4f7)' };
-  }
-  if (t.includes('open mic') || t.includes('mic') || t.includes('comedy')) {
-    return { color: 'var(--tag-comedy-ink, #8a1f4f)', background: 'var(--tag-comedy-bg, #fbdce9)' };
-  }
-  if (t.includes('dance') || t.includes('salsa') || t.includes('bachata')) {
-    return { color: 'var(--tag-dance-ink, #852b2b)', background: 'var(--tag-dance-bg, #f9dede)' };
-  }
-  if (t.includes('sport') || t.includes('fitness') || t.includes('yoga') || t.includes('walk')) {
-    return { color: 'var(--tag-sport-ink, #1f6a42)', background: 'var(--tag-sport-bg, #d7f0df)' };
-  }
-  if (t.includes('language') || t.includes('english') || t.includes('spanish')) {
-    return { color: 'var(--tag-language-ink, #2c4f7c)', background: 'var(--tag-language-bg, #dbe5f7)' };
-  }
-  return { color: 'var(--tag-default-ink, #4f483e)', background: 'var(--tag-default-bg, #f3ead4)' };
-}
-
 export function indexEvents(
   events: Event[],
   rollingWeek: Date[],
@@ -691,6 +656,7 @@ export function indexEvents(
     const parsedHour = parseHour(ev.startTime);
     const freeOrDonation = isFreeOrDonation(ev.price);
     const parsedPrice = freeOrDonation ? 0 : parseEventPrice(ev.price, currencyCode);
+    const ageList = Array.isArray(ev.ages) ? ev.ages : [];
     const activityList = Array.isArray(ev.activities) ? ev.activities : [];
     const searchCorpus = [
       ev.title,
@@ -698,6 +664,8 @@ export function indexEvents(
       ev.organization,
       ev.location,
       ev.area,
+      ev.age,
+      ...ageList,
       ev.activity,
       ...activityList,
       ev.about,
@@ -714,6 +682,7 @@ export function indexEvents(
       : rollingWeek.map((day) => isEventActiveOnDate(ev, day));
     return {
       ...ev,
+      ages: ageList,
       activities: activityList,
       parsedHour,
       parsedPrice,
@@ -729,6 +698,7 @@ export function filterAndCountEvents(
   activeDayIdx: number,
   maxPrice: number,
   priceConfig: CityPriceConfig,
+  selectedAges: string[],
   selectedTimes: string[],
   selectedActivities: string[],
   selectedAreas: string[],
@@ -740,6 +710,10 @@ export function filterAndCountEvents(
   const queryTerms = searchQuery.trim()
     ? searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean)
     : null;
+  const selectedAgesLower =
+    selectedAges.length > 0
+      ? selectedAges.map((a) => a.toLowerCase())
+      : null;
   const selectedActivitiesLower =
     selectedActivities.length > 0
       ? selectedActivities.map((a) => a.toLowerCase())
@@ -760,6 +734,18 @@ export function filterAndCountEvents(
       } else if (!ev.isFreeOrDonationPrice) {
         if (ev.parsedPrice === null || ev.parsedPrice > maxPrice) continue;
       }
+    }
+    if (selectedAgesLower) {
+      const ageList =
+        Array.isArray(ev.ages) && ev.ages.length > 0
+          ? ev.ages
+          : ev.age
+          ? [ev.age]
+          : [];
+      const hasAgeMatch = ageList.some((ageVal) =>
+        selectedAgesLower.includes(ageVal.trim().toLowerCase())
+      );
+      if (!hasAgeMatch) continue;
     }
     if (selectedTimes.length > 0) {
       const matchesTime = selectedTimes.some((tgName) => {

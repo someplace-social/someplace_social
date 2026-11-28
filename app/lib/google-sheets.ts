@@ -13,6 +13,8 @@ export type Event = {
   organizerUrl: string;
   location: string;
   area: string;
+  age: string;
+  ages: string[];
   activity: string;
   activities: string[];
   dayOfWeek: string;
@@ -316,6 +318,7 @@ const HEADER_ALIASES: Record<string, string[]> = {
   ],
   location: ['location', 'address'],
   area: ['area', 'neighborhood'],
+  age: ['age', 'ages', 'agerange', 'agegroup'],
   activity: ['activity', 'activities'],
   activity1: ['activity1', 'activity'],
   activity2: ['activity2'],
@@ -475,6 +478,17 @@ export async function getEvents(
           }
           return '';
         };
+        const rawAge = getValue('age');
+        const parsedAges = rawAge
+          ? rawAge.split(',').map((s) => s.trim()).filter(Boolean)
+          : [];
+        const uniqueAges: string[] = [];
+        for (const ageVal of parsedAges) {
+          if (!uniqueAges.some((u) => u.toLowerCase() === ageVal.toLowerCase())) {
+            uniqueAges.push(ageVal);
+          }
+        }
+        const ageStr = uniqueAges.join(', ');
         const rawActivity = getValue('activity');
         const act1 = getValue('activity1');
         const act2 = getValue('activity2');
@@ -506,6 +520,8 @@ export async function getEvents(
           organizerUrl: getValue('organizerUrl'),
           location: getValue('location'),
           area: getValue('area'),
+          age: ageStr,
+          ages: uniqueAges,
           activity: activityStr,
           activities: uniqueActs,
           dayOfWeek: dayOfWeekStr,
