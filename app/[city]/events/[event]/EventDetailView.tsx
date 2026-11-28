@@ -112,6 +112,7 @@ export default function EventDetailView({
               price={event.price}
               area={event.area}
               age={event.age}
+              activities={event.activities}
               variant="detail"
               className={styles.meta}
             />

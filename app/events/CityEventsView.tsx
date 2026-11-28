@@ -307,15 +307,6 @@ export default function CityEventsView({
     );
   }, []);
 
-  const handleSelectChip = useCallback((act: string) => {
-    setSelectedActivities((prev) => {
-      if (prev.includes(act)) {
-        return prev.filter((a) => a !== act);
-      }
-      return [act];
-    });
-  }, []);
-
   const toggleArea = useCallback((ar: string) => {
     setSelectedAreas((prev) =>
       prev.includes(ar) ? prev.filter((a) => a !== ar) : [...prev, ar]
@@ -469,10 +460,6 @@ export default function CityEventsView({
           introDescription={city.introDescription}
           eventCount={totalEventsCount}
           lastUpdated={lastUpdated}
-          activities={activities}
-          selectedActivities={selectedActivities}
-          onSelectChip={handleSelectChip}
-          onClearActivities={() => setSelectedActivities([])}
         />
       </div>
       <main className={styles.mainContent}>

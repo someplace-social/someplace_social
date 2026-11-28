@@ -174,6 +174,7 @@ function EventCard({
             price={event.price}
             area={event.area}
             age={event.age}
+            activities={event.activities}
             className={styles.meta}
           />
         </div>

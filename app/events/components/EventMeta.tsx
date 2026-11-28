@@ -1,5 +1,5 @@
 'use client';
-import { isFreePrice } from '../utils';
+import { getTagStyle, isFreePrice } from '../utils';
 import { CompassIcon, TagIcon, UsersIcon } from './EventIcons';
 import styles from './EventMeta.module.css';
 
@@ -7,6 +7,7 @@ interface EventMetaProps {
   price?: string;
   area?: string;
   age?: string;
+  activities?: string[];
   variant?: 'compact' | 'detail';
   className?: string;
 }
@@ -15,10 +16,11 @@ export default function EventMeta({
   price,
   area,
   age,
+  activities = [],
   variant = 'compact',
   className,
 }: EventMetaProps) {
-  if (!price && !area && !age) {
+  if (!price && !area && !age && activities.length === 0) {
     return null;
   }
   const isFree = isFreePrice(price || '');
@@ -52,6 +54,28 @@ export default function EventMeta({
           <UsersIcon />
           <span>{age}</span>
         </span>
+      )}
+      {(price || area || age) && activities.length > 0 && (
+        <span className={`${styles.dot} ${styles.sep2}`} aria-hidden="true" />
+      )}
+      {activities.length > 0 && (
+        <div className={styles.tags}>
+          {activities.map((tag) => {
+            const customStyle = getTagStyle(tag);
+            return (
+              <span
+                key={tag}
+                className={styles.tag}
+                style={{
+                  color: customStyle.color,
+                  backgroundColor: customStyle.background,
+                }}
+              >
+                {tag}
+              </span>
+            );
+          })}
+        </div>
       )}
     </div>
   );

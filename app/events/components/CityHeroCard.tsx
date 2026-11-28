@@ -8,10 +8,6 @@ interface CityHeroCardProps {
   introDescription?: string;
   eventCount?: number;
   lastUpdated?: string | null;
-  activities: string[];
-  selectedActivities: string[];
-  onSelectChip: (activity: string) => void;
-  onClearActivities: () => void;
 }
 
 export default function CityHeroCard({
@@ -20,12 +16,7 @@ export default function CityHeroCard({
   introDescription,
   eventCount,
   lastUpdated,
-  activities,
-  selectedActivities,
-  onSelectChip,
-  onClearActivities,
 }: CityHeroCardProps) {
-  const isAllActive = selectedActivities.length === 0;
   const lastUpdatedIso = formatIsoDateAttribute(lastUpdated);
 
   return (
@@ -76,30 +67,6 @@ export default function CityHeroCard({
           {introDescription ||
             `Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including weekly meetups, classes, and fun stuff to do in ${cityName}.`}
         </p>
-      </div>
-      <div className={styles.chips} role="group" aria-label="Filter by activity">
-        <button
-          type="button"
-          className={`${styles.chip} ${isAllActive ? styles.chipActive : ''}`}
-          aria-pressed={isAllActive}
-          onClick={onClearActivities}
-        >
-          All
-        </button>
-        {activities.map((act) => {
-          const isSelected = selectedActivities.includes(act);
-          return (
-            <button
-              key={act}
-              type="button"
-              className={`${styles.chip} ${isSelected ? styles.chipActive : ''}`}
-              aria-pressed={isSelected}
-              onClick={() => onSelectChip(act)}
-            >
-              {act}
-            </button>
-          );
-        })}
       </div>
     </section>
   );

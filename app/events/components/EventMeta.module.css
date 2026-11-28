@@ -48,8 +48,38 @@
   flex-shrink: 0;
 }
 
+.sep2 {
+  display: inline-block;
+}
+
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 3px 8px;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.metaDetail .tag {
+  font-size: 12.5px;
+  padding: 3px 9px;
+}
+
 @container (max-width: 600px) {
   .metaCompact {
     gap: 8px 10px;
+  }
+  .tags {
+    flex-basis: 100%;
+  }
+  .sep2 {
+    display: none;
   }
 }
