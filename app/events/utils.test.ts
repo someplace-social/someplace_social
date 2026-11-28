@@ -855,9 +855,62 @@ describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time
       ['Brewery Trivia']
     );
   });
+
+  it('filters sliding-scale USD events and lower-tier parenthetical COP prices by lowest general entry', () => {
+    const rollingWeek = [
+      new Date(2026, 0, 1),
+      new Date(2026, 0, 2),
+      new Date(2026, 0, 3),
+      new Date(2026, 0, 4),
+      new Date(2026, 0, 5),
+      new Date(2026, 0, 6),
+      new Date(2026, 0, 7),
+    ];
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+
+    const usdEvents = [
+      makeEvent({ id: 'FOCO0411', title: 'Contra Dance', dayOfWeek: 'Thu', price: '$10-$20 Sliding Scale' }),
+      makeEvent({ id: 'FOCO0107', title: 'Nerd Nite', dayOfWeek: 'Thu', price: '$8 ($4 Students)' }),
+    ];
+    const usdIndexed = indexEvents(usdEvents, rollingWeek, 'USD');
+
+    assert.equal(
+      filterAndCountEvents(usdIndexed, 0, 0, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.length,
+      0
+    );
+    assert.deepEqual(
+      filterAndCountEvents(usdIndexed, 0, 5, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      []
+    );
+    assert.deepEqual(
+      filterAndCountEvents(usdIndexed, 0, 8, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['FOCO0107']
+    );
+    assert.deepEqual(
+      filterAndCountEvents(usdIndexed, 0, 10, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['FOCO0411', 'FOCO0107']
+    );
+
+    const copConfig = CITIES['medellin-colombia'].priceConfig!;
+    const copEvents = [
+      makeEvent({ id: 'MDE0025', title: 'Dancefree', dayOfWeek: 'Thu', price: '17k COP (7k COP before 7:30p)' }),
+      makeEvent({ id: 'MDE0142', title: 'Bachata Social', dayOfWeek: 'Thu', price: '22k COP (18k COP Social Only)' }),
+      makeEvent({ id: 'MDE0056', title: 'Member Salsa', dayOfWeek: 'Thu', price: '20k COP (Free for Members)' }),
+    ];
+    const copIndexed = indexEvents(copEvents, rollingWeek, 'COP');
+
+    assert.deepEqual(
+      filterAndCountEvents(copIndexed, 0, 10, copConfig, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['MDE0025']
+    );
+    assert.deepEqual(
+      filterAndCountEvents(copIndexed, 0, 20, copConfig, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['MDE0025', 'MDE0142', 'MDE0056']
+    );
+  });
 });
 
-describe('price parsing: Pay What You Can and USD in COP', () => {
+describe('price parsing: ranges, sliding scale, lower tiers, Pay What You Can and USD in COP', () => {
   it('treats Pay What You Can as free/donation and does not parse $7 USD as 7k COP', () => {
     assert.equal(isFreeOrDonation('Pay What You Can'), true);
     assert.equal(parseEventPrice('Pay What You Can', 'USD'), 0);
@@ -865,6 +918,20 @@ describe('price parsing: Pay What You Can and USD in COP', () => {
     assert.equal(parseEventPrice('$7 USD', 'USD'), 7);
     assert.equal(parseEventPrice('30k COP', 'COP'), 30);
     assert.equal(parseEventPrice('25k-40k COP', 'COP'), 25);
+    assert.equal(parseEventPrice('25-30k COP', 'COP'), 25);
+  });
+
+  it('picks the lowest general-admission price while keeping member/student discounts separate', () => {
+    assert.equal(parseEventPrice('17k COP (7k COP before 7:30p)', 'COP'), 7);
+    assert.equal(parseEventPrice('18k COP (13k COP Social Only)', 'COP'), 13);
+    assert.equal(parseEventPrice('22k COP (18k COP Social Only)', 'COP'), 18);
+    assert.equal(parseEventPrice('35k COP (40k COP without LiLO sticker)', 'COP'), 35);
+    assert.equal(parseEventPrice('20k COP (Free for Members)', 'COP'), 20);
+    assert.equal(parseEventPrice('$8 ($4 Students)', 'USD'), 8);
+    assert.equal(parseEventPrice('$10-$20 Sliding Scale', 'USD'), 10);
+    assert.equal(parseEventPrice('$12.75-$15.50', 'USD'), 12.75);
+    assert.equal(parseEventPrice('$15 ($10 early)', 'USD'), 10);
+    assert.equal(parseEventPrice('Price not confirmed', 'COP'), null);
   });
 });
 
@@ -936,7 +1003,7 @@ describe('getEffectivePriceConfig & formatPriceReadout', () => {
 });
 
 describe('ensureExternalUrl protocol hardening', () => {
-  it('blocks dangerous, obfuscated, and unsupported schemes while preserving valid URLs', () => {
+  it('blocks dangerous, obfuscated, and unsupported schemes while preserving valid URLs and Google Maps query hashes', () => {
     assert.equal(ensureExternalUrl('javascript:alert(1)'), '');
     assert.equal(ensureExternalUrl('java\tscript:alert(1)'), '');
     assert.equal(ensureExternalUrl('\u0000javascript:alert(1)'), '');
@@ -952,6 +1019,11 @@ describe('ensureExternalUrl protocol hardening', () => {
     assert.equal(ensureExternalUrl('example.com:8080/events'), 'https://example.com:8080/events');
     assert.equal(ensureExternalUrl('//example.com/events?img_index=3'), 'https://example.com/events?img_index=3');
     assert.equal(ensureExternalUrl('https://example.com/path'), 'https://example.com/path');
+    assert.equal(ensureExternalUrl('blooddancecompany.com/#calendario'), 'https://blooddancecompany.com/#calendario');
+    assert.equal(
+      ensureExternalUrl('maps.google.com/?q=I.E.+Marco+Fidel+Suarez+Sede+Cuarta+Brigada%2C+Cra+70+#49-70%2C+Medellin'),
+      'https://maps.google.com/?q=I.E.+Marco+Fidel+Suarez+Sede+Cuarta+Brigada%2C+Cra+70+%2349-70%2C+Medellin'
+    );
     assert.equal(ensureExternalUrl('mailto:info@venue.com'), 'mailto:info@venue.com');
     assert.equal(ensureExternalUrl('tel:+19705551234'), 'tel:+19705551234');
   });

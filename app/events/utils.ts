@@ -101,35 +101,55 @@ export function parseEventPrice(priceStr: string, currencyCode: string = 'USD'):
   if (!priceStr) return 0;
   const cleaned = priceStr.trim().toLowerCase();
   if (isFreeOrDonation(cleaned)) return 0;
+
+  const withoutRestricted = cleaned.replace(
+    /\([^)]*\b(?:members?|students?|enrolled)\b[^)]*\)/gi,
+    ' '
+  );
+  const withoutTimes = withoutRestricted.replace(
+    /\b\d{1,2}(?::\d{2})\s*(?:a\.?m\.?|p\.?m\.?|a|p)?\b|\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?|a|p)\b/gi,
+    ' '
+  );
+
   if (currencyCode === 'COP') {
     if (/\busd\b/i.test(cleaned)) {
       return null;
     }
-    const kMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*k/i);
-    if (kMatch) {
-      return parseFloat(kMatch[1]);
+    const copValues: number[] = [];
+    for (const m of withoutTimes.matchAll(
+      /(\d+(?:\.\d+)?)\s*(?:[-–—]\s*\d+(?:\.\d+)?)?\s*k\b/gi
+    )) {
+      copValues.push(parseFloat(m[1]));
     }
-    const thousandSepMatch = cleaned.match(/(\d{1,3})[.,](\d{3})/);
-    if (thousandSepMatch) {
-      const whole = parseInt(thousandSepMatch[1], 10);
-      const frac = parseInt(thousandSepMatch[2], 10) / 1000;
-      return whole + frac;
+    for (const m of withoutTimes.matchAll(/(\d{1,3})[.,](\d{3})/g)) {
+      const whole = parseInt(m[1], 10);
+      const frac = parseInt(m[2], 10) / 1000;
+      copValues.push(whole + frac);
     }
-    const bigNumMatch = cleaned.match(/\b(\d{4,6})\b/);
-    if (bigNumMatch) {
-      return parseInt(bigNumMatch[1], 10) / 1000;
+    for (const m of withoutTimes.matchAll(/\b(\d{4,6})\b/g)) {
+      copValues.push(parseInt(m[1], 10) / 1000);
     }
-    const smallNumMatch = cleaned.match(/\b(\d{1,3})\b/);
-    if (smallNumMatch) {
-      return parseInt(smallNumMatch[1], 10);
+    if (copValues.length > 0) {
+      return Math.min(...copValues);
     }
-    return null;
+    const smallNums: number[] = [];
+    for (const m of withoutTimes.matchAll(/\b(\d{1,3})\b/g)) {
+      smallNums.push(parseInt(m[1], 10));
+    }
+    return smallNums.length > 0 ? Math.min(...smallNums) : null;
   }
-  const usdMatch = cleaned.match(/\$?\s*(\d+(?:\.\d+)?)/);
-  if (usdMatch) {
-    return parseFloat(usdMatch[1]);
+
+  const usdValues: number[] = [];
+  if (withoutTimes.includes('$')) {
+    for (const m of withoutTimes.matchAll(/\$\s*(\d+(?:\.\d+)?)/g)) {
+      usdValues.push(parseFloat(m[1]));
+    }
+  } else {
+    for (const m of withoutTimes.matchAll(/\b(\d+(?:\.\d+)?)\b/g)) {
+      usdValues.push(parseFloat(m[1]));
+    }
   }
-  return null;
+  return usdValues.length > 0 ? Math.min(...usdValues) : null;
 }
 
 export function formatPriceValue(val: number, config: CityPriceConfig): string {
@@ -722,6 +742,21 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
   return true;
 }
 
+function encodeGoogleMapsQueryHash(url: string): string {
+  const qIdx = url.indexOf('?');
+  if (qIdx === -1) return url;
+  if (
+    !/^https?:\/\/(?:maps\.google\.|www\.google\.[^/]+\/maps|google\.[^/]+\/maps)/i.test(
+      url
+    )
+  ) {
+    return url;
+  }
+  const base = url.slice(0, qIdx + 1);
+  const query = url.slice(qIdx + 1);
+  return `${base}${query.replace(/#/g, '%23')}`;
+}
+
 export function ensureExternalUrl(url: string): string {
   if (!url) return '';
   const cleaned = url.replace(/[\u0000-\u001F\u007F]/g, '').trim();
@@ -737,13 +772,14 @@ export function ensureExternalUrl(url: string): string {
   }
 
   if (/^https?:\/\//i.test(cleaned)) {
+    const normalized = encodeGoogleMapsQueryHash(cleaned);
     try {
-      const parsed = new URL(cleaned);
+      const parsed = new URL(normalized);
       if (
         (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
         parsed.hostname
       ) {
-        return cleaned;
+        return normalized;
       }
     } catch {
       return '';
@@ -753,7 +789,7 @@ export function ensureExternalUrl(url: string): string {
 
   if (cleaned.startsWith('//')) {
     if (cleaned.startsWith('///')) return '';
-    const candidate = `https:${cleaned}`;
+    const candidate = encodeGoogleMapsQueryHash(`https:${cleaned}`);
     try {
       const parsed = new URL(candidate);
       if (
@@ -774,7 +810,7 @@ export function ensureExternalUrl(url: string): string {
     return '';
   }
 
-  const candidate = `https://${cleaned}`;
+  const candidate = encodeGoogleMapsQueryHash(`https://${cleaned}`);
   try {
     const parsed = new URL(candidate);
     if (

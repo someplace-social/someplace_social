@@ -2424,46 +2424,6 @@ export function expandEventSchedules(event: Event): Event[] {
 }
 
 ================
-File: app/events/test-fixtures.ts
-================
-import type { Event } from '../lib/google-sheets';
-
-export function makeEvent(overrides: Partial<Event> = {}): Event {
-  return {
-    id: '1',
-    title: 'Test Event',
-    venue: 'Test Venue',
-    venueUrl: '',
-    organization: 'Test Org',
-    organizerUrl: '',
-    location: '123 Main St',
-    area: 'Downtown',
-    age: '',
-    ages: [],
-    activity: 'Social',
-    activities: ['Social'],
-    dayOfWeek: 'Fri',
-    startTime: '7:00 PM',
-    endTime: '9:00 PM',
-    frequency: 'Weekly',
-    frequencyNotes: '',
-    price: 'Free',
-    preRegistration: 'Drop-in',
-    registrationUrl: '',
-    map: '',
-    contact: '',
-    url1: '',
-    url1Notes: '',
-    url2: '',
-    url2Notes: '',
-    about: '',
-    notes: '',
-    database: '',
-    ...overrides,
-  };
-}
-
-================
 File: app/[city]/about/page.tsx
 ================
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -2742,127 +2702,6 @@ export default async function EventPage({ params }: PageProps) {
         city={city}
         event={event}
         initialNextLabel={nextOccurrence?.label ?? null}
-      />
-    </>
-  );
-}
-
-================
-File: app/[city]/events/page.tsx
-================
-import { notFound, permanentRedirect } from 'next/navigation';
-import type { Metadata } from 'next';
-import { getCityBySlug, getAllCitySlugs, SITE_URL } from '../../lib/cities';
-import { getEvents, getLastUpdated } from '../../lib/google-sheets';
-import CityEventsView from '../../events/CityEventsView';
-
-export const revalidate = 60;
-
-type PageProps = {
-  params: Promise<{ city: string }>;
-  searchParams?: Promise<{ tab?: string }>;
-};
-
-export async function generateStaticParams() {
-  return getAllCitySlugs().map((city) => ({ city }));
-}
-
-export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
-  const { city: citySlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  const isAllTab = sParams?.tab === 'all';
-  const city = getCityBySlug(citySlug);
-  if (!city) {
-    return {
-      title: 'City Not Found',
-      robots: { index: false, follow: false },
-    };
-  }
-  const title = isAllTab
-    ? `All ${city.name} Events & Activities · Full Directory`
-    : `${city.name} Events & Activities This Week`;
-  const description = isAllTab
-    ? `Complete directory of all weekly community events, recurring meetups, classes, and social gatherings in ${city.heroLocation}.`
-    : `Weekly community events, classes, and social activities in ${city.heroLocation}. Free and affordable group gatherings.`;
-  const canonicalPath = isAllTab
-    ? `/${city.slug}/events?tab=all`
-    : `/${city.slug}/events`;
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: canonicalPath,
-    },
-    openGraph: {
-      title: `${title} | Someplace Social`,
-      description,
-      url: canonicalPath,
-      siteName: 'Someplace Social',
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${title} | Someplace Social`,
-      description,
-    },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-      },
-    },
-  };
-}
-
-export default async function CityEventsPage({ params, searchParams }: PageProps) {
-  const { city: citySlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  const city = getCityBySlug(citySlug);
-  if (!city) {
-    notFound();
-  }
-  if (city.slug !== citySlug) {
-    permanentRedirect(`/${city.slug}/events`);
-  }
-  const [events, lastUpdated] = await Promise.all([
-    getEvents(city),
-    getLastUpdated(city),
-  ]);
-
-  const breadcrumbsJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: SITE_URL,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: `${city.name} Events`,
-        item: `${SITE_URL}/${city.slug}/events`,
-      },
-    ],
-  };
-
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbsJsonLd).replace(/</g, '\\u003c'),
-        }}
-      />
-      <CityEventsView
-        city={city}
-        initialEvents={events}
-        lastUpdated={lastUpdated}
-        initialTab={sParams?.tab === 'all' ? 'all' : undefined}
       />
     </>
   );
@@ -3789,6 +3628,47 @@ export function parseContactWithLinks(rawText: string): TextSegment[] {
 }
 
 ================
+File: app/events/test-fixtures.ts
+================
+import type { Event } from '../lib/google-sheets';
+
+export function makeEvent(overrides: Partial<Event> = {}): Event {
+  return {
+    id: '1',
+    title: 'Test Event',
+    venue: 'Test Venue',
+    venueUrl: '',
+    organization: 'Test Org',
+    organizerUrl: '',
+    location: '123 Main St',
+    area: 'Downtown',
+    age: '',
+    ages: [],
+    activity: 'Social',
+    activities: ['Social'],
+    dayOfWeek: 'Fri',
+    startTime: '7:00 PM',
+    endTime: '9:00 PM',
+    frequency: 'Weekly',
+    frequencyNotes: '',
+    price: 'Free',
+    preRegistration: 'Drop-in',
+    registrationUrl: '',
+    map: '',
+    contact: '',
+    url1: '',
+    url1Notes: '',
+    url2: '',
+    url2Notes: '',
+    about: '',
+    notes: '',
+    lastVerified: '',
+    database: '',
+    ...overrides,
+  };
+}
+
+================
 File: next.config.ts
 ================
 import type { NextConfig } from 'next';
@@ -3913,6 +3793,126 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+================
+File: app/[city]/events/page.tsx
+================
+import { notFound, permanentRedirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { getCityBySlug, getAllCitySlugs, SITE_URL } from '../../lib/cities';
+import { getEvents } from '../../lib/google-sheets';
+import { getLastUpdatedFromEvents } from '../../events/event-helpers';
+import CityEventsView from '../../events/CityEventsView';
+
+export const revalidate = 60;
+
+type PageProps = {
+  params: Promise<{ city: string }>;
+  searchParams?: Promise<{ tab?: string }>;
+};
+
+export async function generateStaticParams() {
+  return getAllCitySlugs().map((city) => ({ city }));
+}
+
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+  const { city: citySlug } = await params;
+  const sParams = searchParams ? await searchParams : undefined;
+  const isAllTab = sParams?.tab === 'all';
+  const city = getCityBySlug(citySlug);
+  if (!city) {
+    return {
+      title: 'City Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+  const title = isAllTab
+    ? `All ${city.name} Events & Activities · Full Directory`
+    : `${city.name} Events & Activities This Week`;
+  const description = isAllTab
+    ? `Complete directory of all weekly community events, recurring meetups, classes, and social gatherings in ${city.heroLocation}.`
+    : `Weekly community events, classes, and social activities in ${city.heroLocation}. Free and affordable group gatherings.`;
+  const canonicalPath = isAllTab
+    ? `/${city.slug}/events?tab=all`
+    : `/${city.slug}/events`;
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title: `${title} | Someplace Social`,
+      description,
+      url: canonicalPath,
+      siteName: 'Someplace Social',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | Someplace Social`,
+      description,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+      },
+    },
+  };
+}
+
+export default async function CityEventsPage({ params, searchParams }: PageProps) {
+  const { city: citySlug } = await params;
+  const sParams = searchParams ? await searchParams : undefined;
+  const city = getCityBySlug(citySlug);
+  if (!city) {
+    notFound();
+  }
+  if (city.slug !== citySlug) {
+    permanentRedirect(`/${city.slug}/events`);
+  }
+  const events = await getEvents(city);
+  const lastUpdated = getLastUpdatedFromEvents(events);
+
+  const breadcrumbsJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: SITE_URL,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: `${city.name} Events`,
+        item: `${SITE_URL}/${city.slug}/events`,
+      },
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbsJsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      <CityEventsView
+        city={city}
+        initialEvents={events}
+        lastUpdated={lastUpdated}
+        initialTab={sParams?.tab === 'all' ? 'all' : undefined}
+      />
+    </>
+  );
+}
 
 ================
 File: app/events/components/ActionPopover.tsx
@@ -4922,539 +4922,6 @@ export default function SuggestEditModal({
     </div>
   );
 }
-
-================
-File: app/events/event-helpers.test.ts
-================
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-import { CITIES } from '../lib/cities';
-import { ensureExternalUrl } from './utils';
-import {
-  normalizeContactText,
-  parseContactWithLinks,
-  parseTextWithLinks,
-} from './linkify';
-import {
-  slugifyText,
-  getEventSlug,
-  resolveEventBySlug,
-  getNextEventOccurrence,
-  buildEventInviteText,
-  buildEventJsonLd,
-  buildScheduleLine,
-  getEventDisplayDetails,
-  buildProveItSources,
-  parseLastUpdatedDate,
-  formatIsoDateAttribute,
-  groupEventsForDirectory,
-} from './event-helpers';
-import { makeEvent } from './test-fixtures';
-
-describe('slug generation and event resolution', () => {
-  it('strips accents, emojis, punctuation, and formats clean slugs', () => {
-    assert.equal(slugifyText("Café & Español! 🎉 Game's Nite"), 'cafe-espanol-games-nite');
-    assert.equal(
-      getEventSlug(makeEvent({ id: '14', title: 'Verb & Vibe Game Nite' })),
-      'verb-vibe-game-nite-14'
-    );
-    assert.equal(
-      getEventSlug(makeEvent({ id: '', title: 'Café Revolución Meetup' })),
-      'cafe-revolucion-meetup'
-    );
-    assert.equal(getEventSlug(makeEvent({ id: '9', title: '🎉✨' })), 'event-9');
-  });
-
-  it('resolves exact, renamed-title ID, bare ID, missing-ID fallback, split IDs, and rejects deleted IDs', () => {
-    const events = [
-      makeEvent({ id: '14', title: 'Verb & Vibe Game Nite' }),
-      makeEvent({ id: '', title: 'Open Air Sketching' }),
-      makeEvent({ id: 'FOCO0024-mon', title: 'Weekly Karaoke Night', dayOfWeek: 'Mon' }),
-      makeEvent({ id: 'FOCO0024-wed', title: 'Weekly Karaoke Night', dayOfWeek: 'Wed' }),
-    ];
-    const exact = resolveEventBySlug(events, 'verb-vibe-game-nite-14');
-    assert.ok(exact);
-    assert.equal(exact.event.id, '14');
-    assert.equal(exact.isCanonical, true);
-    const renamed = resolveEventBySlug(events, 'old-title-here-14');
-    assert.ok(renamed);
-    assert.equal(renamed.event.id, '14');
-    assert.equal(renamed.canonicalSlug, 'verb-vibe-game-nite-14');
-    assert.equal(renamed.isCanonical, false);
-    const bareId = resolveEventBySlug(events, '14');
-    assert.ok(bareId);
-    assert.equal(bareId.event.id, '14');
-    assert.equal(bareId.isCanonical, false);
-    const splitWed = resolveEventBySlug(events, 'weekly-karaoke-night-foco0024-wed');
-    assert.ok(splitWed);
-    assert.equal(splitWed.event.id, 'FOCO0024-wed');
-    assert.equal(splitWed.isCanonical, true);
-    const legacyUnsplit = resolveEventBySlug(events, 'weekly-karaoke-night-foco0024');
-    assert.ok(legacyUnsplit);
-    assert.equal(legacyUnsplit.event.id, 'FOCO0024-mon');
-    assert.equal(legacyUnsplit.canonicalSlug, 'weekly-karaoke-night-foco0024-mon');
-    assert.equal(legacyUnsplit.isCanonical, false);
-    const missingId = resolveEventBySlug(events, 'open-air-sketching');
-    assert.ok(missingId);
-    assert.equal(missingId.event.title, 'Open Air Sketching');
-    assert.equal(missingId.isCanonical, true);
-    const deletedId = resolveEventBySlug(events, 'verb-vibe-game-nite-999');
-    assert.equal(deletedId, null);
-  });
-});
-
-describe('next occurrence, invite text, and JSON-LD', () => {
-  it('finds next occurrence beyond 7 days for monthly events, date-recurring events, Irregular Next events, and omits stale/paused events', () => {
-    const monthlyEv = makeEvent({
-      frequency: 'Monthly',
-      frequencyNotes: '1st Fri',
-      dayOfWeek: 'Fri',
-    });
-    const occ = getNextEventOccurrence(monthlyEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z'));
-    assert.ok(occ);
-    assert.equal(occ.date.getMonth(), 1);
-    assert.equal(occ.date.getDate(), 6);
-    assert.equal(occ.label.startsWith('Next: '), true);
-
-    const potluckEv = makeEvent({
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, 1st',
-    });
-    const potluckOcc = getNextEventOccurrence(potluckEv, 'America/Denver', 90, new Date('2026-01-10T15:00:00Z'));
-    assert.ok(potluckOcc);
-    assert.equal(potluckOcc.date.getMonth(), 1);
-    assert.equal(potluckOcc.date.getDate(), 1);
-
-    const irregularNextEv = makeEvent({
-      id: 'MDE0231',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly',
-      frequencyNotes: 'Irregular — Next: 2026-12-12',
-    });
-    const irrOcc = getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-11-28T15:00:00Z'));
-    assert.ok(irrOcc);
-    assert.equal(irrOcc.date.getMonth(), 11);
-    assert.equal(irrOcc.date.getDate(), 12);
-    assert.equal(
-      getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-12-15T15:00:00Z')),
-      null
-    );
-
-    const pausedEv = makeEvent({ frequency: 'Weekly', frequencyNotes: 'Paused' });
-    assert.equal(
-      getNextEventOccurrence(pausedEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z')),
-      null
-    );
-  });
-
-  it('builds formatted schedule lines using frequency text for Varies and date-of-month rows', () => {
-    const potluck = makeEvent({
-      title: 'Community Potluck',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, 1st',
-      startTime: '5:00 PM',
-      endTime: '7:00 PM',
-    });
-    assert.equal(buildScheduleLine(potluck), 'Monthly, 1st · 5p – 7p');
-
-    const midMonth = makeEvent({
-      title: 'Mid-Month Social',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, 15th',
-      startTime: '6:00 PM',
-      endTime: '',
-    });
-    assert.equal(buildScheduleLine(midMonth), 'Monthly, 15th · 6p');
-
-    const lastDay = makeEvent({
-      title: 'End of Month Mixer',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, Last day',
-      startTime: '',
-      endTime: '',
-    });
-    assert.equal(buildScheduleLine(lastDay), 'Monthly, Last day');
-  });
-
-  it('builds formatted invite text skipping missing fields cleanly', () => {
-    const fullEv = makeEvent({
-      id: '14',
-      title: 'Verb & Vibe Game Nite',
-      dayOfWeek: 'Fri',
-      startTime: '7:00 PM',
-      endTime: '9:30 PM',
-      venue: 'Café Revolución',
-      area: 'Laureles',
-      price: 'Free',
-    });
-    assert.equal(
-      buildEventInviteText(fullEv, 'medellin-colombia'),
-      'Verb & Vibe Game Nite\nFri · 7p – 9:30p\nCafé Revolución (Laureles) · Free\nhttps://www.someplacesocial.org/medellin-colombia/events/verb-vibe-game-nite-14'
-    );
-    const sparseEv = makeEvent({
-      id: '2',
-      title: 'Mystery Gathering',
-      dayOfWeek: '',
-      frequency: '',
-      startTime: '',
-      endTime: '',
-      venue: '',
-      location: '',
-      area: '',
-      price: '',
-    });
-    assert.equal(
-      buildEventInviteText(sparseEv, 'fort-collins-colorado'),
-      'Mystery Gathering\nhttps://www.someplacesocial.org/fort-collins-colorado/events/mystery-gathering-2'
-    );
-  });
-
-  it('builds valid schema.org/Event JSON-LD including image, addressCountry, explicit USD in Medellin, venue, organizer, and registration URLs', () => {
-    const ev = makeEvent({
-      id: '14',
-      title: 'Salsa Night',
-      venue: 'Son Havana',
-      venueUrl: 'sonhavana.com',
-      organization: 'Medellín Salsa Collective',
-      organizerUrl: 'instagram.com/medellinsalsa',
-      registrationUrl: 'eventbrite.com/e/salsa-14',
-      location: 'Cra 73 #44-56',
-      price: 'Free',
-      startTime: '8:00 PM',
-      endTime: '11:00 PM',
-    });
-    const canonicalUrl =
-      'https://www.someplacesocial.org/medellin-colombia/events/salsa-night-14';
-    const occ = getNextEventOccurrence(ev, 'America/Bogota', 90, new Date('2026-01-02T15:00:00Z'));
-    const ld = buildEventJsonLd(
-      ev,
-      CITIES['medellin-colombia'],
-      canonicalUrl,
-      occ
-    ) as Record<string, unknown>;
-    assert.ok(ld);
-    assert.equal(ld['@type'], 'Event');
-    assert.equal(ld['image'], `${canonicalUrl}/opengraph-image`);
-    assert.equal(ld['eventAttendanceMode'], 'https://schema.org/OfflineEventAttendanceMode');
-    assert.equal(String(ld['startDate']).startsWith('2026-01-02T20:00:00'), true);
-    const location = ld['location'] as Record<string, unknown>;
-    assert.equal(location['url'], 'https://sonhavana.com');
-    assert.equal((location['address'] as Record<string, unknown>)['addressCountry'], 'CO');
-    assert.equal(
-      (ld['organizer'] as Record<string, unknown>)['url'],
-      'https://instagram.com/medellinsalsa'
-    );
-    assert.equal(
-      (ld['offers'] as Record<string, unknown>)['url'],
-      'https://eventbrite.com/e/salsa-14'
-    );
-
-    const usdInMedellin = makeEvent({
-      id: 'MDE0155',
-      title: 'Bilingual Conversation Club',
-      dayOfWeek: 'Wed',
-      price: '$7 USD',
-    });
-    const usdOcc = getNextEventOccurrence(usdInMedellin, 'America/Bogota', 90, new Date('2026-01-07T15:00:00Z'));
-    const usdLd = buildEventJsonLd(
-      usdInMedellin,
-      CITIES['medellin-colombia'],
-      'https://www.someplacesocial.org/medellin-colombia/events/bilingual-conversation-club-mde0155',
-      usdOcc
-    ) as Record<string, unknown>;
-    const usdOffers = usdLd['offers'] as Record<string, unknown>;
-    assert.equal(usdOffers['price'], 7);
-    assert.equal(usdOffers['priceCurrency'], 'USD');
-
-    const focoOcc = getNextEventOccurrence(ev, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
-    const focoLd = buildEventJsonLd(
-      ev,
-      CITIES['fort-collins-colorado'],
-      'https://www.someplacesocial.org/fort-collins-colorado/events/salsa-night-14',
-      focoOcc
-    ) as Record<string, unknown>;
-    const focoAddress = (focoLd['location'] as Record<string, unknown>)['address'] as Record<string, unknown>;
-    assert.equal(focoAddress['addressCountry'], 'US');
-  });
-});
-
-describe('last updated date parsing & directory grouping', () => {
-  it('parses sheet verification dates cleanly into UTC dates and ISO YYYY-MM-DD attributes', () => {
-    assert.equal(formatIsoDateAttribute('Nov 8, 2026'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('November 8, 2026'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('2026-11-08'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('11/8/2026'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('Date(2026, 10, 8)'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('8 Nov 2026'), '2026-11-08');
-    assert.equal(parseLastUpdatedDate('Feb 30, 2026'), null);
-    assert.equal(parseLastUpdatedDate('Recently'), null);
-    assert.equal(parseLastUpdatedDate(''), null);
-    assert.equal(parseLastUpdatedDate(null), null);
-  });
-
-  it('groups daily, weekly, multi-day, monthly, and date-recurring events chronologically into directory buckets', () => {
-    const events = [
-      makeEvent({ id: '1', title: 'Late Trivia', dayOfWeek: 'Fri', startTime: '8:00 PM' }),
-      makeEvent({ id: '2', title: 'Morning Run', dayOfWeek: 'Fri', startTime: '7:00 AM' }),
-      makeEvent({ id: '3', title: 'Daily Coffee Club', dayOfWeek: 'Daily', startTime: '9:00 AM' }),
-      makeEvent({ id: '4', title: 'Midweek Games', dayOfWeek: 'Tue, Thu', startTime: '6:00 PM' }),
-      makeEvent({ id: '5', title: 'Seasonal Walk', dayOfWeek: '', frequency: 'Seasonal' }),
-      makeEvent({ id: '6', title: 'Weekend Market', dayOfWeek: 'Sat & Sun', startTime: '10:00 AM' }),
-      makeEvent({ id: '7', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM' }),
-    ];
-
-    const groups = groupEventsForDirectory(events);
-    assert.deepEqual(
-      groups.map((g) => ({
-        key: g.key,
-        titles: g.events.map((e) => e.title),
-      })),
-      [
-        { key: 'daily', titles: ['Daily Coffee Club'] },
-        { key: 'tue', titles: ['Midweek Games'] },
-        { key: 'thu', titles: ['Midweek Games'] },
-        { key: 'fri', titles: ['Morning Run', 'Late Trivia'] },
-        { key: 'sat', titles: ['Weekend Market'] },
-        { key: 'sun', titles: ['Weekend Market'] },
-        { key: 'other', titles: ['Community Potluck', 'Seasonal Walk'] },
-      ]
-    );
-  });
-});
-
-describe('getEventDisplayDetails & URL normalization', () => {
-  it('prepends https:// across short-form Organizer, Venue, Registration, Map, and URL1 while preserving query strings', () => {
-    const linked = getEventDisplayDetails(
-      makeEvent({
-        venue: 'Maxline Brewing',
-        venueUrl: 'maxlinebrewing.com',
-        organization: 'Hosted by Geeks Who Drink',
-        organizerUrl: 'instagram.com/geekswhodrink',
-        preRegistration: 'Registration required.',
-        registrationUrl: 'geekswhodrink.com/register?city=foco',
-        map: 'maps.app.goo.gl/abc123',
-        url1: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
-      }),
-      'Fort Collins'
-    );
-    assert.equal(linked.displayVenue, 'Maxline Brewing');
-    assert.equal(linked.venueUrl, 'https://maxlinebrewing.com');
-    assert.equal(linked.organizerName, 'Geeks Who Drink');
-    assert.equal(linked.organizerUrl, 'https://instagram.com/geekswhodrink');
-    assert.equal(linked.showOrganizer, true);
-    assert.equal(linked.preRegistrationText, 'Registration required.');
-    assert.equal(linked.registrationUrl, 'https://geekswhodrink.com/register?city=foco');
-    assert.equal(linked.mapsHref, 'https://maps.app.goo.gl/abc123');
-    assert.equal(linked.moreDetailsUrl, 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2');
-    assert.equal(linked.needsSignupIcon, true);
-
-    const blankAndUnsafe = getEventDisplayDetails(
-      makeEvent({
-        venue: 'City Park',
-        venueUrl: 'javascript:alert(1)',
-        organization: '',
-        organizerUrl: '',
-        preRegistration: 'Drop-in (no RSVP needed)',
-        registrationUrl: '',
-        url1: '',
-      }),
-      'Fort Collins'
-    );
-    assert.equal(blankAndUnsafe.venueUrl, '');
-    assert.equal(blankAndUnsafe.showOrganizer, false);
-    assert.equal(blankAndUnsafe.registrationUrl, '');
-    assert.equal(blankAndUnsafe.moreDetailsUrl, '');
-    assert.equal(blankAndUnsafe.needsSignupIcon, false);
-    assert.equal(ensureExternalUrl('//example.com/events?img_index=3'), 'https://example.com/events?img_index=3');
-    assert.equal(ensureExternalUrl('x'), '');
-  });
-});
-
-describe('buildProveItSources', () => {
-  it('builds Listed at + Also, at entries with https:// hrefs, query strings intact, and notes', () => {
-    const both = buildProveItSources({
-      url1: 'maxlinebrewing.com/whats-happening',
-      url1Notes: 'Click on the "Community Events" tab',
-      url2: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
-      url2Notes: 'Check slide 2 for times',
-    });
-    assert.deepEqual(both, [
-      {
-        prefix: 'Listed at ',
-        url: 'maxlinebrewing.com/whats-happening',
-        href: 'https://maxlinebrewing.com/whats-happening',
-        notes: 'Click on the "Community Events" tab',
-      },
-      {
-        prefix: 'Also, at ',
-        url: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
-        href: 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2',
-        notes: 'Check slide 2 for times',
-      },
-    ]);
-  });
-
-  it('shows only the first line when URL2 is blank and ignores stray URL2 Notes', () => {
-    const firstOnly = buildProveItSources({
-      url1: 'comedyfortcollins.com/events/142205?img_index=1',
-      url1Notes: 'Click on "Biography" link',
-      url2: '',
-      url2Notes: 'Ignored note when URL2 is empty',
-    });
-    assert.deepEqual(firstOnly, [
-      {
-        prefix: 'Listed at ',
-        url: 'comedyfortcollins.com/events/142205?img_index=1',
-        href: 'https://comedyfortcollins.com/events/142205?img_index=1',
-        notes: 'Click on "Biography" link',
-      },
-    ]);
-  });
-
-  it('returns empty array when both URL1 and URL2 are blank, x, or unsafe', () => {
-    assert.deepEqual(
-      buildProveItSources({ url1: '', url1Notes: 'orphan', url2: '', url2Notes: '' }),
-      []
-    );
-    assert.deepEqual(
-      buildProveItSources({ url1: 'x', url1Notes: '', url2: '  ', url2Notes: '' }),
-      []
-    );
-    assert.deepEqual(
-      buildProveItSources({ url1: 'javascript:alert(1)', url1Notes: '', url2: '', url2Notes: '' }),
-      []
-    );
-  });
-
-  it('promotes URL2 to Listed at when URL1 is blank and URL2 is filled', () => {
-    const secondOnly = buildProveItSources({
-      url1: '',
-      url1Notes: '',
-      url2: 'instagram.com/p/DfiPohTlspn/?img_index=4',
-      url2Notes: 'Carousel slide 4',
-    });
-    assert.deepEqual(secondOnly, [
-      {
-        prefix: 'Listed at ',
-        url: 'instagram.com/p/DfiPohTlspn/?img_index=4',
-        href: 'https://instagram.com/p/DfiPohTlspn/?img_index=4',
-        notes: 'Carousel slide 4',
-      },
-    ]);
-  });
-});
-
-describe('linkify Contact and URL text', () => {
-  it('normalizes empty and x placeholder values', () => {
-    assert.equal(normalizeContactText(''), '');
-    assert.equal(normalizeContactText('   '), '');
-    assert.equal(normalizeContactText('x'), '');
-    assert.equal(normalizeContactText('X'), '');
-    assert.equal(normalizeContactText('  info@venue.com  '), 'info@venue.com');
-  });
-
-  it('links bare URLs, protocols, emails, query params, multi-part TLDs, curly quotes, and ignores non-URLs', () => {
-    const mixed = parseTextWithLinks(
-      '(See https://www.example.com/events?id=1, or maxlinebrewing.com.) Email info@venue.com at 7:30 p.m. e.g. $12.50.'
-    );
-    assert.deepEqual(mixed, [
-      { type: 'text', text: '(See ' },
-      {
-        type: 'link',
-        text: 'https://www.example.com/events?id=1',
-        href: 'https://www.example.com/events?id=1',
-      },
-      { type: 'text', text: ', or ' },
-      {
-        type: 'link',
-        text: 'maxlinebrewing.com',
-        href: 'https://maxlinebrewing.com',
-      },
-      { type: 'text', text: '.) Email ' },
-      {
-        type: 'link',
-        text: 'info@venue.com',
-        href: 'mailto:info@venue.com',
-      },
-      { type: 'text', text: ' at 7:30 p.m. e.g. $12.50.' },
-    ]);
-    const extra = parseTextWithLinks(
-      'Check “sub.example.com.co” and maxlinebrewing.com?tab=events.'
-    );
-    assert.deepEqual(extra, [
-      { type: 'text', text: 'Check “' },
-      {
-        type: 'link',
-        text: 'sub.example.com.co',
-        href: 'https://sub.example.com.co',
-      },
-      { type: 'text', text: '” and ' },
-      {
-        type: 'link',
-        text: 'maxlinebrewing.com?tab=events',
-        href: 'https://maxlinebrewing.com?tab=events',
-      },
-      { type: 'text', text: '.' },
-    ]);
-    const wiki = parseTextWithLinks('Look at en.wikipedia.org/wiki/Pub_quiz_(game).');
-    assert.deepEqual(wiki, [
-      { type: 'text', text: 'Look at ' },
-      {
-        type: 'link',
-        text: 'en.wikipedia.org/wiki/Pub_quiz_(game)',
-        href: 'https://en.wikipedia.org/wiki/Pub_quiz_(game)',
-      },
-      { type: 'text', text: '.' },
-    ]);
-    const unsafe = parseTextWithLinks('Try javascript:alert(1) or javascript:evil.com');
-    assert.deepEqual(unsafe, [
-      { type: 'text', text: 'Try javascript:alert(1) or javascript:evil.com' },
-    ]);
-  });
-
-  it('links emails, short-form contact URLs across TLDs, phone numbers, and mixed contact strings safely', () => {
-    assert.deepEqual(parseContactWithLinks('x'), []);
-    assert.deepEqual(parseContactWithLinks('mailto:hello@venue.com'), [
-      { type: 'link', text: 'hello@venue.com', href: 'mailto:hello@venue.com' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('venue.com/contact?ref=1'), [
-      { type: 'link', text: 'venue.com/contact?ref=1', href: 'https://venue.com/contact?ref=1' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('lu.ma'), [
-      { type: 'link', text: 'lu.ma', href: 'https://lu.ma' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('someclub.photography'), [
-      { type: 'link', text: 'someclub.photography', href: 'https://someclub.photography' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('wa.me/573001234567'), [
-      { type: 'link', text: 'wa.me/573001234567', href: 'https://wa.me/573001234567' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('tel:+1-970-555-1234'), [
-      { type: 'link', text: '+1-970-555-1234', href: 'tel:+19705551234' },
-    ]);
-    assert.deepEqual(
-      parseContactWithLinks('WhatsApp +57 300 123 4567 or info@venue.com'),
-      [
-        { type: 'text', text: 'WhatsApp ' },
-        { type: 'link', text: '+57 300 123 4567', href: 'tel:+573001234567' },
-        { type: 'text', text: ' or ' },
-        { type: 'link', text: 'info@venue.com', href: 'mailto:info@venue.com' },
-      ]
-    );
-    assert.deepEqual(parseContactWithLinks('(970) 555-1234'), [
-      { type: 'link', text: '(970) 555-1234', href: 'tel:9705551234' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('https://wa.me/573001234567'), [
-      { type: 'link', text: 'https://wa.me/573001234567', href: 'https://wa.me/573001234567' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('DM @club on Instagram'), [
-      { type: 'text', text: 'DM @club on Instagram' },
-    ]);
-    assert.deepEqual(parseContactWithLinks('Updated 2026-01-15'), [
-      { type: 'text', text: 'Updated 2026-01-15' },
-    ]);
-  });
-});
 
 ================
 File: package.json
@@ -6946,6 +6413,571 @@ File: app/events/components/SuggestEditModal.module.css
 }
 
 ================
+File: app/events/event-helpers.test.ts
+================
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CITIES } from '../lib/cities';
+import { ensureExternalUrl } from './utils';
+import {
+  normalizeContactText,
+  parseContactWithLinks,
+  parseTextWithLinks,
+} from './linkify';
+import {
+  slugifyText,
+  getEventSlug,
+  resolveEventBySlug,
+  getNextEventOccurrence,
+  buildEventInviteText,
+  buildEventJsonLd,
+  buildScheduleLine,
+  getEventDisplayDetails,
+  buildProveItSources,
+  parseLastUpdatedDate,
+  getLastUpdatedFromEvents,
+  formatIsoDateAttribute,
+  groupEventsForDirectory,
+} from './event-helpers';
+import { makeEvent } from './test-fixtures';
+
+describe('slug generation and event resolution', () => {
+  it('strips accents, emojis, punctuation, and formats clean slugs', () => {
+    assert.equal(slugifyText("Café & Español! 🎉 Game's Nite"), 'cafe-espanol-games-nite');
+    assert.equal(
+      getEventSlug(makeEvent({ id: '14', title: 'Verb & Vibe Game Nite' })),
+      'verb-vibe-game-nite-14'
+    );
+    assert.equal(
+      getEventSlug(makeEvent({ id: '', title: 'Café Revolución Meetup' })),
+      'cafe-revolucion-meetup'
+    );
+    assert.equal(getEventSlug(makeEvent({ id: '9', title: '🎉✨' })), 'event-9');
+  });
+
+  it('resolves exact, renamed-title ID, bare ID, missing-ID fallback, split IDs, and rejects deleted IDs', () => {
+    const events = [
+      makeEvent({ id: '14', title: 'Verb & Vibe Game Nite' }),
+      makeEvent({ id: '', title: 'Open Air Sketching' }),
+      makeEvent({ id: 'FOCO0024-mon', title: 'Weekly Karaoke Night', dayOfWeek: 'Mon' }),
+      makeEvent({ id: 'FOCO0024-wed', title: 'Weekly Karaoke Night', dayOfWeek: 'Wed' }),
+    ];
+    const exact = resolveEventBySlug(events, 'verb-vibe-game-nite-14');
+    assert.ok(exact);
+    assert.equal(exact.event.id, '14');
+    assert.equal(exact.isCanonical, true);
+    const renamed = resolveEventBySlug(events, 'old-title-here-14');
+    assert.ok(renamed);
+    assert.equal(renamed.event.id, '14');
+    assert.equal(renamed.canonicalSlug, 'verb-vibe-game-nite-14');
+    assert.equal(renamed.isCanonical, false);
+    const bareId = resolveEventBySlug(events, '14');
+    assert.ok(bareId);
+    assert.equal(bareId.event.id, '14');
+    assert.equal(bareId.isCanonical, false);
+    const splitWed = resolveEventBySlug(events, 'weekly-karaoke-night-foco0024-wed');
+    assert.ok(splitWed);
+    assert.equal(splitWed.event.id, 'FOCO0024-wed');
+    assert.equal(splitWed.isCanonical, true);
+    const legacyUnsplit = resolveEventBySlug(events, 'weekly-karaoke-night-foco0024');
+    assert.ok(legacyUnsplit);
+    assert.equal(legacyUnsplit.event.id, 'FOCO0024-mon');
+    assert.equal(legacyUnsplit.canonicalSlug, 'weekly-karaoke-night-foco0024-mon');
+    assert.equal(legacyUnsplit.isCanonical, false);
+    const missingId = resolveEventBySlug(events, 'open-air-sketching');
+    assert.ok(missingId);
+    assert.equal(missingId.event.title, 'Open Air Sketching');
+    assert.equal(missingId.isCanonical, true);
+    const deletedId = resolveEventBySlug(events, 'verb-vibe-game-nite-999');
+    assert.equal(deletedId, null);
+  });
+});
+
+describe('next occurrence, invite text, and JSON-LD', () => {
+  it('finds next occurrence beyond 7 days for monthly events, date-recurring events, Irregular Next events, and omits stale/paused events', () => {
+    const monthlyEv = makeEvent({
+      frequency: 'Monthly',
+      frequencyNotes: '1st Fri',
+      dayOfWeek: 'Fri',
+    });
+    const occ = getNextEventOccurrence(monthlyEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z'));
+    assert.ok(occ);
+    assert.equal(occ.date.getMonth(), 1);
+    assert.equal(occ.date.getDate(), 6);
+    assert.equal(occ.label.startsWith('Next: '), true);
+
+    const potluckEv = makeEvent({
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, 1st',
+    });
+    const potluckOcc = getNextEventOccurrence(potluckEv, 'America/Denver', 90, new Date('2026-01-10T15:00:00Z'));
+    assert.ok(potluckOcc);
+    assert.equal(potluckOcc.date.getMonth(), 1);
+    assert.equal(potluckOcc.date.getDate(), 1);
+
+    const irregularNextEv = makeEvent({
+      id: 'MDE0231',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly',
+      frequencyNotes: 'Irregular — Next: 2026-12-12',
+    });
+    const irrOcc = getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-11-28T15:00:00Z'));
+    assert.ok(irrOcc);
+    assert.equal(irrOcc.date.getMonth(), 11);
+    assert.equal(irrOcc.date.getDate(), 12);
+    assert.equal(
+      getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-12-15T15:00:00Z')),
+      null
+    );
+
+    const pausedEv = makeEvent({ frequency: 'Weekly', frequencyNotes: 'Paused' });
+    assert.equal(
+      getNextEventOccurrence(pausedEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z')),
+      null
+    );
+  });
+
+  it('builds formatted schedule lines using frequency text for Varies and date-of-month rows and omits Anchor metadata', () => {
+    const potluck = makeEvent({
+      title: 'Community Potluck',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, 1st',
+      startTime: '5:00 PM',
+      endTime: '7:00 PM',
+    });
+    assert.equal(buildScheduleLine(potluck), 'Monthly, 1st · 5p – 7p');
+
+    const midMonth = makeEvent({
+      title: 'Mid-Month Social',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, 15th',
+      startTime: '6:00 PM',
+      endTime: '',
+    });
+    assert.equal(buildScheduleLine(midMonth), 'Monthly, 15th · 6p');
+
+    const lastDay = makeEvent({
+      title: 'End of Month Mixer',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, Last day',
+      startTime: '',
+      endTime: '',
+    });
+    assert.equal(buildScheduleLine(lastDay), 'Monthly, Last day');
+
+    const anchoredBiWeekly = makeEvent({
+      title: 'Silent Book Club',
+      dayOfWeek: 'Fri',
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-01-02',
+      startTime: '7:00 PM',
+      endTime: '9:00 PM',
+    });
+    assert.equal(buildScheduleLine(anchoredBiWeekly), 'Fri (Bi-weekly) · 7p – 9p');
+  });
+
+  it('builds formatted invite text skipping missing fields cleanly', () => {
+    const fullEv = makeEvent({
+      id: '14',
+      title: 'Verb & Vibe Game Nite',
+      dayOfWeek: 'Fri',
+      startTime: '7:00 PM',
+      endTime: '9:30 PM',
+      venue: 'Café Revolución',
+      area: 'Laureles',
+      price: 'Free',
+    });
+    assert.equal(
+      buildEventInviteText(fullEv, 'medellin-colombia'),
+      'Verb & Vibe Game Nite\nFri · 7p – 9:30p\nCafé Revolución (Laureles) · Free\nhttps://www.someplacesocial.org/medellin-colombia/events/verb-vibe-game-nite-14'
+    );
+    const sparseEv = makeEvent({
+      id: '2',
+      title: 'Mystery Gathering',
+      dayOfWeek: '',
+      frequency: '',
+      startTime: '',
+      endTime: '',
+      venue: '',
+      location: '',
+      area: '',
+      price: '',
+    });
+    assert.equal(
+      buildEventInviteText(sparseEv, 'fort-collins-colorado'),
+      'Mystery Gathering\nhttps://www.someplacesocial.org/fort-collins-colorado/events/mystery-gathering-2'
+    );
+  });
+
+  it('builds valid schema.org/Event JSON-LD including image, addressCountry, explicit USD in Medellin, venue, organizer, and registration URLs', () => {
+    const ev = makeEvent({
+      id: '14',
+      title: 'Salsa Night',
+      venue: 'Son Havana',
+      venueUrl: 'sonhavana.com',
+      organization: 'Medellín Salsa Collective',
+      organizerUrl: 'instagram.com/medellinsalsa',
+      registrationUrl: 'eventbrite.com/e/salsa-14',
+      location: 'Cra 73 #44-56',
+      price: 'Free',
+      startTime: '8:00 PM',
+      endTime: '11:00 PM',
+    });
+    const canonicalUrl =
+      'https://www.someplacesocial.org/medellin-colombia/events/salsa-night-14';
+    const occ = getNextEventOccurrence(ev, 'America/Bogota', 90, new Date('2026-01-02T15:00:00Z'));
+    const ld = buildEventJsonLd(
+      ev,
+      CITIES['medellin-colombia'],
+      canonicalUrl,
+      occ
+    ) as Record<string, unknown>;
+    assert.ok(ld);
+    assert.equal(ld['@type'], 'Event');
+    assert.equal(ld['image'], `${canonicalUrl}/opengraph-image`);
+    assert.equal(ld['eventAttendanceMode'], 'https://schema.org/OfflineEventAttendanceMode');
+    assert.equal(String(ld['startDate']).startsWith('2026-01-02T20:00:00'), true);
+    const location = ld['location'] as Record<string, unknown>;
+    assert.equal(location['url'], 'https://sonhavana.com');
+    assert.equal((location['address'] as Record<string, unknown>)['addressCountry'], 'CO');
+    assert.equal(
+      (ld['organizer'] as Record<string, unknown>)['url'],
+      'https://instagram.com/medellinsalsa'
+    );
+    assert.equal(
+      (ld['offers'] as Record<string, unknown>)['url'],
+      'https://eventbrite.com/e/salsa-14'
+    );
+
+    const usdInMedellin = makeEvent({
+      id: 'MDE0155',
+      title: 'Bilingual Conversation Club',
+      dayOfWeek: 'Wed',
+      price: '$7 USD',
+    });
+    const usdOcc = getNextEventOccurrence(usdInMedellin, 'America/Bogota', 90, new Date('2026-01-07T15:00:00Z'));
+    const usdLd = buildEventJsonLd(
+      usdInMedellin,
+      CITIES['medellin-colombia'],
+      'https://www.someplacesocial.org/medellin-colombia/events/bilingual-conversation-club-mde0155',
+      usdOcc
+    ) as Record<string, unknown>;
+    const usdOffers = usdLd['offers'] as Record<string, unknown>;
+    assert.equal(usdOffers['price'], 7);
+    assert.equal(usdOffers['priceCurrency'], 'USD');
+
+    const focoOcc = getNextEventOccurrence(ev, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
+    const focoLd = buildEventJsonLd(
+      ev,
+      CITIES['fort-collins-colorado'],
+      'https://www.someplacesocial.org/fort-collins-colorado/events/salsa-night-14',
+      focoOcc
+    ) as Record<string, unknown>;
+    const focoAddress = (focoLd['location'] as Record<string, unknown>)['address'] as Record<string, unknown>;
+    assert.equal(focoAddress['addressCountry'], 'US');
+  });
+});
+
+describe('last updated date parsing & directory grouping', () => {
+  it('parses sheet verification dates cleanly into UTC dates and ISO YYYY-MM-DD attributes', () => {
+    assert.equal(formatIsoDateAttribute('Nov 8, 2026'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('November 8, 2026'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('2026-11-08'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('2026-11-08 04:30:00'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('11/8/2026'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('Date(2026, 10, 8)'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('8 Nov 2026'), '2026-11-08');
+    assert.equal(parseLastUpdatedDate('Feb 30, 2026'), null);
+    assert.equal(parseLastUpdatedDate('Recently'), null);
+    assert.equal(parseLastUpdatedDate(''), null);
+    assert.equal(parseLastUpdatedDate(null), null);
+  });
+
+  it('computes the newest Last Verified date across city rows and returns null when none exist', () => {
+    const events = [
+      makeEvent({ id: '1', lastVerified: '2026-11-02' }),
+      makeEvent({ id: '2', lastVerified: '' }),
+      makeEvent({ id: '3', lastVerified: '11/28/2026' }),
+      makeEvent({ id: '4', lastVerified: 'Date(2026, 10, 15)' }),
+      makeEvent({ id: '5', lastVerified: 'Nov 20, 2026' }),
+      makeEvent({ id: '6', lastVerified: 'invalid' }),
+    ];
+    assert.equal(getLastUpdatedFromEvents(events), 'Nov 28, 2026');
+    assert.equal(
+      getLastUpdatedFromEvents([
+        makeEvent({ id: '1', lastVerified: '' }),
+        makeEvent({ id: '2', lastVerified: 'not a date' }),
+      ]),
+      null
+    );
+    assert.equal(getLastUpdatedFromEvents([]), null);
+  });
+
+  it('groups daily, weekly, multi-day, monthly, and date-recurring events chronologically into directory buckets', () => {
+    const events = [
+      makeEvent({ id: '1', title: 'Late Trivia', dayOfWeek: 'Fri', startTime: '8:00 PM' }),
+      makeEvent({ id: '2', title: 'Morning Run', dayOfWeek: 'Fri', startTime: '7:00 AM' }),
+      makeEvent({ id: '3', title: 'Daily Coffee Club', dayOfWeek: 'Daily', startTime: '9:00 AM' }),
+      makeEvent({ id: '4', title: 'Midweek Games', dayOfWeek: 'Tue, Thu', startTime: '6:00 PM' }),
+      makeEvent({ id: '5', title: 'Seasonal Walk', dayOfWeek: '', frequency: 'Seasonal' }),
+      makeEvent({ id: '6', title: 'Weekend Market', dayOfWeek: 'Sat & Sun', startTime: '10:00 AM' }),
+      makeEvent({ id: '7', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM' }),
+    ];
+
+    const groups = groupEventsForDirectory(events);
+    assert.deepEqual(
+      groups.map((g) => ({
+        key: g.key,
+        titles: g.events.map((e) => e.title),
+      })),
+      [
+        { key: 'daily', titles: ['Daily Coffee Club'] },
+        { key: 'tue', titles: ['Midweek Games'] },
+        { key: 'thu', titles: ['Midweek Games'] },
+        { key: 'fri', titles: ['Morning Run', 'Late Trivia'] },
+        { key: 'sat', titles: ['Weekend Market'] },
+        { key: 'sun', titles: ['Weekend Market'] },
+        { key: 'other', titles: ['Community Potluck', 'Seasonal Walk'] },
+      ]
+    );
+  });
+});
+
+describe('getEventDisplayDetails & URL normalization', () => {
+  it('prepends https:// across short-form Organizer, Venue, Registration, Map, and URL1 while preserving query strings', () => {
+    const linked = getEventDisplayDetails(
+      makeEvent({
+        venue: 'Maxline Brewing',
+        venueUrl: 'maxlinebrewing.com',
+        organization: 'Hosted by Geeks Who Drink',
+        organizerUrl: 'instagram.com/geekswhodrink',
+        preRegistration: 'Registration required.',
+        registrationUrl: 'geekswhodrink.com/register?city=foco',
+        map: 'maps.app.goo.gl/abc123',
+        url1: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
+      }),
+      'Fort Collins'
+    );
+    assert.equal(linked.displayVenue, 'Maxline Brewing');
+    assert.equal(linked.venueUrl, 'https://maxlinebrewing.com');
+    assert.equal(linked.organizerName, 'Geeks Who Drink');
+    assert.equal(linked.organizerUrl, 'https://instagram.com/geekswhodrink');
+    assert.equal(linked.showOrganizer, true);
+    assert.equal(linked.preRegistrationText, 'Registration required.');
+    assert.equal(linked.registrationUrl, 'https://geekswhodrink.com/register?city=foco');
+    assert.equal(linked.mapsHref, 'https://maps.app.goo.gl/abc123');
+    assert.equal(linked.moreDetailsUrl, 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2');
+    assert.equal(linked.needsSignupIcon, true);
+
+    const blankAndUnsafe = getEventDisplayDetails(
+      makeEvent({
+        venue: 'City Park',
+        venueUrl: 'javascript:alert(1)',
+        organization: '',
+        organizerUrl: '',
+        preRegistration: 'Drop-in (no RSVP needed)',
+        registrationUrl: '',
+        url1: '',
+      }),
+      'Fort Collins'
+    );
+    assert.equal(blankAndUnsafe.venueUrl, '');
+    assert.equal(blankAndUnsafe.showOrganizer, false);
+    assert.equal(blankAndUnsafe.registrationUrl, '');
+    assert.equal(blankAndUnsafe.moreDetailsUrl, '');
+    assert.equal(blankAndUnsafe.needsSignupIcon, false);
+    assert.equal(ensureExternalUrl('//example.com/events?img_index=3'), 'https://example.com/events?img_index=3');
+    assert.equal(ensureExternalUrl('x'), '');
+  });
+});
+
+describe('buildProveItSources', () => {
+  it('builds Listed at + Also, at entries with https:// hrefs, query strings intact, and notes', () => {
+    const both = buildProveItSources({
+      url1: 'maxlinebrewing.com/whats-happening',
+      url1Notes: 'Click on the "Community Events" tab',
+      url2: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
+      url2Notes: 'Check slide 2 for times',
+    });
+    assert.deepEqual(both, [
+      {
+        prefix: 'Listed at ',
+        url: 'maxlinebrewing.com/whats-happening',
+        href: 'https://maxlinebrewing.com/whats-happening',
+        notes: 'Click on the "Community Events" tab',
+      },
+      {
+        prefix: 'Also, at ',
+        url: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
+        href: 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2',
+        notes: 'Check slide 2 for times',
+      },
+    ]);
+  });
+
+  it('shows only the first line when URL2 is blank and ignores stray URL2 Notes', () => {
+    const firstOnly = buildProveItSources({
+      url1: 'comedyfortcollins.com/events/142205?img_index=1',
+      url1Notes: 'Click on "Biography" link',
+      url2: '',
+      url2Notes: 'Ignored note when URL2 is empty',
+    });
+    assert.deepEqual(firstOnly, [
+      {
+        prefix: 'Listed at ',
+        url: 'comedyfortcollins.com/events/142205?img_index=1',
+        href: 'https://comedyfortcollins.com/events/142205?img_index=1',
+        notes: 'Click on "Biography" link',
+      },
+    ]);
+  });
+
+  it('returns empty array when both URL1 and URL2 are blank, x, or unsafe', () => {
+    assert.deepEqual(
+      buildProveItSources({ url1: '', url1Notes: 'orphan', url2: '', url2Notes: '' }),
+      []
+    );
+    assert.deepEqual(
+      buildProveItSources({ url1: 'x', url1Notes: '', url2: '  ', url2Notes: '' }),
+      []
+    );
+    assert.deepEqual(
+      buildProveItSources({ url1: 'javascript:alert(1)', url1Notes: '', url2: '', url2Notes: '' }),
+      []
+    );
+  });
+
+  it('promotes URL2 to Listed at when URL1 is blank and URL2 is filled', () => {
+    const secondOnly = buildProveItSources({
+      url1: '',
+      url1Notes: '',
+      url2: 'instagram.com/p/DfiPohTlspn/?img_index=4',
+      url2Notes: 'Carousel slide 4',
+    });
+    assert.deepEqual(secondOnly, [
+      {
+        prefix: 'Listed at ',
+        url: 'instagram.com/p/DfiPohTlspn/?img_index=4',
+        href: 'https://instagram.com/p/DfiPohTlspn/?img_index=4',
+        notes: 'Carousel slide 4',
+      },
+    ]);
+  });
+});
+
+describe('linkify Contact and URL text', () => {
+  it('normalizes empty and x placeholder values', () => {
+    assert.equal(normalizeContactText(''), '');
+    assert.equal(normalizeContactText('   '), '');
+    assert.equal(normalizeContactText('x'), '');
+    assert.equal(normalizeContactText('X'), '');
+    assert.equal(normalizeContactText('  info@venue.com  '), 'info@venue.com');
+  });
+
+  it('links bare URLs, protocols, emails, query params, multi-part TLDs, curly quotes, and ignores non-URLs', () => {
+    const mixed = parseTextWithLinks(
+      '(See https://www.example.com/events?id=1, or maxlinebrewing.com.) Email info@venue.com at 7:30 p.m. e.g. $12.50.'
+    );
+    assert.deepEqual(mixed, [
+      { type: 'text', text: '(See ' },
+      {
+        type: 'link',
+        text: 'https://www.example.com/events?id=1',
+        href: 'https://www.example.com/events?id=1',
+      },
+      { type: 'text', text: ', or ' },
+      {
+        type: 'link',
+        text: 'maxlinebrewing.com',
+        href: 'https://maxlinebrewing.com',
+      },
+      { type: 'text', text: '.) Email ' },
+      {
+        type: 'link',
+        text: 'info@venue.com',
+        href: 'mailto:info@venue.com',
+      },
+      { type: 'text', text: ' at 7:30 p.m. e.g. $12.50.' },
+    ]);
+    const extra = parseTextWithLinks(
+      'Check “sub.example.com.co” and maxlinebrewing.com?tab=events.'
+    );
+    assert.deepEqual(extra, [
+      { type: 'text', text: 'Check “' },
+      {
+        type: 'link',
+        text: 'sub.example.com.co',
+        href: 'https://sub.example.com.co',
+      },
+      { type: 'text', text: '” and ' },
+      {
+        type: 'link',
+        text: 'maxlinebrewing.com?tab=events',
+        href: 'https://maxlinebrewing.com?tab=events',
+      },
+      { type: 'text', text: '.' },
+    ]);
+    const wiki = parseTextWithLinks('Look at en.wikipedia.org/wiki/Pub_quiz_(game).');
+    assert.deepEqual(wiki, [
+      { type: 'text', text: 'Look at ' },
+      {
+        type: 'link',
+        text: 'en.wikipedia.org/wiki/Pub_quiz_(game)',
+        href: 'https://en.wikipedia.org/wiki/Pub_quiz_(game)',
+      },
+      { type: 'text', text: '.' },
+    ]);
+    const unsafe = parseTextWithLinks('Try javascript:alert(1) or javascript:evil.com');
+    assert.deepEqual(unsafe, [
+      { type: 'text', text: 'Try javascript:alert(1) or javascript:evil.com' },
+    ]);
+  });
+
+  it('links emails, short-form contact URLs across TLDs, phone numbers, and mixed contact strings safely', () => {
+    assert.deepEqual(parseContactWithLinks('x'), []);
+    assert.deepEqual(parseContactWithLinks('mailto:hello@venue.com'), [
+      { type: 'link', text: 'hello@venue.com', href: 'mailto:hello@venue.com' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('venue.com/contact?ref=1'), [
+      { type: 'link', text: 'venue.com/contact?ref=1', href: 'https://venue.com/contact?ref=1' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('lu.ma'), [
+      { type: 'link', text: 'lu.ma', href: 'https://lu.ma' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('someclub.photography'), [
+      { type: 'link', text: 'someclub.photography', href: 'https://someclub.photography' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('wa.me/573001234567'), [
+      { type: 'link', text: 'wa.me/573001234567', href: 'https://wa.me/573001234567' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('tel:+1-970-555-1234'), [
+      { type: 'link', text: '+1-970-555-1234', href: 'tel:+19705551234' },
+    ]);
+    assert.deepEqual(
+      parseContactWithLinks('WhatsApp +57 300 123 4567 or info@venue.com'),
+      [
+        { type: 'text', text: 'WhatsApp ' },
+        { type: 'link', text: '+57 300 123 4567', href: 'tel:+573001234567' },
+        { type: 'text', text: ' or ' },
+        { type: 'link', text: 'info@venue.com', href: 'mailto:info@venue.com' },
+      ]
+    );
+    assert.deepEqual(parseContactWithLinks('(970) 555-1234'), [
+      { type: 'link', text: '(970) 555-1234', href: 'tel:9705551234' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('https://wa.me/573001234567'), [
+      { type: 'link', text: 'https://wa.me/573001234567', href: 'https://wa.me/573001234567' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('DM @club on Instagram'), [
+      { type: 'text', text: 'DM @club on Instagram' },
+    ]);
+    assert.deepEqual(parseContactWithLinks('Updated 2026-01-15'), [
+      { type: 'text', text: 'Updated 2026-01-15' },
+    ]);
+  });
+});
+
+================
 File: app/components/AboutView.tsx
 ================
 import Image from 'next/image';
@@ -8365,6 +8397,102 @@ File: app/Home.module.css
 }
 
 ================
+File: app/components/Footer.tsx
+================
+import Link from 'next/link';
+import { type CityConfig } from '../lib/cities';
+import styles from './Footer.module.css';
+
+interface FooterProps {
+  city?: CityConfig;
+}
+
+export default function Footer({ city }: FooterProps) {
+  const contactHref = city ? `/${city.slug}/contact` : '/contact';
+
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.footerInner}>
+        <div className={styles.footerContent}>
+          <div className={styles.footerSupportText}>
+            Free for all, no ads.{' '}
+            <a
+              href="https://buymeacoffee.com/someplacesocial"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.buyDrinkLink}
+            >
+              Buy me a drink.
+            </a>
+          </div>
+          <div className={styles.footerQuoteSection}>
+            <blockquote className={styles.footerQuoteText}>
+              “What should young people do with their lives today? Many things,
+              obviously. But the most daring thing is to create stable
+              communities in which the terrible disease of loneliness can be
+              cured.”
+            </blockquote>
+            <div className={styles.footerAuthor}>- Kurt Vonnegut</div>
+          </div>
+          <div className={styles.footerBottom}>
+            <div className={styles.footerSocialLinks}>
+              <a
+                href="https://www.instagram.com/someplace.social/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.footerIconLink}
+                aria-label="Instagram"
+                title="Instagram"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+              </a>
+              <Link
+                href={contactHref}
+                className={styles.footerIconLink}
+                aria-label="Contact us"
+                title="Contact us"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="16" x="2" y="4" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </Link>
+            </div>
+            <div className={styles.footerCopyright}>
+              © 2026 Someplace Social.
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+================
 File: app/contact/Contact.module.css
 ================
 .page {
@@ -8992,70 +9120,6 @@ export default function ProveItButton({
 }
 
 ================
-File: app/sitemap.ts
-================
-import type { MetadataRoute } from 'next';
-import { SITE_URL, getAllCities } from './lib/cities';
-import { getEvents, getLastUpdated } from './lib/google-sheets';
-import { getEventSlug, parseLastUpdatedDate } from './events/event-helpers';
-
-export const revalidate = 3600;
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = SITE_URL;
-  const cities = getAllCities();
-
-  const cityData = await Promise.all(
-    cities.map(async (city) => {
-      const [events, lastUpdatedRaw] = await Promise.all([
-        getEvents(city, 3600),
-        getLastUpdated(city, 3600),
-      ]);
-      return {
-        citySlug: city.slug,
-        events,
-        lastModified: parseLastUpdatedDate(lastUpdatedRaw),
-      };
-    })
-  );
-
-  const cityUrls: MetadataRoute.Sitemap = cityData.flatMap(
-    ({ citySlug, lastModified }) => [
-      {
-        url: `${baseUrl}/${citySlug}/events`,
-        ...(lastModified ? { lastModified } : {}),
-      },
-      {
-        url: `${baseUrl}/${citySlug}/events?tab=all`,
-        ...(lastModified ? { lastModified } : {}),
-      },
-      {
-        url: `${baseUrl}/${citySlug}/contact`,
-      },
-    ]
-  );
-
-  const seenEventUrls = new Set<string>();
-  const eventUrls: MetadataRoute.Sitemap = [];
-  for (const { citySlug, events } of cityData) {
-    for (const ev of events) {
-      const url = `${baseUrl}/${citySlug}/events/${getEventSlug(ev)}`;
-      if (seenEventUrls.has(url)) continue;
-      seenEventUrls.add(url);
-      eventUrls.push({ url });
-    }
-  }
-
-  return [
-    { url: baseUrl },
-    ...cityUrls,
-    ...eventUrls,
-    { url: `${baseUrl}/about` },
-    { url: `${baseUrl}/contact` },
-  ];
-}
-
-================
 File: app/[city]/events/[event]/EventDetail.module.css
 ================
 .pageContainer {
@@ -9277,102 +9341,6 @@ File: app/[city]/events/[event]/EventDetail.module.css
   .bottomCta {
     width: 100%;
   }
-}
-
-================
-File: app/components/Footer.tsx
-================
-import Link from 'next/link';
-import { type CityConfig } from '../lib/cities';
-import styles from './Footer.module.css';
-
-interface FooterProps {
-  city?: CityConfig;
-}
-
-export default function Footer({ city }: FooterProps) {
-  const contactHref = city ? `/${city.slug}/contact` : '/contact';
-
-  return (
-    <footer className={styles.footer}>
-      <div className={styles.footerInner}>
-        <div className={styles.footerContent}>
-          <div className={styles.footerSupportText}>
-            Free for all, no ads.{' '}
-            <a
-              href="https://buymeacoffee.com/someplacesocial"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.buyDrinkLink}
-            >
-              Buy me a drink.
-            </a>
-          </div>
-          <div className={styles.footerQuoteSection}>
-            <blockquote className={styles.footerQuoteText}>
-              “What should young people do with their lives today? Many things,
-              obviously. But the most daring thing is to create stable
-              communities in which the terrible disease of loneliness can be
-              cured.”
-            </blockquote>
-            <div className={styles.footerAuthor}>- Kurt Vonnegut</div>
-          </div>
-          <div className={styles.footerBottom}>
-            <div className={styles.footerSocialLinks}>
-              <a
-                href="https://www.instagram.com/someplace.social/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.footerIconLink}
-                aria-label="Instagram"
-                title="Instagram"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                </svg>
-              </a>
-              <Link
-                href={contactHref}
-                className={styles.footerIconLink}
-                aria-label="Contact us"
-                title="Contact us"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="20" height="16" x="2" y="4" rx="2" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-              </Link>
-            </div>
-            <div className={styles.footerCopyright}>
-              © 2026 Someplace Social.
-            </div>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
 }
 
 ================
@@ -9868,6 +9836,72 @@ export default function RootLayout({
       </body>
     </html>
   );
+}
+
+================
+File: app/sitemap.ts
+================
+import type { MetadataRoute } from 'next';
+import { SITE_URL, getAllCities } from './lib/cities';
+import { getEvents } from './lib/google-sheets';
+import {
+  getEventSlug,
+  getLastUpdatedFromEvents,
+  parseLastUpdatedDate,
+} from './events/event-helpers';
+
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = SITE_URL;
+  const cities = getAllCities();
+
+  const cityData = await Promise.all(
+    cities.map(async (city) => {
+      const events = await getEvents(city, 3600);
+      const lastUpdatedRaw = getLastUpdatedFromEvents(events);
+      return {
+        citySlug: city.slug,
+        events,
+        lastModified: parseLastUpdatedDate(lastUpdatedRaw),
+      };
+    })
+  );
+
+  const cityUrls: MetadataRoute.Sitemap = cityData.flatMap(
+    ({ citySlug, lastModified }) => [
+      {
+        url: `${baseUrl}/${citySlug}/events`,
+        ...(lastModified ? { lastModified } : {}),
+      },
+      {
+        url: `${baseUrl}/${citySlug}/events?tab=all`,
+        ...(lastModified ? { lastModified } : {}),
+      },
+      {
+        url: `${baseUrl}/${citySlug}/contact`,
+      },
+    ]
+  );
+
+  const seenEventUrls = new Set<string>();
+  const eventUrls: MetadataRoute.Sitemap = [];
+  for (const { citySlug, events } of cityData) {
+    for (const ev of events) {
+      const url = `${baseUrl}/${citySlug}/events/${getEventSlug(ev)}`;
+      if (seenEventUrls.has(url)) continue;
+      seenEventUrls.add(url);
+      eventUrls.push({ url });
+    }
+  }
+
+  return [
+    { url: baseUrl },
+    ...cityUrls,
+    ...eventUrls,
+    { url: `${baseUrl}/about` },
+    { url: `${baseUrl}/contact` },
+  ];
 }
 
 ================
@@ -10767,830 +10801,6 @@ export default function EventDetailView({
 }
 
 ================
-File: app/events/event-helpers.ts
-================
-import { Event } from '../lib/google-sheets';
-import {
-  CityConfig,
-  SITE_URL,
-  getCityCountryCode,
-  getCityPriceConfig,
-  getCityTimeZone,
-} from '../lib/cities';
-import {
-  ensureExternalUrl,
-  formatRecurrenceText,
-  formatTimeRange,
-  isDateRecurringEvent,
-  isEventActiveOnDate,
-  matchesDay,
-  parseEventPrice,
-  parseHour,
-} from './utils';
-
-export type EventResolutionResult = {
-  event: Event;
-  canonicalSlug: string;
-  isCanonical: boolean;
-};
-
-export type NextOccurrenceResult = {
-  date: Date;
-  offsetDays: number;
-  label: string;
-  isToday: boolean;
-  isTomorrow: boolean;
-};
-
-export type EventDisplayDetails = {
-  displayVenue: string;
-  venueUrl: string;
-  showDistinctAddress: boolean;
-  organizerName: string;
-  organizerUrl: string;
-  showOrganizer: boolean;
-  recurrenceText: string;
-  preRegistrationText: string;
-  registrationUrl: string;
-  needsSignupIcon: boolean;
-  mapsHref: string;
-  moreDetailsUrl: string;
-};
-
-export type ProveItSource = {
-  prefix: 'Listed at ' | 'Also, at ';
-  url: string;
-  href: string;
-  notes: string;
-};
-
-export type DirectoryGroup = {
-  key: string;
-  label: string;
-  events: Event[];
-};
-
-const MONTH_NAME_MAP: Record<string, number> = {
-  jan: 1,
-  january: 1,
-  feb: 2,
-  february: 2,
-  mar: 3,
-  march: 3,
-  apr: 4,
-  april: 4,
-  may: 5,
-  jun: 6,
-  june: 6,
-  jul: 7,
-  july: 7,
-  aug: 8,
-  august: 8,
-  sep: 9,
-  sept: 9,
-  september: 9,
-  oct: 10,
-  october: 10,
-  nov: 11,
-  november: 11,
-  dec: 12,
-  december: 12,
-};
-
-const DIRECTORY_WEEKDAYS = [
-  { key: 'mon', label: 'Monday' },
-  { key: 'tue', label: 'Tuesday' },
-  { key: 'wed', label: 'Wednesday' },
-  { key: 'thu', label: 'Thursday' },
-  { key: 'fri', label: 'Friday' },
-  { key: 'sat', label: 'Saturday' },
-  { key: 'sun', label: 'Sunday' },
-] as const;
-
-function buildValidUtcNoonDate(
-  year: number,
-  month: number,
-  day: number
-): Date | null {
-  if (year < 2020 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
-    return null;
-  }
-  const date = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
-  if (
-    Number.isNaN(date.getTime()) ||
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    return null;
-  }
-  return date;
-}
-
-export function parseLastUpdatedDate(value?: string | null): Date | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-
-  const gvizMatch = trimmed.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})\)$/);
-  if (gvizMatch) {
-    return buildValidUtcNoonDate(
-      Number(gvizMatch[1]),
-      Number(gvizMatch[2]) + 1,
-      Number(gvizMatch[3])
-    );
-  }
-
-  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/);
-  if (isoMatch) {
-    return buildValidUtcNoonDate(
-      Number(isoMatch[1]),
-      Number(isoMatch[2]),
-      Number(isoMatch[3])
-    );
-  }
-
-  const slashMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (slashMatch) {
-    return buildValidUtcNoonDate(
-      Number(slashMatch[3]),
-      Number(slashMatch[1]),
-      Number(slashMatch[2])
-    );
-  }
-
-  const monthFirstMatch = trimmed.match(/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (monthFirstMatch) {
-    const month = MONTH_NAME_MAP[monthFirstMatch[1].toLowerCase()];
-    if (month) {
-      return buildValidUtcNoonDate(
-        Number(monthFirstMatch[3]),
-        month,
-        Number(monthFirstMatch[2])
-      );
-    }
-  }
-
-  const dayFirstMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]+)\.?,?\s+(\d{4})$/);
-  if (dayFirstMatch) {
-    const month = MONTH_NAME_MAP[dayFirstMatch[2].toLowerCase()];
-    if (month) {
-      return buildValidUtcNoonDate(
-        Number(dayFirstMatch[3]),
-        month,
-        Number(dayFirstMatch[1])
-      );
-    }
-  }
-
-  if (/\b20\d{2}\b/.test(trimmed)) {
-    const timestamp = Date.parse(trimmed);
-    if (!Number.isNaN(timestamp)) {
-      const parsed = new Date(timestamp);
-      return buildValidUtcNoonDate(
-        parsed.getFullYear(),
-        parsed.getMonth() + 1,
-        parsed.getDate()
-      );
-    }
-  }
-
-  return null;
-}
-
-export function formatIsoDateAttribute(value?: string | null): string | null {
-  const date = parseLastUpdatedDate(value);
-  if (!date) return null;
-  return date.toISOString().slice(0, 10);
-}
-
-export function groupEventsForDirectory(events: Event[]): DirectoryGroup[] {
-  if (events.length === 0) return [];
-
-  const dailyEvents: Event[] = [];
-  const weekdayBuckets = new Map<string, Event[]>(
-    DIRECTORY_WEEKDAYS.map((d) => [d.key, []])
-  );
-  const otherEvents: Event[] = [];
-
-  for (const ev of events) {
-    if (isDateRecurringEvent(ev)) {
-      otherEvents.push(ev);
-      continue;
-    }
-
-    const daySpec =
-      (ev.dayOfWeek || '').trim() ||
-      [ev.frequency, ev.frequencyNotes].filter(Boolean).join(' ').trim();
-
-    if (/\b(?:daily|everyday|every day)\b/i.test(daySpec)) {
-      dailyEvents.push(ev);
-      continue;
-    }
-
-    let matchedAny = false;
-    for (const day of DIRECTORY_WEEKDAYS) {
-      if (matchesDay(daySpec, day.label)) {
-        weekdayBuckets.get(day.key)!.push(ev);
-        matchedAny = true;
-      }
-    }
-
-    if (!matchedAny) {
-      otherEvents.push(ev);
-    }
-  }
-
-  const sortByTimeThenTitle = (list: Event[]) =>
-    list.sort((a, b) => {
-      const hourDiff = parseHour(a.startTime) - parseHour(b.startTime);
-      if (hourDiff !== 0) return hourDiff;
-      return a.title.localeCompare(b.title);
-    });
-
-  const groups: DirectoryGroup[] = [];
-  if (dailyEvents.length > 0) {
-    groups.push({
-      key: 'daily',
-      label: 'Daily',
-      events: sortByTimeThenTitle(dailyEvents),
-    });
-  }
-
-  for (const day of DIRECTORY_WEEKDAYS) {
-    const bucket = weekdayBuckets.get(day.key)!;
-    if (bucket.length > 0) {
-      groups.push({
-        key: day.key,
-        label: day.label,
-        events: sortByTimeThenTitle(bucket),
-      });
-    }
-  }
-
-  if (otherEvents.length > 0) {
-    groups.push({
-      key: 'other',
-      label: 'Other Schedules',
-      events: sortByTimeThenTitle(otherEvents),
-    });
-  }
-
-  return groups;
-}
-
-function cleanOptionalField(raw?: string): string {
-  if (!raw) return '';
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.toLowerCase() === 'x') return '';
-  return trimmed;
-}
-
-export function buildProveItSources(
-  event: Pick<Event, 'url1' | 'url1Notes' | 'url2' | 'url2Notes'>
-): ProveItSource[] {
-  const url1 = cleanOptionalField(event.url1);
-  const href1 = url1 ? ensureExternalUrl(url1) : '';
-  const url1Notes = cleanOptionalField(event.url1Notes);
-
-  const url2 = cleanOptionalField(event.url2);
-  const href2 = url2 ? ensureExternalUrl(url2) : '';
-  const url2Notes = cleanOptionalField(event.url2Notes);
-
-  const sources: ProveItSource[] = [];
-  if (url1 && href1) {
-    sources.push({
-      prefix: 'Listed at ',
-      url: url1,
-      href: href1,
-      notes: url1Notes,
-    });
-  }
-  if (url2 && href2) {
-    sources.push({
-      prefix: sources.length === 0 ? 'Listed at ' : 'Also, at ',
-      url: url2,
-      href: href2,
-      notes: url2Notes,
-    });
-  }
-  return sources;
-}
-
-export function getEventDisplayDetails(
-  event: Event,
-  cityName: string
-): EventDisplayDetails {
-  const displayVenue = (event.venue || event.location || '').trim();
-  const venueUrl =
-    displayVenue && event.venueUrl ? ensureExternalUrl(event.venueUrl) : '';
-  const showDistinctAddress = Boolean(
-    event.venue.trim() &&
-      event.location.trim() &&
-      event.venue.trim().toLowerCase() !== event.location.trim().toLowerCase()
-  );
-  const organizerName = (event.organization || '')
-    .trim()
-    .replace(/^hosted\s+by\s+/i, '')
-    .trim();
-  const organizerUrl =
-    organizerName && event.organizerUrl
-      ? ensureExternalUrl(event.organizerUrl)
-      : '';
-  const showOrganizer = Boolean(
-    organizerName &&
-      organizerName.toLowerCase() !== displayVenue.toLowerCase()
-  );
-  const recurrenceText = formatRecurrenceText(
-    event.frequency,
-    event.frequencyNotes
-  );
-  const rawPreReg = (event.preRegistration || '').trim();
-  const registrationUrl = event.registrationUrl
-    ? ensureExternalUrl(event.registrationUrl)
-    : '';
-  const preRegistrationText = rawPreReg || (registrationUrl ? 'Registration' : '');
-  const regLower = preRegistrationText.toLowerCase();
-  const isDropInOrNoReg =
-    regLower.startsWith('drop') ||
-    regLower.startsWith('no ') ||
-    regLower.includes('no rsvp') ||
-    regLower.includes('no registration') ||
-    regLower.includes('not required') ||
-    regLower.includes('not needed');
-  const needsSignupIcon =
-    Boolean(registrationUrl) ||
-    (!isDropInOrNoReg &&
-      /\b(reg|register|registration|pre-?registration|rsvp|ticket|ticketed|pre-?pay|required|recommended|sign[\s-]?up)\b/i.test(
-        regLower
-      ));
-  const mapsHref =
-    (event.map ? ensureExternalUrl(event.map) : '') ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${displayVenue || event.title}, ${cityName}`
-    )}`;
-  const moreDetailsUrl = cleanOptionalField(event.url1)
-    ? ensureExternalUrl(event.url1)
-    : '';
-  return {
-    displayVenue,
-    venueUrl,
-    showDistinctAddress,
-    organizerName,
-    organizerUrl,
-    showOrganizer,
-    recurrenceText,
-    preRegistrationText,
-    registrationUrl,
-    needsSignupIcon,
-    mapsHref,
-    moreDetailsUrl,
-  };
-}
-
-export function slugifyText(text: string): string {
-  if (!text) return '';
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/['’‘`]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-function normalizeEventId(id?: string): string {
-  if (!id) return '';
-  return id
-    .trim()
-    .replace(/[^a-zA-Z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase();
-}
-
-export function getEventSlug(event: Pick<Event, 'id' | 'title'>): string {
-  const titleSlug = slugifyText(event.title);
-  const idPart = normalizeEventId(event.id);
-  if (idPart && titleSlug) {
-    return `${titleSlug}-${idPart}`;
-  }
-  if (idPart) {
-    return `event-${idPart}`;
-  }
-  return titleSlug || 'event';
-}
-
-export function getEventPath(citySlug: string, event: Pick<Event, 'id' | 'title'>): string {
-  return `/${citySlug}/events/${getEventSlug(event)}`;
-}
-
-export function getEventAbsoluteUrl(
-  citySlug: string,
-  event: Pick<Event, 'id' | 'title'>
-): string {
-  return `${SITE_URL}${getEventPath(citySlug, event)}`;
-}
-
-export function resolveEventBySlug(
-  events: Event[],
-  rawSlug: string
-): EventResolutionResult | null {
-  if (!rawSlug || events.length === 0) return null;
-  let decoded = rawSlug;
-  try {
-    decoded = decodeURIComponent(rawSlug);
-  } catch {
-  }
-  const normalizedSlug = decoded.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
-  if (!normalizedSlug) return null;
-  for (const ev of events) {
-    const canonicalSlug = getEventSlug(ev);
-    if (canonicalSlug === normalizedSlug) {
-      return { event: ev, canonicalSlug, isCanonical: true };
-    }
-  }
-  for (const ev of events) {
-    const normId = normalizeEventId(ev.id);
-    if (!normId) continue;
-    if (normId === normalizedSlug) {
-      const canonicalSlug = getEventSlug(ev);
-      return { event: ev, canonicalSlug, isCanonical: false };
-    }
-  }
-  const lastDashIdx = normalizedSlug.lastIndexOf('-');
-  if (lastDashIdx !== -1 && lastDashIdx < normalizedSlug.length - 1) {
-    const trailingId = normalizedSlug.slice(lastDashIdx + 1);
-    const exactTrailingMatch = events.find(
-      (ev) => normalizeEventId(ev.id) === trailingId
-    );
-    if (exactTrailingMatch) {
-      const canonicalSlug = getEventSlug(exactTrailingMatch);
-      return {
-        event: exactTrailingMatch,
-        canonicalSlug,
-        isCanonical: canonicalSlug === normalizedSlug,
-      };
-    }
-  }
-  let bestHyphenatedMatch: Event | null = null;
-  let bestIdLen = 0;
-  for (const ev of events) {
-    const normId = normalizeEventId(ev.id);
-    if (!normId || !normId.includes('-')) continue;
-    if (normalizedSlug.endsWith(`-${normId}`) && normId.length > bestIdLen) {
-      bestHyphenatedMatch = ev;
-      bestIdLen = normId.length;
-    }
-  }
-  if (bestHyphenatedMatch) {
-    const canonicalSlug = getEventSlug(bestHyphenatedMatch);
-    return {
-      event: bestHyphenatedMatch,
-      canonicalSlug,
-      isCanonical: canonicalSlug === normalizedSlug,
-    };
-  }
-  const barePrefixMatch = events.find((ev) => {
-    const normId = normalizeEventId(ev.id);
-    return Boolean(normId) && normId.startsWith(`${normalizedSlug}-`);
-  });
-  if (barePrefixMatch) {
-    const canonicalSlug = getEventSlug(barePrefixMatch);
-    return {
-      event: barePrefixMatch,
-      canonicalSlug,
-      isCanonical: false,
-    };
-  }
-  if (lastDashIdx !== -1 && lastDashIdx < normalizedSlug.length - 1) {
-    const trailingId = normalizedSlug.slice(lastDashIdx + 1);
-    const trailingPrefixMatch = events.find((ev) => {
-      const normId = normalizeEventId(ev.id);
-      return Boolean(normId) && normId.startsWith(`${trailingId}-`);
-    });
-    if (trailingPrefixMatch) {
-      const canonicalSlug = getEventSlug(trailingPrefixMatch);
-      return {
-        event: trailingPrefixMatch,
-        canonicalSlug,
-        isCanonical: false,
-      };
-    }
-  }
-  const idLessEvents = events.filter((ev) => !normalizeEventId(ev.id));
-  const idLessTitleMatch = idLessEvents.find(
-    (ev) => slugifyText(ev.title) === normalizedSlug
-  );
-  if (idLessTitleMatch) {
-    const canonicalSlug = getEventSlug(idLessTitleMatch);
-    return {
-      event: idLessTitleMatch,
-      canonicalSlug,
-      isCanonical: canonicalSlug === normalizedSlug,
-    };
-  }
-  const hasTrailingNumericId = /-\d+$/.test(normalizedSlug);
-  if (!hasTrailingNumericId) {
-    const titleMatch = events.find((ev) => slugifyText(ev.title) === normalizedSlug);
-    if (titleMatch) {
-      const canonicalSlug = getEventSlug(titleMatch);
-      return {
-        event: titleMatch,
-        canonicalSlug,
-        isCanonical: canonicalSlug === normalizedSlug,
-      };
-    }
-  }
-  return null;
-}
-
-export function getCityToday(timeZone: string, now: Date = new Date()): Date {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-    }).formatToParts(now);
-    const year = Number(parts.find((p) => p.type === 'year')?.value);
-    const month = Number(parts.find((p) => p.type === 'month')?.value);
-    const day = Number(parts.find((p) => p.type === 'day')?.value);
-    if (year && month && day) {
-      return new Date(year, month - 1, day);
-    }
-  } catch {
-  }
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-export function formatOccurrenceLabel(date: Date, offsetDays: number): string {
-  if (offsetDays === 0) return 'Today';
-  if (offsetDays === 1) return 'Tomorrow';
-  const formatted = date.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-  return `Next: ${formatted}`;
-}
-
-export function getNextEventOccurrence(
-  event: Event,
-  timeZone: string,
-  maxDays: number = 90,
-  now: Date = new Date()
-): NextOccurrenceResult | null {
-  const startDay = getCityToday(timeZone, now);
-  for (let offset = 0; offset <= maxDays; offset++) {
-    const candidate = new Date(startDay);
-    candidate.setDate(startDay.getDate() + offset);
-    if (isEventActiveOnDate(event, candidate)) {
-      return {
-        date: candidate,
-        offsetDays: offset,
-        label: formatOccurrenceLabel(candidate, offset),
-        isToday: offset === 0,
-        isTomorrow: offset === 1,
-      };
-    }
-  }
-  return null;
-}
-
-export function buildScheduleLine(event: Event): string {
-  const { start, end } = formatTimeRange(event.startTime, event.endTime);
-  const timePart = start && end ? `${start} – ${end}` : start || '';
-  const freqRaw = (event.frequency || '').trim();
-  const notesRaw = (event.frequencyNotes || '').trim();
-  const isPlainWeekly = /^weekly$/i.test(freqRaw) && !notesRaw;
-  const recurrencePart = formatRecurrenceText(freqRaw, notesRaw);
-  const dayRaw = (event.dayOfWeek || '').trim();
-  let whenPart = '';
-  if (/^varies$/i.test(dayRaw) || isDateRecurringEvent(event)) {
-    whenPart = recurrencePart || freqRaw || 'Varies';
-  } else if (dayRaw && recurrencePart && !isPlainWeekly) {
-    if (recurrencePart.toLowerCase().includes(dayRaw.toLowerCase())) {
-      whenPart = recurrencePart;
-    } else {
-      whenPart = `${dayRaw} (${recurrencePart})`;
-    }
-  } else {
-    whenPart = dayRaw || recurrencePart;
-  }
-  return [whenPart, timePart].filter(Boolean).join(' · ');
-}
-
-export function buildEventInviteText(event: Event, citySlug: string): string {
-  const url = getEventAbsoluteUrl(citySlug, event);
-  const title = event.title.trim();
-  const scheduleLine = buildScheduleLine(event);
-  const venue = (event.venue || event.location || '').trim();
-  const area = (event.area || '').trim();
-  let placePart = '';
-  if (venue && area && venue.toLowerCase() !== area.toLowerCase()) {
-    placePart = `${venue} (${area})`;
-  } else {
-    placePart = venue || area;
-  }
-  const pricePart = (event.price || '').trim();
-  const detailsLine = [placePart, pricePart].filter(Boolean).join(' · ');
-  return [title, scheduleLine, detailsLine, url].filter(Boolean).join('\n');
-}
-
-export async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-    if (typeof document !== 'undefined') {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      return ok;
-    }
-  } catch {
-  }
-  return false;
-}
-
-export function buildEventMetaDescription(event: Event, city: CityConfig): string {
-  const schedule = buildScheduleLine(event);
-  const venue = (event.venue || event.location || '').trim();
-  const area = (event.area || '').trim();
-  const price = (event.price || '').trim();
-  const about = (event.about || event.notes || '').replace(/\s+/g, ' ').trim();
-  let locationPhrase = '';
-  if (venue && area && venue.toLowerCase() !== area.toLowerCase()) {
-    locationPhrase = `${venue} (${area})`;
-  } else {
-    locationPhrase = venue || area || city.heroLocation;
-  }
-  const headParts: string[] = [];
-  if (schedule && locationPhrase) {
-    headParts.push(`${schedule} at ${locationPhrase}`);
-  } else if (schedule) {
-    headParts.push(schedule);
-  } else if (locationPhrase) {
-    headParts.push(`${locationPhrase}, ${city.name}`);
-  }
-  if (price) {
-    headParts.push(price);
-  }
-  const headerSummary = headParts.join(' · ');
-  const full = [headerSummary ? `${headerSummary}.` : '', about]
-    .filter(Boolean)
-    .join(' ');
-  if (full.length <= 160) return full;
-  const sliced = full.slice(0, 157);
-  const lastSpace = sliced.lastIndexOf(' ');
-  const trimmed = lastSpace > 90 ? sliced.slice(0, lastSpace) : sliced;
-  return `${trimmed.replace(/[.,;:\s]+$/, '')}…`;
-}
-
-function getTimeZoneOffsetString(date: Date, timeZone: string): string {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      timeZoneName: 'longOffset',
-    }).formatToParts(date);
-    const tzName = parts.find((p) => p.type === 'timeZoneName')?.value || '';
-    const match = tzName.match(/GMT([+-]\d{2}):?(\d{2})/);
-    if (match) {
-      return `${match[1]}:${match[2]}`;
-    }
-    if (tzName === 'GMT') return 'Z';
-  } catch {
-  }
-  return timeZone === 'America/Bogota' ? '-05:00' : '-07:00';
-}
-
-function formatLocalIsoDateTime(
-  date: Date,
-  decimalHour: number,
-  timeZone: string
-): string {
-  const totalMinutes = Math.round(decimalHour * 60);
-  const hours = Math.floor(totalMinutes / 60) % 24;
-  const minutes = totalMinutes % 60;
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const hh = String(hours).padStart(2, '0');
-  const min = String(minutes).padStart(2, '0');
-  const offset = getTimeZoneOffsetString(
-    new Date(Date.UTC(yyyy, date.getMonth(), date.getDate(), 12, 0, 0)),
-    timeZone
-  );
-  return `${yyyy}-${mm}-${dd}T${hh}:${min}:00${offset}`;
-}
-
-function formatLocalIsoDate(date: Date): string {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-export function buildEventJsonLd(
-  event: Event,
-  city: CityConfig,
-  canonicalUrl: string,
-  occurrence: NextOccurrenceResult | null
-): Record<string, unknown> | null {
-  const {
-    displayVenue,
-    venueUrl,
-    organizerName,
-    organizerUrl,
-    registrationUrl,
-  } = getEventDisplayDetails(event, city.name);
-  if (!occurrence || (!displayVenue && !city.name)) {
-    return null;
-  }
-  const timeZone = getCityTimeZone(city);
-  const hasStartTime = Boolean((event.startTime || '').trim());
-  const startHour = parseHour(event.startTime);
-  const startDate = hasStartTime
-    ? formatLocalIsoDateTime(occurrence.date, startHour, timeZone)
-    : formatLocalIsoDate(occurrence.date);
-  let endDate: string | undefined;
-  if (hasStartTime && (event.endTime || '').trim()) {
-    const endHour = parseHour(event.endTime);
-    const endDay = new Date(occurrence.date);
-    if (endHour < startHour) {
-      endDay.setDate(endDay.getDate() + 1);
-    }
-    endDate = formatLocalIsoDateTime(endDay, endHour, timeZone);
-  }
-  const priceConfig = getCityPriceConfig(city);
-  const hasExplicitUsd = /\busd\b/i.test(event.price || '');
-  const offerCurrencyCode = hasExplicitUsd ? 'USD' : priceConfig.currencyCode;
-  const numericPrice = parseEventPrice(event.price, offerCurrencyCode);
-  const resolvedOfferPrice =
-    numericPrice !== null
-      ? offerCurrencyCode === 'COP'
-        ? Math.round(numericPrice * 1000)
-        : numericPrice
-      : null;
-  const description = (event.about || event.notes || '').trim();
-  const streetAddress = (event.location || '').trim();
-  const countryCode = getCityCountryCode(city);
-  const imageUrl = `${canonicalUrl}/opengraph-image`;
-  const jsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'Event',
-    name: event.title.trim(),
-    startDate,
-    ...(endDate ? { endDate } : {}),
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    eventStatus: 'https://schema.org/EventScheduled',
-    url: canonicalUrl,
-    image: imageUrl,
-    location: {
-      '@type': 'Place',
-      name: displayVenue || city.heroLocation,
-      ...(venueUrl ? { url: venueUrl } : {}),
-      address: {
-        '@type': 'PostalAddress',
-        ...(streetAddress ? { streetAddress } : {}),
-        addressLocality: city.name,
-        ...(city.region ? { addressRegion: city.region } : {}),
-        ...(countryCode ? { addressCountry: countryCode } : {}),
-      },
-    },
-    ...(description ? { description } : {}),
-    ...(organizerName
-      ? {
-          organizer: {
-            '@type': 'Organization',
-            name: organizerName,
-            ...(organizerUrl ? { url: organizerUrl } : {}),
-          },
-        }
-      : {}),
-    ...(resolvedOfferPrice !== null
-      ? {
-          offers: {
-            '@type': 'Offer',
-            price: resolvedOfferPrice,
-            priceCurrency: offerCurrencyCode,
-            availability: 'https://schema.org/InStock',
-            url: registrationUrl || canonicalUrl,
-          },
-        }
-      : {}),
-  };
-  return jsonLd;
-}
-
-================
 File: app/events/EventsView.module.css
 ================
 .pageContainer {
@@ -12127,6 +11337,989 @@ export default function Header({ city }: HeaderProps) {
 }
 
 ================
+File: app/events/event-helpers.ts
+================
+import { Event } from '../lib/google-sheets';
+import {
+  CityConfig,
+  SITE_URL,
+  getCityCountryCode,
+  getCityPriceConfig,
+  getCityTimeZone,
+} from '../lib/cities';
+import {
+  ensureExternalUrl,
+  extractAnchorDate,
+  formatRecurrenceText,
+  formatTimeRange,
+  isDateRecurringEvent,
+  isEventActiveOnDate,
+  matchesDay,
+  parseEventPrice,
+  parseHour,
+} from './utils';
+
+export type EventResolutionResult = {
+  event: Event;
+  canonicalSlug: string;
+  isCanonical: boolean;
+};
+
+export type NextOccurrenceResult = {
+  date: Date;
+  offsetDays: number;
+  label: string;
+  isToday: boolean;
+  isTomorrow: boolean;
+};
+
+export type EventDisplayDetails = {
+  displayVenue: string;
+  venueUrl: string;
+  showDistinctAddress: boolean;
+  organizerName: string;
+  organizerUrl: string;
+  showOrganizer: boolean;
+  recurrenceText: string;
+  preRegistrationText: string;
+  registrationUrl: string;
+  needsSignupIcon: boolean;
+  mapsHref: string;
+  moreDetailsUrl: string;
+};
+
+export type ProveItSource = {
+  prefix: 'Listed at ' | 'Also, at ';
+  url: string;
+  href: string;
+  notes: string;
+};
+
+export type DirectoryGroup = {
+  key: string;
+  label: string;
+  events: Event[];
+};
+
+const MONTH_NAME_MAP: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+const DIRECTORY_WEEKDAYS = [
+  { key: 'mon', label: 'Monday' },
+  { key: 'tue', label: 'Tuesday' },
+  { key: 'wed', label: 'Wednesday' },
+  { key: 'thu', label: 'Thursday' },
+  { key: 'fri', label: 'Friday' },
+  { key: 'sat', label: 'Saturday' },
+  { key: 'sun', label: 'Sunday' },
+] as const;
+
+function buildValidUtcNoonDate(
+  year: number,
+  month: number,
+  day: number
+): Date | null {
+  if (year < 2020 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+export function parseLastUpdatedDate(value?: string | null): Date | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const gvizMatch = trimmed.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})\)$/);
+  if (gvizMatch) {
+    return buildValidUtcNoonDate(
+      Number(gvizMatch[1]),
+      Number(gvizMatch[2]) + 1,
+      Number(gvizMatch[3])
+    );
+  }
+
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T|\s)/);
+  if (isoMatch) {
+    return buildValidUtcNoonDate(
+      Number(isoMatch[1]),
+      Number(isoMatch[2]),
+      Number(isoMatch[3])
+    );
+  }
+
+  const slashMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (slashMatch) {
+    return buildValidUtcNoonDate(
+      Number(slashMatch[3]),
+      Number(slashMatch[1]),
+      Number(slashMatch[2])
+    );
+  }
+
+  const monthFirstMatch = trimmed.match(/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (monthFirstMatch) {
+    const month = MONTH_NAME_MAP[monthFirstMatch[1].toLowerCase()];
+    if (month) {
+      return buildValidUtcNoonDate(
+        Number(monthFirstMatch[3]),
+        month,
+        Number(monthFirstMatch[2])
+      );
+    }
+  }
+
+  const dayFirstMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]+)\.?,?\s+(\d{4})$/);
+  if (dayFirstMatch) {
+    const month = MONTH_NAME_MAP[dayFirstMatch[2].toLowerCase()];
+    if (month) {
+      return buildValidUtcNoonDate(
+        Number(dayFirstMatch[3]),
+        month,
+        Number(dayFirstMatch[1])
+      );
+    }
+  }
+
+  if (/\b20\d{2}\b/.test(trimmed)) {
+    const timestamp = Date.parse(trimmed);
+    if (!Number.isNaN(timestamp)) {
+      const parsed = new Date(timestamp);
+      return buildValidUtcNoonDate(
+        parsed.getFullYear(),
+        parsed.getMonth() + 1,
+        parsed.getDate()
+      );
+    }
+  }
+
+  return null;
+}
+
+export function getLastUpdatedFromEvents(
+  events: Pick<Event, 'lastVerified'>[]
+): string | null {
+  let newestDate: Date | null = null;
+  for (const ev of events) {
+    const parsed = parseLastUpdatedDate(ev.lastVerified);
+    if (!parsed) continue;
+    if (!newestDate || parsed.getTime() > newestDate.getTime()) {
+      newestDate = parsed;
+    }
+  }
+  if (!newestDate) return null;
+  return newestDate.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+export function formatIsoDateAttribute(value?: string | null): string | null {
+  const date = parseLastUpdatedDate(value);
+  if (!date) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+export function groupEventsForDirectory(events: Event[]): DirectoryGroup[] {
+  if (events.length === 0) return [];
+
+  const dailyEvents: Event[] = [];
+  const weekdayBuckets = new Map<string, Event[]>(
+    DIRECTORY_WEEKDAYS.map((d) => [d.key, []])
+  );
+  const otherEvents: Event[] = [];
+
+  for (const ev of events) {
+    if (isDateRecurringEvent(ev)) {
+      otherEvents.push(ev);
+      continue;
+    }
+
+    const daySpec =
+      (ev.dayOfWeek || '').trim() ||
+      [ev.frequency, extractAnchorDate(ev.frequencyNotes).cleanedNotes]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+
+    if (/\b(?:daily|everyday|every day)\b/i.test(daySpec)) {
+      dailyEvents.push(ev);
+      continue;
+    }
+
+    let matchedAny = false;
+    for (const day of DIRECTORY_WEEKDAYS) {
+      if (matchesDay(daySpec, day.label)) {
+        weekdayBuckets.get(day.key)!.push(ev);
+        matchedAny = true;
+      }
+    }
+
+    if (!matchedAny) {
+      otherEvents.push(ev);
+    }
+  }
+
+  const sortByTimeThenTitle = (list: Event[]) =>
+    list.sort((a, b) => {
+      const hourDiff = parseHour(a.startTime) - parseHour(b.startTime);
+      if (hourDiff !== 0) return hourDiff;
+      return a.title.localeCompare(b.title);
+    });
+
+  const groups: DirectoryGroup[] = [];
+  if (dailyEvents.length > 0) {
+    groups.push({
+      key: 'daily',
+      label: 'Daily',
+      events: sortByTimeThenTitle(dailyEvents),
+    });
+  }
+
+  for (const day of DIRECTORY_WEEKDAYS) {
+    const bucket = weekdayBuckets.get(day.key)!;
+    if (bucket.length > 0) {
+      groups.push({
+        key: day.key,
+        label: day.label,
+        events: sortByTimeThenTitle(bucket),
+      });
+    }
+  }
+
+  if (otherEvents.length > 0) {
+    groups.push({
+      key: 'other',
+      label: 'Other Schedules',
+      events: sortByTimeThenTitle(otherEvents),
+    });
+  }
+
+  return groups;
+}
+
+function cleanOptionalField(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'x') return '';
+  return trimmed;
+}
+
+export function buildProveItSources(
+  event: Pick<Event, 'url1' | 'url1Notes' | 'url2' | 'url2Notes'>
+): ProveItSource[] {
+  const url1 = cleanOptionalField(event.url1);
+  const href1 = url1 ? ensureExternalUrl(url1) : '';
+  const url1Notes = cleanOptionalField(event.url1Notes);
+
+  const url2 = cleanOptionalField(event.url2);
+  const href2 = url2 ? ensureExternalUrl(url2) : '';
+  const url2Notes = cleanOptionalField(event.url2Notes);
+
+  const sources: ProveItSource[] = [];
+  if (url1 && href1) {
+    sources.push({
+      prefix: 'Listed at ',
+      url: url1,
+      href: href1,
+      notes: url1Notes,
+    });
+  }
+  if (url2 && href2) {
+    sources.push({
+      prefix: sources.length === 0 ? 'Listed at ' : 'Also, at ',
+      url: url2,
+      href: href2,
+      notes: url2Notes,
+    });
+  }
+  return sources;
+}
+
+export function getEventDisplayDetails(
+  event: Event,
+  cityName: string
+): EventDisplayDetails {
+  const displayVenue = (event.venue || event.location || '').trim();
+  const venueUrl =
+    displayVenue && event.venueUrl ? ensureExternalUrl(event.venueUrl) : '';
+  const showDistinctAddress = Boolean(
+    event.venue.trim() &&
+      event.location.trim() &&
+      event.venue.trim().toLowerCase() !== event.location.trim().toLowerCase()
+  );
+  const organizerName = (event.organization || '')
+    .trim()
+    .replace(/^hosted\s+by\s+/i, '')
+    .trim();
+  const organizerUrl =
+    organizerName && event.organizerUrl
+      ? ensureExternalUrl(event.organizerUrl)
+      : '';
+  const showOrganizer = Boolean(
+    organizerName &&
+      organizerName.toLowerCase() !== displayVenue.toLowerCase()
+  );
+  const recurrenceText = formatRecurrenceText(
+    event.frequency,
+    event.frequencyNotes
+  );
+  const rawPreReg = (event.preRegistration || '').trim();
+  const registrationUrl = event.registrationUrl
+    ? ensureExternalUrl(event.registrationUrl)
+    : '';
+  const preRegistrationText = rawPreReg || (registrationUrl ? 'Registration' : '');
+  const regLower = preRegistrationText.toLowerCase();
+  const isDropInOrNoReg =
+    regLower.startsWith('drop') ||
+    regLower.startsWith('no ') ||
+    regLower.includes('no rsvp') ||
+    regLower.includes('no registration') ||
+    regLower.includes('not required') ||
+    regLower.includes('not needed');
+  const needsSignupIcon =
+    Boolean(registrationUrl) ||
+    (!isDropInOrNoReg &&
+      /\b(reg|register|registration|pre-?registration|rsvp|ticket|ticketed|pre-?pay|required|recommended|sign[\s-]?up)\b/i.test(
+        regLower
+      ));
+  const mapsHref =
+    (event.map ? ensureExternalUrl(event.map) : '') ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${displayVenue || event.title}, ${cityName}`
+    )}`;
+  const moreDetailsUrl = cleanOptionalField(event.url1)
+    ? ensureExternalUrl(event.url1)
+    : '';
+  return {
+    displayVenue,
+    venueUrl,
+    showDistinctAddress,
+    organizerName,
+    organizerUrl,
+    showOrganizer,
+    recurrenceText,
+    preRegistrationText,
+    registrationUrl,
+    needsSignupIcon,
+    mapsHref,
+    moreDetailsUrl,
+  };
+}
+
+export function slugifyText(text: string): string {
+  if (!text) return '';
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’‘`]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function normalizeEventId(id?: string): string {
+  if (!id) return '';
+  return id
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+}
+
+export function getEventSlug(event: Pick<Event, 'id' | 'title'>): string {
+  const titleSlug = slugifyText(event.title);
+  const idPart = normalizeEventId(event.id);
+  if (idPart && titleSlug) {
+    return `${titleSlug}-${idPart}`;
+  }
+  if (idPart) {
+    return `event-${idPart}`;
+  }
+  return titleSlug || 'event';
+}
+
+export function getEventPath(citySlug: string, event: Pick<Event, 'id' | 'title'>): string {
+  return `/${citySlug}/events/${getEventSlug(event)}`;
+}
+
+export function getEventAbsoluteUrl(
+  citySlug: string,
+  event: Pick<Event, 'id' | 'title'>
+): string {
+  return `${SITE_URL}${getEventPath(citySlug, event)}`;
+}
+
+export function resolveEventBySlug(
+  events: Event[],
+  rawSlug: string
+): EventResolutionResult | null {
+  if (!rawSlug || events.length === 0) return null;
+  let decoded = rawSlug;
+  try {
+    decoded = decodeURIComponent(rawSlug);
+  } catch {
+  }
+  const normalizedSlug = decoded.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  if (!normalizedSlug) return null;
+  for (const ev of events) {
+    const canonicalSlug = getEventSlug(ev);
+    if (canonicalSlug === normalizedSlug) {
+      return { event: ev, canonicalSlug, isCanonical: true };
+    }
+  }
+  for (const ev of events) {
+    const normId = normalizeEventId(ev.id);
+    if (!normId) continue;
+    if (normId === normalizedSlug) {
+      const canonicalSlug = getEventSlug(ev);
+      return { event: ev, canonicalSlug, isCanonical: false };
+    }
+  }
+  const lastDashIdx = normalizedSlug.lastIndexOf('-');
+  if (lastDashIdx !== -1 && lastDashIdx < normalizedSlug.length - 1) {
+    const trailingId = normalizedSlug.slice(lastDashIdx + 1);
+    const exactTrailingMatch = events.find(
+      (ev) => normalizeEventId(ev.id) === trailingId
+    );
+    if (exactTrailingMatch) {
+      const canonicalSlug = getEventSlug(exactTrailingMatch);
+      return {
+        event: exactTrailingMatch,
+        canonicalSlug,
+        isCanonical: canonicalSlug === normalizedSlug,
+      };
+    }
+  }
+  let bestHyphenatedMatch: Event | null = null;
+  let bestIdLen = 0;
+  for (const ev of events) {
+    const normId = normalizeEventId(ev.id);
+    if (!normId || !normId.includes('-')) continue;
+    if (normalizedSlug.endsWith(`-${normId}`) && normId.length > bestIdLen) {
+      bestHyphenatedMatch = ev;
+      bestIdLen = normId.length;
+    }
+  }
+  if (bestHyphenatedMatch) {
+    const canonicalSlug = getEventSlug(bestHyphenatedMatch);
+    return {
+      event: bestHyphenatedMatch,
+      canonicalSlug,
+      isCanonical: canonicalSlug === normalizedSlug,
+    };
+  }
+  const barePrefixMatch = events.find((ev) => {
+    const normId = normalizeEventId(ev.id);
+    return Boolean(normId) && normId.startsWith(`${normalizedSlug}-`);
+  });
+  if (barePrefixMatch) {
+    const canonicalSlug = getEventSlug(barePrefixMatch);
+    return {
+      event: barePrefixMatch,
+      canonicalSlug,
+      isCanonical: false,
+    };
+  }
+  if (lastDashIdx !== -1 && lastDashIdx < normalizedSlug.length - 1) {
+    const trailingId = normalizedSlug.slice(lastDashIdx + 1);
+    const trailingPrefixMatch = events.find((ev) => {
+      const normId = normalizeEventId(ev.id);
+      return Boolean(normId) && normId.startsWith(`${trailingId}-`);
+    });
+    if (trailingPrefixMatch) {
+      const canonicalSlug = getEventSlug(trailingPrefixMatch);
+      return {
+        event: trailingPrefixMatch,
+        canonicalSlug,
+        isCanonical: false,
+      };
+    }
+  }
+  const idLessEvents = events.filter((ev) => !normalizeEventId(ev.id));
+  const idLessTitleMatch = idLessEvents.find(
+    (ev) => slugifyText(ev.title) === normalizedSlug
+  );
+  if (idLessTitleMatch) {
+    const canonicalSlug = getEventSlug(idLessTitleMatch);
+    return {
+      event: idLessTitleMatch,
+      canonicalSlug,
+      isCanonical: canonicalSlug === normalizedSlug,
+    };
+  }
+  const hasTrailingNumericId = /-\d+$/.test(normalizedSlug);
+  if (!hasTrailingNumericId) {
+    const titleMatch = events.find((ev) => slugifyText(ev.title) === normalizedSlug);
+    if (titleMatch) {
+      const canonicalSlug = getEventSlug(titleMatch);
+      return {
+        event: titleMatch,
+        canonicalSlug,
+        isCanonical: canonicalSlug === normalizedSlug,
+      };
+    }
+  }
+  return null;
+}
+
+export function getCityToday(timeZone: string, now: Date = new Date()): Date {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    }).formatToParts(now);
+    const year = Number(parts.find((p) => p.type === 'year')?.value);
+    const month = Number(parts.find((p) => p.type === 'month')?.value);
+    const day = Number(parts.find((p) => p.type === 'day')?.value);
+    if (year && month && day) {
+      return new Date(year, month - 1, day);
+    }
+  } catch {
+  }
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+export function formatOccurrenceLabel(date: Date, offsetDays: number): string {
+  if (offsetDays === 0) return 'Today';
+  if (offsetDays === 1) return 'Tomorrow';
+  const formatted = date.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+  return `Next: ${formatted}`;
+}
+
+export function getNextEventOccurrence(
+  event: Event,
+  timeZone: string,
+  maxDays: number = 90,
+  now: Date = new Date()
+): NextOccurrenceResult | null {
+  const startDay = getCityToday(timeZone, now);
+  for (let offset = 0; offset <= maxDays; offset++) {
+    const candidate = new Date(startDay);
+    candidate.setDate(startDay.getDate() + offset);
+    if (isEventActiveOnDate(event, candidate)) {
+      return {
+        date: candidate,
+        offsetDays: offset,
+        label: formatOccurrenceLabel(candidate, offset),
+        isToday: offset === 0,
+        isTomorrow: offset === 1,
+      };
+    }
+  }
+  return null;
+}
+
+export function buildScheduleLine(event: Event): string {
+  const { start, end } = formatTimeRange(event.startTime, event.endTime);
+  const timePart = start && end ? `${start} – ${end}` : start || '';
+  const freqRaw = (event.frequency || '').trim();
+  const notesClean = extractAnchorDate(event.frequencyNotes).cleanedNotes;
+  const isPlainWeekly = /^weekly$/i.test(freqRaw) && !notesClean;
+  const recurrencePart = formatRecurrenceText(freqRaw, notesClean);
+  const dayRaw = (event.dayOfWeek || '').trim();
+  let whenPart = '';
+  if (/^varies$/i.test(dayRaw) || isDateRecurringEvent(event)) {
+    whenPart = recurrencePart || freqRaw || 'Varies';
+  } else if (dayRaw && recurrencePart && !isPlainWeekly) {
+    if (recurrencePart.toLowerCase().includes(dayRaw.toLowerCase())) {
+      whenPart = recurrencePart;
+    } else {
+      whenPart = `${dayRaw} (${recurrencePart})`;
+    }
+  } else {
+    whenPart = dayRaw || recurrencePart;
+  }
+  return [whenPart, timePart].filter(Boolean).join(' · ');
+}
+
+export function buildEventInviteText(event: Event, citySlug: string): string {
+  const url = getEventAbsoluteUrl(citySlug, event);
+  const title = event.title.trim();
+  const scheduleLine = buildScheduleLine(event);
+  const venue = (event.venue || event.location || '').trim();
+  const area = (event.area || '').trim();
+  let placePart = '';
+  if (venue && area && venue.toLowerCase() !== area.toLowerCase()) {
+    placePart = `${venue} (${area})`;
+  } else {
+    placePart = venue || area;
+  }
+  const pricePart = (event.price || '').trim();
+  const detailsLine = [placePart, pricePart].filter(Boolean).join(' · ');
+  return [title, scheduleLine, detailsLine, url].filter(Boolean).join('\n');
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    if (typeof document !== 'undefined') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    }
+  } catch {
+  }
+  return false;
+}
+
+export function buildEventMetaDescription(event: Event, city: CityConfig): string {
+  const schedule = buildScheduleLine(event);
+  const venue = (event.venue || event.location || '').trim();
+  const area = (event.area || '').trim();
+  const price = (event.price || '').trim();
+  const about = (event.about || event.notes || '').replace(/\s+/g, ' ').trim();
+  let locationPhrase = '';
+  if (venue && area && venue.toLowerCase() !== area.toLowerCase()) {
+    locationPhrase = `${venue} (${area})`;
+  } else {
+    locationPhrase = venue || area || city.heroLocation;
+  }
+  const headParts: string[] = [];
+  if (schedule && locationPhrase) {
+    headParts.push(`${schedule} at ${locationPhrase}`);
+  } else if (schedule) {
+    headParts.push(schedule);
+  } else if (locationPhrase) {
+    headParts.push(`${locationPhrase}, ${city.name}`);
+  }
+  if (price) {
+    headParts.push(price);
+  }
+  const headerSummary = headParts.join(' · ');
+  const full = [headerSummary ? `${headerSummary}.` : '', about]
+    .filter(Boolean)
+    .join(' ');
+  if (full.length <= 160) return full;
+  const sliced = full.slice(0, 157);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = lastSpace > 90 ? sliced.slice(0, lastSpace) : sliced;
+  return `${trimmed.replace(/[.,;:\s]+$/, '')}…`;
+}
+
+function getTimeZoneOffsetString(date: Date, timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'longOffset',
+    }).formatToParts(date);
+    const tzName = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+    const match = tzName.match(/GMT([+-]\d{2}):?(\d{2})/);
+    if (match) {
+      return `${match[1]}:${match[2]}`;
+    }
+    if (tzName === 'GMT') return 'Z';
+  } catch {
+  }
+  return timeZone === 'America/Bogota' ? '-05:00' : '-07:00';
+}
+
+function formatLocalIsoDateTime(
+  date: Date,
+  decimalHour: number,
+  timeZone: string
+): string {
+  const totalMinutes = Math.round(decimalHour * 60);
+  const hours = Math.floor(totalMinutes / 60) % 24;
+  const minutes = totalMinutes % 60;
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const hh = String(hours).padStart(2, '0');
+  const min = String(minutes).padStart(2, '0');
+  const offset = getTimeZoneOffsetString(
+    new Date(Date.UTC(yyyy, date.getMonth(), date.getDate(), 12, 0, 0)),
+    timeZone
+  );
+  return `${yyyy}-${mm}-${dd}T${hh}:${min}:00${offset}`;
+}
+
+function formatLocalIsoDate(date: Date): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function buildEventJsonLd(
+  event: Event,
+  city: CityConfig,
+  canonicalUrl: string,
+  occurrence: NextOccurrenceResult | null
+): Record<string, unknown> | null {
+  const {
+    displayVenue,
+    venueUrl,
+    organizerName,
+    organizerUrl,
+    registrationUrl,
+  } = getEventDisplayDetails(event, city.name);
+  if (!occurrence || (!displayVenue && !city.name)) {
+    return null;
+  }
+  const timeZone = getCityTimeZone(city);
+  const hasStartTime = Boolean((event.startTime || '').trim());
+  const startHour = parseHour(event.startTime);
+  const startDate = hasStartTime
+    ? formatLocalIsoDateTime(occurrence.date, startHour, timeZone)
+    : formatLocalIsoDate(occurrence.date);
+  let endDate: string | undefined;
+  if (hasStartTime && (event.endTime || '').trim()) {
+    const endHour = parseHour(event.endTime);
+    const endDay = new Date(occurrence.date);
+    if (endHour < startHour) {
+      endDay.setDate(endDay.getDate() + 1);
+    }
+    endDate = formatLocalIsoDateTime(endDay, endHour, timeZone);
+  }
+  const priceConfig = getCityPriceConfig(city);
+  const hasExplicitUsd = /\busd\b/i.test(event.price || '');
+  const offerCurrencyCode = hasExplicitUsd ? 'USD' : priceConfig.currencyCode;
+  const numericPrice = parseEventPrice(event.price, offerCurrencyCode);
+  const resolvedOfferPrice =
+    numericPrice !== null
+      ? offerCurrencyCode === 'COP'
+        ? Math.round(numericPrice * 1000)
+        : numericPrice
+      : null;
+  const description = (event.about || event.notes || '').trim();
+  const streetAddress = (event.location || '').trim();
+  const countryCode = getCityCountryCode(city);
+  const imageUrl = `${canonicalUrl}/opengraph-image`;
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title.trim(),
+    startDate,
+    ...(endDate ? { endDate } : {}),
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    url: canonicalUrl,
+    image: imageUrl,
+    location: {
+      '@type': 'Place',
+      name: displayVenue || city.heroLocation,
+      ...(venueUrl ? { url: venueUrl } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        ...(streetAddress ? { streetAddress } : {}),
+        addressLocality: city.name,
+        ...(city.region ? { addressRegion: city.region } : {}),
+        ...(countryCode ? { addressCountry: countryCode } : {}),
+      },
+    },
+    ...(description ? { description } : {}),
+    ...(organizerName
+      ? {
+          organizer: {
+            '@type': 'Organization',
+            name: organizerName,
+            ...(organizerUrl ? { url: organizerUrl } : {}),
+          },
+        }
+      : {}),
+    ...(resolvedOfferPrice !== null
+      ? {
+          offers: {
+            '@type': 'Offer',
+            price: resolvedOfferPrice,
+            priceCurrency: offerCurrencyCode,
+            availability: 'https://schema.org/InStock',
+            url: registrationUrl || canonicalUrl,
+          },
+        }
+      : {}),
+  };
+  return jsonLd;
+}
+
+================
+File: app/lib/cities.ts
+================
+export type CityPriceConfig = {
+  currencyCode: string;
+  currencySymbol: string;
+  unitSuffix: string;
+  maxPrice: number;
+  step: number;
+  underValue: number;
+  underLabel: string;
+  midLabel: string;
+};
+export type CityAlertBanner = {
+  message: string;
+  linkText?: string;
+  linkHref?: string;
+};
+export type CityConfig = {
+  slug: string;
+  name: string;
+  region: string;
+  countryCode?: string;
+  heroLocation: string;
+  timeZone: string;
+  sheetTab: string;
+  sheetGid?: string;
+  spreadsheetId?: string;
+  csvUrl?: string;
+  introTitle?: string;
+  introDescription?: string;
+  priceConfig?: CityPriceConfig;
+  alertBanner?: CityAlertBanner;
+};
+export const SITE_URL = 'https://www.someplacesocial.org';
+export const MAIN_SPREADSHEET_ID = '1dI6cIB28uxBDz9Vq6B4H9l2N2iu1ayTBkPDCkiWsHsU';
+export const CITIES: Record<string, CityConfig> = {
+  'medellin-colombia': {
+    slug: 'medellin-colombia',
+    name: 'Medellín',
+    region: 'Colombia',
+    countryCode: 'CO',
+    heroLocation: 'Medellín, Colombia',
+    timeZone: 'America/Bogota',
+    sheetTab: 'Medellin',
+    sheetGid: '0',
+    spreadsheetId: MAIN_SPREADSHEET_ID,
+    introTitle: 'Medellin Community Listings',
+    introDescription:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellin, Colombia.',
+    priceConfig: {
+      currencyCode: 'COP',
+      currencySymbol: '$',
+      unitSuffix: 'k',
+      maxPrice: 100,
+      step: 5,
+      underValue: 20,
+      underLabel: 'Under 20k',
+      midLabel: '50k',
+    },
+  },
+  'fort-collins-colorado': {
+    slug: 'fort-collins-colorado',
+    name: 'Fort Collins',
+    region: 'Colorado',
+    countryCode: 'US',
+    heroLocation: 'Fort Collins, Colorado',
+    timeZone: 'America/Denver',
+    sheetTab: 'Fort Collins',
+    sheetGid: '466758538',
+    spreadsheetId: MAIN_SPREADSHEET_ID,
+    introTitle: 'Fort Collins Community Listings',
+    introDescription:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, live music jams, board game nights, open mics, and other stuff to do in Fort Collins, Colorado.',
+    priceConfig: {
+      currencyCode: 'USD',
+      currencySymbol: '$',
+      unitSuffix: '',
+      maxPrice: 50,
+      step: 5,
+      underValue: 10,
+      underLabel: 'Under $10',
+      midLabel: '$25',
+    },
+    alertBanner: {
+      message: 'November, 2026: This page is new! Having issues?',
+      linkText: 'Contact.',
+      linkHref: '/fort-collins-colorado/contact',
+    },
+  },
+};
+export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
+  currencyCode: 'USD',
+  currencySymbol: '$',
+  unitSuffix: '',
+  maxPrice: 50,
+  step: 5,
+  underValue: 10,
+  underLabel: 'Under $10',
+  midLabel: '$25',
+};
+export function getCityPriceConfig(city?: CityConfig): CityPriceConfig {
+  if (city?.priceConfig) return city.priceConfig;
+  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
+    return CITIES['medellin-colombia'].priceConfig!;
+  }
+  return DEFAULT_USD_PRICE_CONFIG;
+}
+export function getCityTimeZone(city?: CityConfig): string {
+  if (city?.timeZone) return city.timeZone;
+  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
+    return 'America/Bogota';
+  }
+  return 'America/Denver';
+}
+export function getCityCountryCode(city?: CityConfig): string | undefined {
+  if (city?.countryCode) return city.countryCode;
+  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
+    return 'CO';
+  }
+  if (city) return 'US';
+  return undefined;
+}
+export function getCityBySlug(slug: string): CityConfig | undefined {
+  if (!slug) return undefined;
+  const normalized = slug.toLowerCase().trim();
+  return CITIES[normalized];
+}
+export function getAllCitySlugs(): string[] {
+  return Object.keys(CITIES);
+}
+export function getAllCities(): CityConfig[] {
+  return Object.values(CITIES).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+================
 File: app/lib/google-sheets.ts
 ================
 import { CityConfig, CITIES, MAIN_SPREADSHEET_ID } from './cities';
@@ -12164,6 +12357,7 @@ export type Event = {
   url2Notes: string;
   about: string;
   notes: string;
+  lastVerified: string;
   database: string;
 };
 
@@ -12340,49 +12534,6 @@ const normalizeHeader = (header: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
 
-const normalizeCityKey = (value: string): string =>
-  value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-
-function formatSheetDate(value: string): string {
-  const gvizDateMatch = value.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})\)$/);
-  if (gvizDateMatch) {
-    const year = parseInt(gvizDateMatch[1], 10);
-    const month = parseInt(gvizDateMatch[2], 10);
-    const day = parseInt(gvizDateMatch[3], 10);
-    const date = new Date(year, month, day);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-  return value;
-}
-
-function parseLastUpdatedRows(rows: string[][]): Map<string, string> | null {
-  if (rows.length < 2) return null;
-  const headerRow = rows[0].map((h) => normalizeHeader(h));
-  const dateColIdx = headerRow.findIndex((h) =>
-    ['lastupdateddate', 'lastupdated', 'updateddate', 'lastupdate'].includes(h)
-  );
-  const cityColIdx = headerRow.findIndex((h) => h === 'city');
-  if (dateColIdx === -1 || cityColIdx === -1) {
-    return null;
-  }
-  const map = new Map<string, string>();
-  for (const row of rows.slice(1)) {
-    const rawDate = (row[dateColIdx] || '').trim();
-    const rawCity = (row[cityColIdx] || '').trim();
-    if (!rawDate || !rawCity || rawDate.toLowerCase() === 'x') continue;
-    map.set(normalizeCityKey(rawCity), formatSheetDate(rawDate));
-  }
-  return map.size > 0 ? map : null;
-}
-
 function findTabGidInHtml(html: string, tabNames: string[]): string | null {
   const targets = new Set(tabNames.map((n) => normalizeHeader(n)));
   const itemNameFirstRegex = /\{[^{}]*?name:\s*["']([^"']+)["'][^{}]*?gid:\s*["'](\d+)["']/gi;
@@ -12487,54 +12638,8 @@ const HEADER_ALIASES: Record<string, string[]> = {
   url2Notes: ['url2notes', 'url2note'],
   about: ['about', 'description'],
   notes: ['notes', 'note'],
+  lastVerified: ['lastverified', 'lastverifieddate', 'verifieddate', 'verified'],
 };
-
-export async function getLastUpdated(
-  city: CityConfig,
-  revalidateSeconds: number = 30
-): Promise<string | null> {
-  try {
-    const targetId = city.spreadsheetId || MAIN_SPREADSHEET_ID;
-    const tabNames = ['LastUpdate', 'Last Update'];
-    const discoveredGid = await discoverTabGid(targetId, tabNames, revalidateSeconds);
-    const candidateUrls: string[] = [];
-    if (discoveredGid) {
-      candidateUrls.push(
-        `https://docs.google.com/spreadsheets/d/${targetId}/export?format=csv&gid=${discoveredGid}`,
-        `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&gid=${discoveredGid}`
-      );
-    }
-    for (const tabName of tabNames) {
-      candidateUrls.push(
-        `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
-          tabName
-        )}`
-      );
-    }
-    let cityDateMap: Map<string, string> | null = null;
-    for (const url of candidateUrls) {
-      const text = await fetchValidSheetText(url, revalidateSeconds);
-      if (!text) continue;
-      const parsedMap = parseLastUpdatedRows(parseSheetData(text));
-      if (parsedMap) {
-        cityDateMap = parsedMap;
-        break;
-      }
-    }
-    if (!cityDateMap) {
-      return null;
-    }
-    return (
-      cityDateMap.get(normalizeCityKey(city.sheetTab)) ??
-      cityDateMap.get(normalizeCityKey(city.name)) ??
-      cityDateMap.get(normalizeCityKey(city.slug)) ??
-      null
-    );
-  } catch (error) {
-    console.error('Error fetching last updated date:', error);
-    return null;
-  }
-}
 
 export async function getEvents(
   cityOrTab?: CityConfig | string,
@@ -12671,6 +12776,7 @@ export async function getEvents(
           url2Notes: getValue('url2Notes'),
           about: getValue('about'),
           notes: getValue('notes'),
+          lastVerified: getValue('lastVerified'),
           database: '',
         };
       })
@@ -12682,141 +12788,6 @@ export async function getEvents(
     console.error('Error fetching events:', error);
     return [];
   }
-}
-
-================
-File: app/lib/cities.ts
-================
-export type CityPriceConfig = {
-  currencyCode: string;
-  currencySymbol: string;
-  unitSuffix: string;
-  maxPrice: number;
-  step: number;
-  underValue: number;
-  underLabel: string;
-  midLabel: string;
-};
-export type CityAlertBanner = {
-  message: string;
-  linkText?: string;
-  linkHref?: string;
-};
-export type CityConfig = {
-  slug: string;
-  name: string;
-  region: string;
-  countryCode?: string;
-  heroLocation: string;
-  timeZone: string;
-  sheetTab: string;
-  sheetGid?: string;
-  spreadsheetId?: string;
-  csvUrl?: string;
-  introTitle?: string;
-  introDescription?: string;
-  priceConfig?: CityPriceConfig;
-  alertBanner?: CityAlertBanner;
-};
-export const SITE_URL = 'https://www.someplacesocial.org';
-export const MAIN_SPREADSHEET_ID = '1dI6cIB28uxBDz9Vq6B4H9l2N2iu1ayTBkPDCkiWsHsU';
-export const CITIES: Record<string, CityConfig> = {
-  'medellin-colombia': {
-    slug: 'medellin-colombia',
-    name: 'Medellín',
-    region: 'Colombia',
-    countryCode: 'CO',
-    heroLocation: 'Medellín, Colombia',
-    timeZone: 'America/Bogota',
-    sheetTab: 'Medellin',
-    sheetGid: '0',
-    spreadsheetId: MAIN_SPREADSHEET_ID,
-    introTitle: 'Medellin Community Listings',
-    introDescription:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellin, Colombia.',
-    priceConfig: {
-      currencyCode: 'COP',
-      currencySymbol: '$',
-      unitSuffix: 'k',
-      maxPrice: 100,
-      step: 5,
-      underValue: 20,
-      underLabel: 'Under 20k',
-      midLabel: '50k',
-    },
-  },
-  'fort-collins-colorado': {
-    slug: 'fort-collins-colorado',
-    name: 'Fort Collins',
-    region: 'Colorado',
-    countryCode: 'US',
-    heroLocation: 'Fort Collins, Colorado',
-    timeZone: 'America/Denver',
-    sheetTab: 'Fort Collins',
-    sheetGid: '466758538',
-    spreadsheetId: MAIN_SPREADSHEET_ID,
-    introTitle: 'Fort Collins Community Listings',
-    introDescription:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, live music jams, board game nights, open mics, and other stuff to do in Fort Collins, Colorado.',
-    priceConfig: {
-      currencyCode: 'USD',
-      currencySymbol: '$',
-      unitSuffix: '',
-      maxPrice: 50,
-      step: 5,
-      underValue: 10,
-      underLabel: 'Under $10',
-      midLabel: '$25',
-    },
-    alertBanner: {
-      message: 'November, 2026: This page is new! Having issues?',
-      linkText: 'Contact.',
-      linkHref: '/fort-collins-colorado/contact',
-    },
-  },
-};
-export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
-  currencyCode: 'USD',
-  currencySymbol: '$',
-  unitSuffix: '',
-  maxPrice: 50,
-  step: 5,
-  underValue: 10,
-  underLabel: 'Under $10',
-  midLabel: '$25',
-};
-export function getCityPriceConfig(city?: CityConfig): CityPriceConfig {
-  if (city?.priceConfig) return city.priceConfig;
-  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
-    return CITIES['medellin-colombia'].priceConfig!;
-  }
-  return DEFAULT_USD_PRICE_CONFIG;
-}
-export function getCityTimeZone(city?: CityConfig): string {
-  if (city?.timeZone) return city.timeZone;
-  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
-    return 'America/Bogota';
-  }
-  return 'America/Denver';
-}
-export function getCityCountryCode(city?: CityConfig): string | undefined {
-  if (city?.countryCode) return city.countryCode;
-  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
-    return 'CO';
-  }
-  if (city) return 'US';
-  return undefined;
-}
-export function getCityBySlug(slug: string): CityConfig | undefined {
-  if (!slug) return undefined;
-  const normalized = slug.toLowerCase().trim();
-  return CITIES[normalized];
-}
-export function getAllCitySlugs(): string[] {
-  return Object.keys(CITIES);
-}
-export function getAllCities(): CityConfig[] {
-  return Object.values(CITIES).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 ================
@@ -13181,7 +13152,7 @@ export function formatRecurrenceText(
   frequencyNotes?: string
 ): string {
   const freq = (frequency || '').trim();
-  const notes = (frequencyNotes || '').trim();
+  const notes = extractAnchorDate(frequencyNotes).cleanedNotes;
   if (freq && notes) {
     if (notes.startsWith(',') || notes.startsWith('.')) {
       return `${freq}${notes}`;
@@ -13444,6 +13415,9 @@ const MONTH_NAME_TO_NUM: Record<string, number> = {
   dec: 12, december: 12, diciembre: 12, dic: 12,
 };
 
+const BIWEEKLY_REGEX =
+  /\b(?:bi[-\s]?weekly|every\s+other\s+week|every\s+(?:2|two)\s+weeks?|alternating\s+weeks?)\b/i;
+
 const BIMONTHLY_REGEX =
   /\b(?:bi[-\s]?monthly|every\s+other\s+month|every\s+(?:2|two)\s+months?)\b/i;
 
@@ -13452,6 +13426,8 @@ const EVERY_TWO_MONTHS_REGEX =
 
 const IRREGULAR_NEXT_DATE_REGEX =
   /^Irregular\s*[—–-]\s*Next:\s*(\d{4})-(\d{2})-(\d{2})\b/i;
+
+const ANCHOR_DATE_REGEX = /\bAnchor:\s*(\d{4})-(\d{2})-(\d{2})\b/gi;
 
 const ORDINAL_TOKEN_PATTERN =
   '(?:1st|first|primer[oa]?|2nd|second|segund[oa]|3rd|third|tercer[oa]?|4th|fourth|cuart[oa]|5th|fifth|quint[oa]|last|final|ultimo|últim[oa])';
@@ -13470,15 +13446,7 @@ export type DateOfMonthPattern = {
   isLastDay: boolean;
 };
 
-export function parseIrregularNextDate(
-  frequencyNotes?: string
-): { year: number; month: number; day: number } | null {
-  if (!frequencyNotes) return null;
-  const match = frequencyNotes.trim().match(IRREGULAR_NEXT_DATE_REGEX);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+function parseValidLocalDate(year: number, month: number, day: number): Date | null {
   if (year < 2020 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
     return null;
   }
@@ -13490,6 +13458,53 @@ export function parseIrregularNextDate(
   ) {
     return null;
   }
+  return probe;
+}
+
+export function extractAnchorDate(frequencyNotes?: string): {
+  anchorDate: Date | null;
+  cleanedNotes: string;
+} {
+  if (!frequencyNotes) {
+    return { anchorDate: null, cleanedNotes: '' };
+  }
+  let anchorDate: Date | null = null;
+  const withSentinel = frequencyNotes.replace(
+    ANCHOR_DATE_REGEX,
+    (_full, y: string, m: string, d: string) => {
+      if (!anchorDate) {
+        anchorDate = parseValidLocalDate(Number(y), Number(m), Number(d));
+      }
+      return '\u0000';
+    }
+  );
+  if (!withSentinel.includes('\u0000')) {
+    return { anchorDate: null, cleanedNotes: frequencyNotes.trim() };
+  }
+  const cleanedNotes = withSentinel
+    .replace(/([;,|·•—–-])\s*\u0000\s*[;,|·•—–-]+/g, '$1 ')
+    .replace(/^\s*[;,|·•—–-]*\s*\u0000\s*[;,|·•—–-]*\s*|\s*[;,|·•—–-]*\s*\u0000\s*[;,|·•—–-]*\s*$/g, '')
+    .replace(/\s*[;,|·•—–-]+\s*\u0000\s*/g, ' ')
+    .replace(/\s*\u0000\s*/g, ' ')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return { anchorDate, cleanedNotes };
+}
+
+export function parseIrregularNextDate(
+  frequencyNotes?: string
+): { year: number; month: number; day: number } | null {
+  const { cleanedNotes } = extractAnchorDate(frequencyNotes);
+  if (!cleanedNotes) return null;
+  const match = cleanedNotes.match(IRREGULAR_NEXT_DATE_REGEX);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!parseValidLocalDate(year, month, day)) {
+    return null;
+  }
   return { year, month, day };
 }
 
@@ -13497,7 +13512,8 @@ export function parseDateOfMonthPattern(
   frequency?: string,
   frequencyNotes?: string
 ): DateOfMonthPattern {
-  const combined = [frequency, frequencyNotes].filter(Boolean).join(' ').trim();
+  const { cleanedNotes } = extractAnchorDate(frequencyNotes);
+  const combined = [frequency, cleanedNotes].filter(Boolean).join(' ').trim();
   if (!combined) {
     return { isDateOfMonth: false, days: [], isLastDay: false };
   }
@@ -13565,18 +13581,17 @@ function matchesOrdinalFlags(flags: OrdinalFlags, occurrence: number, isLast: bo
 }
 
 export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Date()): boolean {
-  if (!frequencyNotes) return true;
-  const cleaned = frequencyNotes.trim();
-  if (!cleaned) return true;
+  const { cleanedNotes } = extractAnchorDate(frequencyNotes);
+  if (!cleanedNotes) return true;
   if (
     /\b(?:irregular|hiatus|paused|cancelled|canceled|on hold|inactive|tbd|not on a fixed week)\b/i.test(
-      cleaned
+      cleanedNotes
     )
   ) {
     return false;
   }
   const targetMonth = targetDate.getMonth() + 1;
-  const exceptMatch = cleaned.match(
+  const exceptMatch = cleanedNotes.match(
     /\b(?:except|excluding|no meetings? in|off in)\s+([a-zA-Z]+)(?:\s*(?:and|&|,)\s*([a-zA-Z]+))?\b/i
   );
   if (exceptMatch) {
@@ -13587,7 +13602,7 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
   }
 
   const ranges: [number, number][] = [];
-  for (const rangeMatch of cleaned.matchAll(
+  for (const rangeMatch of cleanedNotes.matchAll(
     /\b([a-zA-Z]{3,10})\s*(?:[\u2013\u2014\-]|--|\bto\b|\bthrough\b|\bthru\b|\ba\b)\s*([a-zA-Z]{3,10})\b/gi
   )) {
     const startMonth = MONTH_NAME_TO_NUM[rangeMatch[1].toLowerCase()];
@@ -13605,7 +13620,7 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
     );
     if (!inAnyRange) return false;
   } else {
-    const singleMonthMatch = cleaned.match(/\b([a-zA-Z]{3,10})\s+only\b/i);
+    const singleMonthMatch = cleanedNotes.match(/\b([a-zA-Z]{3,10})\s+only\b/i);
     if (singleMonthMatch) {
       const m = MONTH_NAME_TO_NUM[singleMonthMatch[1].toLowerCase()];
       if (m && targetMonth !== m) {
@@ -13614,27 +13629,27 @@ export function isMonthActive(frequencyNotes?: string, targetDate: Date = new Da
     }
   }
 
-  if (/\bsummer\b/i.test(cleaned) && (targetMonth < 6 || targetMonth > 8)) {
+  if (/\bsummer\b/i.test(cleanedNotes) && (targetMonth < 6 || targetMonth > 8)) {
     return false;
   }
-  if (/\bwinter\b/i.test(cleaned) && targetMonth !== 12 && targetMonth > 2) {
+  if (/\bwinter\b/i.test(cleanedNotes) && targetMonth !== 12 && targetMonth > 2) {
     return false;
   }
-  if (/\bspring\b/i.test(cleaned) && (targetMonth < 3 || targetMonth > 5)) {
+  if (/\bspring\b/i.test(cleanedNotes) && (targetMonth < 3 || targetMonth > 5)) {
     return false;
   }
-  if (/\b(?:fall|autumn)\b/i.test(cleaned) && (targetMonth < 9 || targetMonth > 11)) {
+  if (/\b(?:fall|autumn)\b/i.test(cleanedNotes) && (targetMonth < 9 || targetMonth > 11)) {
     return false;
   }
-  const hasEvenMonths = /\b(?:even\s*months?|months?[\s,]+even|meses\s*pares)\b/i.test(cleaned);
-  const hasOddMonths = /\b(?:odd\s*months?|months?[\s,]+odd|meses\s*impares)\b/i.test(cleaned);
+  const hasEvenMonths = /\b(?:even\s*months?|months?[\s,]+even|meses\s*pares)\b/i.test(cleanedNotes);
+  const hasOddMonths = /\b(?:odd\s*months?|months?[\s,]+odd|meses\s*impares)\b/i.test(cleanedNotes);
   if (hasEvenMonths && !hasOddMonths) {
     return targetMonth % 2 === 0;
   }
   if (hasOddMonths && !hasEvenMonths) {
     return targetMonth % 2 !== 0;
   }
-  if (!hasEvenMonths && !hasOddMonths && EVERY_TWO_MONTHS_REGEX.test(cleaned)) {
+  if (!hasEvenMonths && !hasOddMonths && EVERY_TWO_MONTHS_REGEX.test(cleanedNotes)) {
     return targetMonth % 2 === 0;
   }
   return true;
@@ -13663,8 +13678,17 @@ function getWeekNumber(d: Date): number {
   return Math.ceil(((target.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
+function getMondayWeekStartEpochDay(d: Date): number {
+  const epochDay = Math.floor(
+    Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000
+  );
+  const dayOffsetFromMon = (d.getDay() + 6) % 7;
+  return epochDay - dayOffsetFromMon;
+}
+
 export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
-  const nextIrregular = parseIrregularNextDate(event.frequencyNotes);
+  const { anchorDate, cleanedNotes } = extractAnchorDate(event.frequencyNotes);
+  const nextIrregular = parseIrregularNextDate(cleanedNotes);
   if (nextIrregular) {
     return (
       targetDate.getFullYear() === nextIrregular.year &&
@@ -13673,7 +13697,7 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
     );
   }
 
-  const combinedText = [event.frequency, event.frequencyNotes]
+  const combinedText = [event.frequency, cleanedNotes]
     .map((s) => (s || '').trim())
     .filter(Boolean)
     .join(' | ');
@@ -13688,8 +13712,8 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
     return false;
   }
 
-  if (isDateRecurringEvent(event)) {
-    const pattern = parseDateOfMonthPattern(event.frequency, event.frequencyNotes);
+  if (isDateRecurringEvent({ ...event, frequencyNotes: cleanedNotes })) {
+    const pattern = parseDateOfMonthPattern(event.frequency, cleanedNotes);
     if (!pattern.isDateOfMonth) {
       return false;
     }
@@ -13711,7 +13735,7 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
   const daySpec =
     (event.dayOfWeek || '').trim() ||
     (event.frequency || '').trim() ||
-    (event.frequencyNotes || '').trim();
+    cleanedNotes;
   if (!matchesDay(daySpec, targetDayName)) {
     return false;
   }
@@ -13770,6 +13794,14 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
     globalFlags.hasLast
   ) {
     return matchesOrdinalFlags(globalFlags, occurrence, isLast);
+  }
+  if (anchorDate && BIWEEKLY_REGEX.test(combinedText)) {
+    const weeksDiff = Math.round(
+      (getMondayWeekStartEpochDay(targetDate) -
+        getMondayWeekStartEpochDay(anchorDate)) /
+        7
+    );
+    return Math.abs(weeksDiff) % 2 === 0;
   }
   const isBiMonthly = BIMONTHLY_REGEX.test(combinedText);
   const isPlainMonthly =
@@ -13897,6 +13929,7 @@ export function indexEvents(
     const parsedPrice = freeOrDonation ? 0 : parseEventPrice(ev.price, currencyCode);
     const ageList = Array.isArray(ev.ages) ? ev.ages : [];
     const activityList = Array.isArray(ev.activities) ? ev.activities : [];
+    const cleanedFreqNotes = extractAnchorDate(ev.frequencyNotes).cleanedNotes;
     const searchCorpus = [
       ev.title,
       ev.venue,
@@ -13910,7 +13943,7 @@ export function indexEvents(
       ev.about,
       ev.notes,
       ev.frequency,
-      ev.frequencyNotes,
+      cleanedFreqNotes,
     ]
       .filter(Boolean)
       .join(' ')
@@ -14038,8 +14071,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ensureExternalUrl,
+  extractAnchorDate,
   filterAndCountEvents,
   formatPriceReadout,
+  formatRecurrenceText,
   getEffectivePriceConfig,
   indexEvents,
   isDateRecurringEvent,
@@ -14081,7 +14116,10 @@ const feb20Fri = new Date(2026, 1, 20);
 const feb27Fri = new Date(2026, 1, 27);
 const feb28Sat = new Date(2026, 1, 28);
 const mar3Tue = new Date(2026, 2, 3);
+const mar6Fri = new Date(2026, 2, 6);
+const mar13Fri = new Date(2026, 2, 13);
 const mar17Tue = new Date(2026, 2, 17);
+const mar20Fri = new Date(2026, 2, 20);
 const mar31Tue = new Date(2026, 2, 31);
 const dec6Sun = new Date(2026, 11, 6);
 const dec12Sat = new Date(2026, 11, 12);
@@ -14137,6 +14175,113 @@ describe('isEventActiveOnDate frequency parsing', () => {
     const biweeklyMon = makeEvent({ frequency: 'Bi-weekly', dayOfWeek: 'Mon' });
     assert.equal(isEventActiveOnDate(biweeklyMon, jan5Mon), true);
     assert.equal(isEventActiveOnDate(biweeklyMon, jan12Mon), true);
+  });
+
+  it('handles bare Bi-weekly events with Anchor: YYYY-MM-DD across weeks, DST, and year boundaries', () => {
+    const anchoredFri = makeEvent({
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-01-02',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(isEventActiveOnDate(anchoredFri, jan2Fri), true);
+    assert.equal(isEventActiveOnDate(anchoredFri, jan9Fri), false);
+    assert.equal(isEventActiveOnDate(anchoredFri, jan16Fri), true);
+    assert.equal(isEventActiveOnDate(anchoredFri, jan23Fri), false);
+    assert.equal(isEventActiveOnDate(anchoredFri, jan30Fri), true);
+    assert.equal(isEventActiveOnDate(anchoredFri, feb6Fri), false);
+    assert.equal(isEventActiveOnDate(anchoredFri, feb13Fri), true);
+    assert.equal(isEventActiveOnDate(anchoredFri, jan3Sat), false);
+
+    const dstAnchored = makeEvent({
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-02-27',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(isEventActiveOnDate(dstAnchored, feb27Fri), true);
+    assert.equal(isEventActiveOnDate(dstAnchored, mar6Fri), false);
+    assert.equal(isEventActiveOnDate(dstAnchored, mar13Fri), true);
+    assert.equal(isEventActiveOnDate(dstAnchored, mar20Fri), false);
+
+    const yearBoundaryAnchored = makeEvent({
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-12-18',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(isEventActiveOnDate(yearBoundaryAnchored, new Date(2026, 11, 18)), true);
+    assert.equal(isEventActiveOnDate(yearBoundaryAnchored, new Date(2026, 11, 25)), false);
+    assert.equal(isEventActiveOnDate(yearBoundaryAnchored, new Date(2027, 0, 1)), true);
+    assert.equal(isEventActiveOnDate(yearBoundaryAnchored, new Date(2027, 0, 8)), false);
+
+    const weekendAnchored = makeEvent({
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-01-03',
+      dayOfWeek: 'Sat, Sun',
+    });
+    assert.equal(isEventActiveOnDate(weekendAnchored, jan3Sat), true);
+    assert.equal(isEventActiveOnDate(weekendAnchored, jan4Sun), true);
+    assert.equal(isEventActiveOnDate(weekendAnchored, new Date(2026, 0, 10)), false);
+    assert.equal(isEventActiveOnDate(weekendAnchored, new Date(2026, 0, 11)), false);
+    assert.equal(isEventActiveOnDate(weekendAnchored, new Date(2026, 0, 17)), true);
+    assert.equal(isEventActiveOnDate(weekendAnchored, new Date(2026, 0, 18)), true);
+
+    const invalidAnchor = makeEvent({
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-02-30',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(isEventActiveOnDate(invalidAnchor, jan2Fri), true);
+    assert.equal(isEventActiveOnDate(invalidAnchor, jan9Fri), true);
+  });
+
+  it('strips Anchor: YYYY-MM-DD before all other Frequency Notes parsing and display formatting', () => {
+    assert.deepEqual(extractAnchorDate('Anchor: 2026-01-02'), {
+      anchorDate: new Date(2026, 0, 2),
+      cleanedNotes: '',
+    });
+    assert.deepEqual(extractAnchorDate('May-Sep; Anchor: 2026-05-01'), {
+      anchorDate: new Date(2026, 4, 1),
+      cleanedNotes: 'May-Sep',
+    });
+    assert.deepEqual(extractAnchorDate('Anchor: 2026-05-01; May-Sep'), {
+      anchorDate: new Date(2026, 4, 1),
+      cleanedNotes: 'May-Sep',
+    });
+    assert.deepEqual(extractAnchorDate('May-Sep; Anchor: 2026-05-01; Odd months'), {
+      anchorDate: new Date(2026, 4, 1),
+      cleanedNotes: 'May-Sep; Odd months',
+    });
+
+    assert.equal(formatRecurrenceText('Bi-weekly', 'Anchor: 2026-01-02'), 'Bi-weekly');
+    assert.equal(
+      formatRecurrenceText('Bi-weekly', 'May-Sep; Anchor: 2026-05-01'),
+      'Bi-weekly · May-Sep'
+    );
+
+    const seasonalAnchored = makeEvent({
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'May-Sep; Anchor: 2026-05-01',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(isEventActiveOnDate(seasonalAnchored, new Date(2026, 4, 1)), true);
+    assert.equal(isEventActiveOnDate(seasonalAnchored, new Date(2026, 4, 8)), false);
+    assert.equal(isEventActiveOnDate(seasonalAnchored, new Date(2026, 4, 15)), true);
+    assert.equal(isEventActiveOnDate(seasonalAnchored, jan2Fri), false);
+
+    const bareMonthlyWithAnchor = makeEvent({
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly',
+      frequencyNotes: 'Anchor: 2026-01-15',
+    });
+    assert.equal(isEventActiveOnDate(bareMonthlyWithAnchor, jan15Thu), false);
+
+    const ordinalWithAnchor = makeEvent({
+      dayOfWeek: 'Fri',
+      frequency: 'Bi-weekly',
+      frequencyNotes: '1st & 3rd Fri; Anchor: 2026-01-09',
+    });
+    assert.equal(isEventActiveOnDate(ordinalWithAnchor, jan2Fri), true);
+    assert.equal(isEventActiveOnDate(ordinalWithAnchor, jan9Fri), false);
+    assert.equal(isEventActiveOnDate(ordinalWithAnchor, jan16Fri), true);
   });
 
   it('respects explicit Odd weeks and Even weeks anchor rules for Bi-weekly', () => {
