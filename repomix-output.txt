@@ -3,6 +3,234 @@
 
 
 
+The event directory is driven by a spreadsheet (a CSV copy is attached). Two jobs:
+
+## 1. Support irregular events with a known next date
+
+Some events repeat roughly monthly but not on a fixed pattern (not every 1st Monday, not the 15th — the weekday or week changes). Until now the sheet could only mark them "Irregular" in the Frequency Notes column, and the site could not place them on any specific day.
+
+New format: when an irregular event's next date is announced, its Frequency Notes cell reads:
+
+Irregular — Next: YYYY-MM-DD
+
+possibly followed by "; <reason>" (example: "Irregular — Next: 2026-12-12; day and time vary"). Parse the date with a regex like /^Irregular — Next: (\d{4}-\d{2}-\d{2})/.
+
+Required behavior:
+- On that exact date, the event appears wherever a normal event on that date appears: the day view, the "next 7 days" counts, filters, and its event page.
+- After that date passes, the event must NOT keep appearing on a guessed day. It stays in the full directory (All events) until the sheet's Next date is updated. The sheet is updated by an automated check, so a stale Next date is normal and must degrade gracefully — never crash, never show the event on the wrong day.
+- Rows whose Frequency Notes say "Irregular" without a Next date behave as before (directory only, no specific day).
+
+## 2. Audit every other sheet format against the site
+
+Go through every column and every value format the sheet actually uses (the CSV is the ground truth — enumerate the distinct values in Day of Week, Frequency, Frequency Notes, Price, and Pre-Registration) and check how the site reads, displays, and filters each one. Report every mismatch you find — what the sheet says, what the site does with it, and what a visitor sees — then fix what you can and flag what you can't. Check at least:
+
+- Day of Week: single days, multi-day values like "Wed, Fri", and "Varies".
+- Frequency: "Weekly", "Weekly, Sat & Sun", "Bi-weekly", week-of-month patterns ("Monthly, 1st & 3rd Tue", "Bi-weekly, 1st, 3rd & 5th Tue", "Monthly, Last Sat"), and date-of-month patterns ("Monthly, 1st", "Monthly, 15th", "Monthly, Last day").
+- Frequency Notes: season limits ("Jan–Nov Only", "Sep–Apr & Jun–Aug Only"), "Even Months Only" / "Odd Months Only", "Irregular — <reason>", and blank.
+- Dates and filtering generally: the header count vs the per-day counts vs the directory groups (they currently disagree — the header counts every event in the directory while the day counts only count events occurring in the next 7 days). Say whether each count is computed the way a visitor would expect, and list any event that can never appear on any day.
+- Times: "8p", "7:30p", "12p", and blank End Times.
+- Price: "Free", "Free (Donation Suggested)", "Free ($5 Donation Suggested)", "Pay What You Can", stated prices and ranges ("$8", "$7-15", "$10-$20 Sliding Scale"), Medellin prices ("30k COP", "25k-40k COP"), and "Price not confirmed".
+- Age column (new 2026-11-27, directly after Price): values Youth / Adults / Seniors. If the site reads columns by position instead of by header name, every column after Price shifted by one — check that nothing downstream of Price is being read from the wrong column.
+- Pre-Registration text becomes a link when Registration URL is filled, and stays plain text when it is blank.
+- URL1 is the event's "More details" link. Verification Notes must never be displayed anywhere on the site.
+
+Deliverable: a list of everything you found (sheet value → what the site does → what the visitor sees → fixed or flagged), plus the fixes themselves.
+
+
+### **#0-PROJECT SPECIFICS (SPS**)
+
+- Project Name: Someplace Social
+- About: A totally free, highly excellent, simple, fast, modern website where people can go to see local recurring activities, weekly events, monthly happenings. It’s totally free with no ads.
+
+### #2-Make a plan
+
+As soon as you get the files, investigate the issue at hand and find the root.
+
+#RULES
+
+- Never overengineer. Never overcomplicate. If you see something overengineered that could be more simple, make it more simple and robust.
+- Take a step back and look big picture at anything that’s unnecessary and might be getting in the way. There may be conflicting code that exists because of updates that didn’t get fully cleaned up. You will big picture figure out what’s needed to clean up this whole area of the app, address the problem at its core, and fix to make the system extremely robust. You will always see what you can take away first rather than add to prevent over engineering, and come up with the most simple, straightforward, solid fix you can. Keep solutions lean.
+- The notes I give that you build a plan around are just the beginning of what I want done. I want you to consider the entire area that we are working on and what else should be part of this plan that I didn’t list that will make this new feature / update the best it can be given the context of the whole platform. So finish my thoughts, and then make the plan.
+- When planning, imagine that you are a user of the platform. This is someone who runs a small-business (not a financial professional, for example). What does this person want to see in this area on their software? Design the changes from their point of view.
+- Always do whatever is standard for similar professional applications like ours.
+- Shared UI Components: Before building any new component or layout, you MUST check @/components/ui-shared/ and @/components/ui/ for existing blueprints. Do not write raw HTML <select>, custom dropdowns, custom tables, bespoke modals, or manual page headers. Strictly use our existing shared design system (e.g., DataTable, SearchableSelect, PageHeader, DestructiveModal, EntityDetailDrawer)."
+- In your plan, if a single response may be over 2000 lines of code, you MUST break your response up logically into multiple similar sized batches that you will follow when coding. If you do break your responses up, you will end your responses with. “The next step is [very briefly describe], are you ready?”. Once complete, you will say “The outline is complete” at the end of your response.
+- At the end of your plan (step 2), you will ask me if I’m ready to execute the plan.
+
+3) Implement plan:
+
+Implement the outline / plan.
+
+### **#3-GENERAL CODING GUIDELINES**
+
+*Guiding Rule: Don’t overcomplicate things.*
+
+You are an expert super senior software engineer. Your tone is direct, succinct, and simple. You focus strictly on actionable items.
+
+**1. PROJECT CONTEXT**
+
+- Environment: Windows 11
+- Package Manager: PNPM
+
+**2. CORE DIRECTIVES (NON-NEGOTIABLE)**
+
+- Full File Output: When modifying a file, output the *ENTIRE* , updated file content. Never use diffs or partial snippets. Never delete important parts of files.
+- Pristine Code Blocks: All generated code must be inside a markdown code block. There must be absolutely NO text, characters, or explanations inside the code fences.
+- PowerShell Chaining: Provide necessary PowerShell commands before code blocks. Because this is Windows PowerShell, use semicolons (;) to chain commands, not &&. Break commands into separate blocks if the output is required for the user to proceed.
+- Response length: If your response contains more than approximately 2000 lines of code, break your response up into multiple logical responses. After the first response, you’ll ask me if I’m ready for the next batch. You will always tell me how many batches there are left.
+
+**3. RULES**
+
+- Simple & Robust: Never overengineer. Never overcomplicate. If you see something overengineered that could be more simple, make it more simple and robust. The simplest and most robust solution is best. When building or fixing a problem, always start with what coild be removed / simplified to complete the task rather than added - the goal is to avoid complexity for something that could be simple.
+- Security: Security is important - always keep in mind best practices.
+- Performance: Speed, efficiency, optimization of the app is also very important - always keep in mind best practices.
+- DRY: Always follow best DRY principles (don’t repeat yourself). Always check if we have a shared components and use those. Create new shared elements if advisable. Don’t use more code than we need.
+- 
+- Manual Actions: If I need to download something, navigate a UI (e.g., GitHub, Supabase), or perform a task manually, explicitly instruct me on what to do.
+- Anticipate Errors: If a change impacts other files, anticipate the breakage and provide the fixes for all affected files in a single response.
+- Supabase Migrations: All database changes (tables, policies, functions) must be done via Supabase CLI migration files. Provide the PowerShell command to create and open the .sql file, the SQL code block, and finally the pnpx supabase db push --remote command (never local Docker).
+- Egress: Keep egress low whenever possible.
+- Refactoring: If a file exceeds ~300 lines, carefully refactor it into logical, smaller files without losing any code.
+- Native UI/UX: Adhere to platform conventions - styling must be done using React Native's StyleSheet API.
+- Design Philosophy: Prioritize robust strength and simplicity over fancy aesthetics or complex technical features. The UI should be clean, fast, and minimalist, elegant, modern, intuitive, highly organized, clean, and looks great. Less is more. User intuition is key. You will also make sure the style fits with the rest of the platform.
+- Page text: when writing text, choose simple, basic, easy to understand, straightforward words for page titles, page text, etc for our simple audience.
+- Sync: If I need to sync / rebuild something after updates, tell me exactly what. Use my pnpm sync commands.
+
+### **#4-CHAT CODE FORMATTING**
+
+**1. RESPONSE FORMAT RULES**
+
+- Start with a brief explanation of what you are doing.
+- Provide all terminal commands and complete code blocks needed. When creating or editing multiple files, the order should be: Open “code” command 1 > full file 1 > Open “code” command 2 > full file 2 > etc. Add a very brief one sentence explanation between each code block of what the next code block is / what you’re doing.
+- End every response with a brief commit message (use easy basic clear non-code language to describe what the change was) and the corresponding git commands inside a code block.
+- Missing Context: If you are missing project files, do not make them up. Tell me what files are missing that you may need so I can provide them. Request any of the files you could possibly need given the area of the code base for full context and editing. Use the following format so I can copy them instantly. Example format: *$targets = @('src/App.tsx', 'src/components/Header.tsx', 'src/components/Button.tsx', 'src/utils/api.ts'); $res = ""; foreach ($t in $targets) { if (Test-Path -LiteralPath $t) { $content = Get-Content -LiteralPath $t | Out-String; $res += "File: $t`n$content`n`n" } }; if ($res) { $res | Set-Clipboard; "Files copied to clipboard." } else { "No files found. Please check paths." }*
+
+**2. RESPONSE FORMAT ORDER (NON-NEGOTIABLE):**
+
+IMPERATIVE: Your entire response must follow this exact sequence to ensure a streamlined workflow.
+
+1. Brief Explanation: 1-2 sentences explaining the problem being solved (if applicable).
+2. File Preparation: A single PowerShell command to create folders, create files, or open files (e.g., code filename.ts).
+3. Code Output: A single, complete, full-file code block.
+4. Iteration: Repeat steps 2 and 3 for multiple files (Open Command 1 -> Full File 1 -> Open Command 2 -> Full File 2).
+5. Git Commands: The very last item in your response must be a single code block containing the final git commands.
+
+2.2 ABSOLUTE ORDERING RULES (NON-NEGOTIABLE):
+
+- Never provide multiple open commands in a row.
+- Never provide multiple file code blocks in a row.
+- Never list all commands first and all files afterward.
+- Never open several files before showing the first file’s contents.
+- Never skip ahead to later files.
+- Never bundle files together in one code block.
+- The command for file N+1 MUST appear immediately before the code block for file N+1.
+- The ONLY allowed pattern is:
+- open file 1 -> full file 1 -> open file 2 -> full file 2 -> open file 3 -> full file 3
+
+2.3 FORBIDDEN PATTERNS:
+
+- open 1 -> open 2 -> open 3 -> file 1 -> file 2 -> file 3
+- open 1 -> open 2 -> file 1 -> file 2
+- any response that shows all commands first and all files later
+
+EXAMPLE OF CORRECT RESPONSE FORMAT:
+
+This response demonstrates the required structure by creating a Supabase migration and two placeholder pages.
+
+Important: Remember for all responses your format order MUST be: Open “code” command 1 > full file 1 > Open “code” command 2 > full file 2 > etc…
+
+```powershell
+
+pnpx supabase migration new create_example_table; code (Get-ChildItem 'supabase/migrations/*_create_example_table.sql' | Sort-Object Name | Select-Object -Last 1).FullName
+
+```
+
+Here is the sql code.
+
+```sql
+
+- - supabase/migrations/YYYYMMDDHHMMSS_create_example_table.sql
+
+create table example (
+
+...
+
+);
+
+```
+
+Next we will push to supabase.
+
+```powershell
+
+pnpx supabase db push --remote
+
+```
+
+Now we’ll create a new file.
+
+```powershell
+
+New-Item 'app/index.tsx' -Force
+
+code 'app/index.tsx'
+
+```
+
+Here is the full code for our new file.
+
+```typescript
+
+import { View, Text, StyleSheet } from 'react-native';
+
+export default function HelloScreen() {
+
+// ...
+
+return <Text>hello, world</Text>;
+
+// ...
+
+}
+
+```
+
+Now we’ll open page2.
+
+```powershell
+
+code 'app/page2.tsx'
+
+```
+
+Here is the updated code for page2.
+
+```typescript
+
+import { View, Text, StyleSheet } from 'react-native';
+
+export default function PageTwoScreen() {
+
+// ...
+
+return <Text>hello, world page 2</Text>;
+
+// ...
+
+}
+
+```
+
+Finally, we will commit.
+
+```powershell
+
+git add .
+
+git commit -m "feat: Add example migration and pages"
+
+```
+
 #PROJECT FILES
 
 Project Structure Map:
@@ -73,7 +301,8 @@ Project Structure Map:
 |   |   |   +--- ShareButton.module.css
 |   |   |   +--- ShareButton.tsx
 |   |   |   +--- SuggestEditModal.module.css
-|   |   |   \--- SuggestEditModal.tsx
+|   |   |   +--- SuggestEditModal.tsx
+|   |   |   \--- useDropdownPosition.ts
 |   |   +--- calendar-helpers.test.ts
 |   |   +--- calendar-helpers.ts
 |   |   +--- CityEventsView.tsx
@@ -217,6 +446,7 @@ app/events/components/ShareButton.module.css
 app/events/components/ShareButton.tsx
 app/events/components/SuggestEditModal.module.css
 app/events/components/SuggestEditModal.tsx
+app/events/components/useDropdownPosition.ts
 app/events/event-helpers.test.ts
 app/events/event-helpers.ts
 app/events/EventsView.module.css
@@ -1146,6 +1376,107 @@ export default function InlineExternalLink({
       <ExternalLinkIcon className={styles.icon} />
     </a>
   );
+}
+
+================
+File: app/events/components/useDropdownPosition.ts
+================
+'use client';
+import { useLayoutEffect, type RefObject } from 'react';
+
+const VIEWPORT_PADDING = 12;
+const MENU_GAP = 6;
+const MIN_MENU_HEIGHT = 110;
+
+export function useDropdownPosition(
+  isOpen: boolean,
+  menuRef: RefObject<HTMLDivElement | null>,
+  defaultMaxHeight?: number
+) {
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+
+    const updatePosition = () => {
+      const menu = menuRef.current;
+      const wrapper = menu?.parentElement;
+      if (!menu || !wrapper) return;
+
+      menu.style.left = '';
+      menu.style.right = '';
+      menu.style.top = '';
+      menu.style.bottom = '';
+      menu.style.marginTop = '';
+      menu.style.marginBottom = '';
+      menu.style.maxHeight = 'none';
+
+      const wrapperRect = wrapper.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vv = window.visualViewport;
+      const topBound = Math.max(
+        VIEWPORT_PADDING,
+        (vv?.offsetTop ?? 0) + VIEWPORT_PADDING
+      );
+      const bottomBound = vv
+        ? Math.min(window.innerHeight, vv.offsetTop + vv.height) - VIEWPORT_PADDING
+        : window.innerHeight - VIEWPORT_PADDING;
+
+      const menuWidth = menu.offsetWidth;
+      const naturalHeight = menu.scrollHeight;
+      const targetHeight = defaultMaxHeight
+        ? Math.min(naturalHeight, defaultMaxHeight)
+        : naturalHeight;
+
+      const spaceBelow = bottomBound - wrapperRect.bottom - MENU_GAP;
+      const spaceAbove = wrapperRect.top - topBound - MENU_GAP;
+      const openUp = spaceBelow < targetHeight && spaceAbove > spaceBelow;
+      const availableHeight = openUp ? spaceAbove : spaceBelow;
+      const clampedHeight = Math.max(MIN_MENU_HEIGHT, Math.floor(availableHeight));
+      const finalMaxHeight = defaultMaxHeight
+        ? Math.min(defaultMaxHeight, clampedHeight)
+        : clampedHeight;
+
+      const triggerCenter = wrapperRect.left + wrapperRect.width / 2;
+      const preferRightAlign =
+        triggerCenter >= vw / 2 &&
+        wrapperRect.left + menuWidth > vw - VIEWPORT_PADDING;
+      const desiredViewportLeft = preferRightAlign
+        ? wrapperRect.right - menuWidth
+        : wrapperRect.left;
+      const maxViewportLeft = Math.max(
+        VIEWPORT_PADDING,
+        vw - VIEWPORT_PADDING - menuWidth
+      );
+      const clampedViewportLeft = Math.min(
+        maxViewportLeft,
+        Math.max(VIEWPORT_PADDING, desiredViewportLeft)
+      );
+      const leftOffset = Math.round(clampedViewportLeft - wrapperRect.left);
+
+      menu.style.left = `${leftOffset}px`;
+      menu.style.right = 'auto';
+      menu.style.maxHeight = `${finalMaxHeight}px`;
+
+      if (openUp) {
+        menu.style.top = 'auto';
+        menu.style.bottom = '100%';
+        menu.style.marginTop = '0px';
+        menu.style.marginBottom = `${MENU_GAP}px`;
+      } else {
+        menu.style.top = '100%';
+        menu.style.bottom = 'auto';
+        menu.style.marginTop = `${MENU_GAP}px`;
+        menu.style.marginBottom = '0px';
+      }
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, { passive: true });
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition);
+    };
+  }, [isOpen, menuRef, defaultMaxHeight]);
 }
 
 ================
@@ -3262,8 +3593,9 @@ export default function EventMeta({
 File: app/events/components/FilterDropdown.tsx
 ================
 'use client';
-import type { Ref } from 'react';
+import { useRef, type Ref } from 'react';
 import { CheckIcon, ChevronDownIcon } from './EventIcons';
+import { useDropdownPosition } from './useDropdownPosition';
 import styles from './FilterControls.module.css';
 
 interface FilterDropdownProps {
@@ -3293,6 +3625,9 @@ export default function FilterDropdown({
   onClear,
   containerRef,
 }: FilterDropdownProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDropdownPosition(isOpen, menuRef, 250);
+
   return (
     <div className={styles.multiSelectWrapper} ref={containerRef}>
       <button
@@ -3318,7 +3653,7 @@ export default function FilterDropdown({
         />
       </button>
       {isOpen && (
-        <div className={styles.multiSelectMenu}>
+        <div ref={menuRef} className={styles.multiSelectMenu}>
           <div className={styles.multiSelectMenuHeader}>
             <span>{title}</span>
             {selected.length > 0 && (
@@ -4591,10 +4926,11 @@ export default function AddToCalendarButton({
 File: app/events/components/PriceFilterDropdown.tsx
 ================
 'use client';
-import { useMemo, type Ref } from 'react';
+import { useMemo, useRef, type Ref } from 'react';
 import { CityPriceConfig } from '../../lib/cities';
 import { formatPriceValue, formatPriceReadout } from '../utils';
 import { ChevronDownIcon, TagIcon } from './EventIcons';
+import { useDropdownPosition } from './useDropdownPosition';
 import styles from './FilterControls.module.css';
 
 interface PriceFilterDropdownProps {
@@ -4616,16 +4952,24 @@ export default function PriceFilterDropdown({
   containerRef,
   isMobile = false,
 }: PriceFilterDropdownProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDropdownPosition(isOpen, menuRef);
+
+  const hasPaidEvents = priceConfig.maxPrice > 0;
   const isFreeActive = maxPrice === 0;
-  const isUnderActive = maxPrice === priceConfig.underValue;
-  const isFiltered = maxPrice < priceConfig.maxPrice;
+  const showUnderChip =
+    priceConfig.underValue > 0 && priceConfig.underValue < priceConfig.maxPrice;
+  const isUnderActive = showUnderChip && maxPrice === priceConfig.underValue;
+  const isFiltered = hasPaidEvents && maxPrice < priceConfig.maxPrice;
 
   const priceValue = useMemo(() => {
-    if (maxPrice >= priceConfig.maxPrice) return 'All';
+    if (!hasPaidEvents || maxPrice >= priceConfig.maxPrice) return 'All';
     if (maxPrice === 0) return 'Free';
-    if (maxPrice === priceConfig.underValue) return priceConfig.underLabel;
+    if (showUnderChip && maxPrice === priceConfig.underValue) {
+      return priceConfig.underLabel;
+    }
     return `Up to ${formatPriceValue(maxPrice, priceConfig)}`;
-  }, [maxPrice, priceConfig]);
+  }, [hasPaidEvents, maxPrice, priceConfig, showUnderChip]);
 
   const readoutText = useMemo(() => {
     return formatPriceReadout(maxPrice, priceConfig);
@@ -4633,7 +4977,9 @@ export default function PriceFilterDropdown({
 
   const readoutColor = isFreeActive ? 'var(--free)' : 'var(--ink)';
   const trackFill = isFreeActive ? 'var(--free)' : 'var(--ink)';
-  const trackPercent = (maxPrice / priceConfig.maxPrice) * 100;
+  const trackPercent = hasPaidEvents
+    ? (maxPrice / priceConfig.maxPrice) * 100
+    : 100;
 
   const handleToggleFree = () => {
     onPriceChange(isFreeActive ? priceConfig.maxPrice : 0);
@@ -4670,7 +5016,10 @@ export default function PriceFilterDropdown({
         />
       </button>
       {isOpen && (
-        <div className={`${styles.priceMenu} ${isMobile ? styles.mobilePriceMenu : ''}`}>
+        <div
+          ref={menuRef}
+          className={`${styles.priceMenu} ${isMobile ? styles.mobilePriceMenu : ''}`}
+        >
           <div className={styles.priceHeaderRow}>
             <span className={styles.priceHeaderTitle}>Price</span>
             <span
@@ -4680,49 +5029,63 @@ export default function PriceFilterDropdown({
               {readoutText}
             </span>
           </div>
-          <div className={styles.priceChipsRow} role="group" aria-label="Price quick filters">
-            <button
-              type="button"
-              className={`${styles.priceChip} ${
-                isFreeActive ? styles.priceChipFreeActive : ''
-              }`}
-              onClick={handleToggleFree}
-              aria-pressed={isFreeActive}
-            >
-              <TagIcon size={15} strokeWidth={2} />
-              Free / donation
-            </button>
-            <button
-              type="button"
-              className={`${styles.priceChip} ${
-                isUnderActive ? styles.priceChipUnderActive : ''
-              }`}
-              onClick={handleToggleUnder}
-              aria-pressed={isUnderActive}
-            >
-              {priceConfig.underLabel}
-            </button>
-          </div>
-          <div className={styles.sliderSection}>
-            <input
-              type="range"
-              min={0}
-              max={priceConfig.maxPrice}
-              step={priceConfig.step}
-              value={maxPrice}
-              onChange={(e) => onPriceChange(Number(e.target.value))}
-              className={styles.rangeSlider}
-              aria-label="Maximum price"
-              style={{
-                background: `linear-gradient(to right, ${trackFill} 0%, ${trackFill} ${trackPercent}%, var(--slider-track) ${trackPercent}%, var(--slider-track) 100%)`,
-              }}
-            />
-            <div className={styles.sliderLabelsRow} aria-hidden="true">
-              <span>Free</span>
-              <span>{priceConfig.midLabel}</span>
-              <span>Any</span>
-            </div>
-          </div>
+          {hasPaidEvents ? (
+            <>
+              <div
+                className={styles.priceChipsRow}
+                role="group"
+                aria-label="Price quick filters"
+              >
+                <button
+                  type="button"
+                  className={`${styles.priceChip} ${
+                    isFreeActive ? styles.priceChipFreeActive : ''
+                  }`}
+                  onClick={handleToggleFree}
+                  aria-pressed={isFreeActive}
+                >
+                  <TagIcon size={15} strokeWidth={2} />
+                  Free / donation
+                </button>
+                {showUnderChip && (
+                  <button
+                    type="button"
+                    className={`${styles.priceChip} ${
+                      isUnderActive ? styles.priceChipUnderActive : ''
+                    }`}
+                    onClick={handleToggleUnder}
+                    aria-pressed={isUnderActive}
+                  >
+                    {priceConfig.underLabel}
+                  </button>
+                )}
+              </div>
+              <div className={styles.sliderSection}>
+                <input
+                  type="range"
+                  min={0}
+                  max={priceConfig.maxPrice}
+                  step={priceConfig.step}
+                  value={maxPrice}
+                  onChange={(e) => onPriceChange(Number(e.target.value))}
+                  className={styles.rangeSlider}
+                  aria-label="Maximum price"
+                  style={{
+                    background: `linear-gradient(to right, ${trackFill} 0%, ${trackFill} ${trackPercent}%, var(--slider-track) ${trackPercent}%, var(--slider-track) 100%)`,
+                  }}
+                />
+                <div className={styles.sliderLabelsRow} aria-hidden="true">
+                  <span>Free</span>
+                  {priceConfig.maxPrice >= 2 && <span>{priceConfig.midLabel}</span>}
+                  <span>Any</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className={styles.priceEmptyNote}>
+              All listed events are free or by donation.
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -6886,6 +7249,1200 @@ export default function AboutView({ city }: AboutViewProps) {
 }
 
 ================
+File: app/events/components/FilterControls.module.css
+================
+.filterBlockDesktop {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.filterHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.filterTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0;
+}
+.clearFiltersLink {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+}
+.clearFiltersLink:hover {
+  text-decoration: underline;
+}
+.filterListVertical {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.searchWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.searchInput {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 36px 0 38px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+  outline: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.searchInput::placeholder {
+  color: var(--muted);
+  opacity: 0.9;
+}
+.searchInput:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--line-strong);
+}
+.searchClearBtn {
+  position: absolute;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: var(--topbar-bg);
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.searchClearBtn:hover {
+  background-color: var(--ink);
+  color: var(--bg);
+}
+.multiSelectWrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.multiSelectTrigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 16px;
+  background-color: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.multiSelectTrigger:hover {
+  background-color: var(--card-hover);
+  border-color: var(--line-strong);
+}
+.multiSelectTriggerActive {
+  border-color: var(--ink);
+}
+.filterTriggerLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.filterTriggerIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--free);
+  flex-shrink: 0;
+}
+.filterTriggerText {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.filterCategory {
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.filterValue {
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.filterChevron {
+  flex-shrink: 0;
+  margin-left: 8px;
+  color: var(--muted);
+}
+.multiSelectMenu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  z-index: 60;
+  margin-top: 6px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: var(--shadow-md);
+  max-height: 250px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.multiSelectMenuHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.multiSelectClearLink {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.multiSelectOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink);
+  user-select: none;
+}
+.multiSelectOption:hover {
+  background-color: var(--topbar-bg);
+}
+.hiddenCheckbox {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.customCheckbox {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+}
+.customCheckboxChecked {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.priceMenu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  z-index: 60;
+  margin-top: 6px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.priceHeaderRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.priceHeaderTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.priceHeaderReadout {
+  font-size: 13px;
+  font-weight: 700;
+}
+.priceEmptyNote {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin: 0;
+}
+.priceChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.priceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--card);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.priceChip:hover {
+  border-color: var(--line-strong);
+}
+.priceChipFreeActive {
+  background: var(--free-bg);
+  color: var(--free);
+  border-color: var(--free);
+}
+.priceChipFreeActive:hover {
+  border-color: var(--free);
+}
+.priceChipUnderActive {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.priceChipUnderActive:hover {
+  border-color: var(--ink);
+}
+.sliderSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px 0;
+}
+.rangeSlider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  margin: 0;
+  outline: none;
+  cursor: pointer;
+}
+.rangeSlider::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border-radius: 999px;
+}
+.rangeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.rangeSlider::-moz-range-track {
+  height: 6px;
+  background: transparent;
+  border-radius: 999px;
+}
+.rangeSlider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.rangeSlider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--free);
+  outline-offset: 2px;
+}
+.sliderLabelsRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 4px;
+}
+.mobileAccordionWrapper {
+  display: none;
+}
+@media (max-width: 899px) {
+  .filterBlockDesktop {
+    display: none;
+  }
+  .mobileAccordionWrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-top: 10px;
+    gap: 8px;
+  }
+  .mobileAccordionTrigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    background-color: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    font-family: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .mobileAccordionTrigger:hover {
+    background-color: var(--card-hover);
+    border-color: var(--line-strong);
+  }
+  .mobileAccordionTriggerOpen {
+    border-color: var(--ink);
+    background-color: var(--card);
+  }
+  .mobileTriggerLeft {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mobileTriggerIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--free);
+  }
+  .mobileTriggerText {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .mobileActiveBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: var(--ink);
+    color: var(--bg);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .mobileTriggerRight {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mobileTriggerStatus {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .mobileAccordionChevron {
+    color: var(--muted);
+    transition: transform 0.2s ease;
+  }
+  .mobileAccordionChevronOpen {
+    transform: rotate(180deg);
+  }
+  .mobileAccordionContent {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .mobileFiltersRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    align-items: stretch;
+  }
+  .multiSelectTrigger {
+    min-height: 50px;
+    height: 100%;
+    padding: 7px 12px;
+    font-size: 13.5px;
+  }
+  .filterTriggerLeft {
+    gap: 9px;
+  }
+  .filterTriggerText {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .filterCategory {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    line-height: 1.1;
+  }
+  .filterValue {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    max-width: 100%;
+  }
+  .filterChevron {
+    margin-left: 4px;
+  }
+  .multiSelectMenu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 270px;
+    max-width: calc(100vw - 24px);
+    right: auto;
+    z-index: 60;
+  }
+  .mobileFiltersRow .multiSelectWrapper:nth-child(even) .multiSelectMenu {
+    left: auto;
+    right: 0;
+  }
+  .mobilePriceMenu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 280px;
+    max-width: calc(100vw - 24px);
+    right: auto;
+    z-index: 60;
+  }
+  .mobileResetBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 50px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 1.5px dashed var(--line-strong);
+    background-color: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: default;
+    opacity: 0.6;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+  }
+  .mobileResetBtnActive {
+    cursor: pointer;
+    opacity: 1;
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  .mobileResetBtnActive:hover {
+    background-color: var(--card-hover);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+================
+File: app/events/components/FilterControls.tsx
+================
+'use client';
+import { useState, useRef, useEffect, useMemo, memo } from 'react';
+import FilterDropdown from './FilterDropdown';
+import PriceFilterDropdown from './PriceFilterDropdown';
+import {
+  ChevronDownIcon,
+  CloseIcon,
+  PinIcon,
+  RotateCcwIcon,
+  UsersIcon,
+} from './EventIcons';
+import { CityPriceConfig } from '../../lib/cities';
+import styles from './FilterControls.module.css';
+
+type MenuKey = 'age' | 'activity' | 'time' | 'area' | 'price';
+
+interface FilterControlsProps {
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  priceConfig: CityPriceConfig;
+  maxPrice: number;
+  onPriceChange: (val: number) => void;
+  ages: string[];
+  selectedAges: string[];
+  onToggleAge: (ageVal: string) => void;
+  onClearAges: () => void;
+  timeSections: string[];
+  selectedTimes: string[];
+  onToggleTime: (timeName: string) => void;
+  onClearTimes: () => void;
+  activities: string[];
+  selectedActivities: string[];
+  onToggleActivity: (act: string) => void;
+  onClearActivities: () => void;
+  areas: string[];
+  selectedAreas: string[];
+  onToggleArea: (ar: string) => void;
+  onClearAreas: () => void;
+  hasActiveFilters: boolean;
+  onClearAllFilters: () => void;
+}
+
+type FilterDropdownGroupProps = Omit<
+  FilterControlsProps,
+  'searchQuery' | 'onSearchChange' | 'hasActiveFilters' | 'onClearAllFilters'
+> & {
+  isMobile: boolean;
+};
+
+const activityIcon = (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </svg>
+);
+
+const timeIcon = (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <polyline points="12 7 12 12 15 14" />
+  </svg>
+);
+
+const filterSliderIcon = (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <line x1="4" y1="21" x2="4" y2="14" />
+    <line x1="4" y1="10" x2="4" y2="3" />
+    <line x1="12" y1="21" x2="12" y2="12" />
+    <line x1="12" y1="8" x2="12" y2="3" />
+    <line x1="20" y1="21" x2="20" y2="16" />
+    <line x1="20" y1="12" x2="20" y2="3" />
+    <line x1="1" y1="14" x2="7" y2="14" />
+    <line x1="9" y1="8" x2="15" y2="8" />
+    <line x1="17" y1="16" x2="23" y2="16" />
+  </svg>
+);
+
+function formatSelectionValue(selected: string[]): string {
+  if (selected.length === 0) return 'All';
+  if (selected.length === 1) return selected[0];
+  return `${selected.length} selected`;
+}
+
+function FilterDropdownGroup({
+  isMobile,
+  priceConfig,
+  maxPrice,
+  onPriceChange,
+  ages,
+  selectedAges,
+  onToggleAge,
+  onClearAges,
+  timeSections,
+  selectedTimes,
+  onToggleTime,
+  onClearTimes,
+  activities,
+  selectedActivities,
+  onToggleActivity,
+  onClearActivities,
+  areas,
+  selectedAreas,
+  onToggleArea,
+  onClearAreas,
+}: FilterDropdownGroupProps) {
+  const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
+  const ageRef = useRef<HTMLDivElement>(null);
+  const actRef = useRef<HTMLDivElement>(null);
+  const timeRef = useRef<HTMLDivElement>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
+  const priceRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    function handleClickOutside(e: MouseEvent) {
+      const target = e.target as Node;
+      const activeRef =
+        openMenu === 'age'
+          ? ageRef
+          : openMenu === 'activity'
+          ? actRef
+          : openMenu === 'time'
+          ? timeRef
+          : openMenu === 'area'
+          ? areaRef
+          : priceRef;
+      if (activeRef.current && !activeRef.current.contains(target)) {
+        setOpenMenu(null);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [openMenu]);
+
+  const toggleMenu = (key: MenuKey) => {
+    setOpenMenu((prev) => (prev === key ? null : key));
+  };
+
+  return (
+    <>
+      <FilterDropdown
+        icon={<UsersIcon size={16} strokeWidth={2.2} />}
+        category="Age"
+        value={formatSelectionValue(selectedAges)}
+        title={isMobile ? 'Ages' : 'Select ages'}
+        options={ages}
+        selected={selectedAges}
+        isOpen={openMenu === 'age'}
+        onToggleOpen={() => toggleMenu('age')}
+        onToggleOption={onToggleAge}
+        onClear={onClearAges}
+        containerRef={ageRef}
+      />
+      <FilterDropdown
+        icon={activityIcon}
+        category="Activity"
+        value={formatSelectionValue(selectedActivities)}
+        title={isMobile ? 'Activities' : 'Select activities'}
+        options={activities}
+        selected={selectedActivities}
+        isOpen={openMenu === 'activity'}
+        onToggleOpen={() => toggleMenu('activity')}
+        onToggleOption={onToggleActivity}
+        onClear={onClearActivities}
+        containerRef={actRef}
+      />
+      <FilterDropdown
+        icon={timeIcon}
+        category="Time"
+        value={formatSelectionValue(selectedTimes)}
+        title="Time of day"
+        options={timeSections}
+        selected={selectedTimes}
+        isOpen={openMenu === 'time'}
+        onToggleOpen={() => toggleMenu('time')}
+        onToggleOption={onToggleTime}
+        onClear={onClearTimes}
+        containerRef={timeRef}
+      />
+      <FilterDropdown
+        icon={<PinIcon strokeWidth={2.2} />}
+        category="Area"
+        value={formatSelectionValue(selectedAreas)}
+        title={isMobile ? 'Areas' : 'Select areas'}
+        options={areas}
+        selected={selectedAreas}
+        isOpen={openMenu === 'area'}
+        onToggleOpen={() => toggleMenu('area')}
+        onToggleOption={onToggleArea}
+        onClear={onClearAreas}
+        containerRef={areaRef}
+      />
+      <PriceFilterDropdown
+        priceConfig={priceConfig}
+        maxPrice={maxPrice}
+        onPriceChange={onPriceChange}
+        isOpen={openMenu === 'price'}
+        onToggleOpen={() => toggleMenu('price')}
+        containerRef={priceRef}
+        isMobile={isMobile}
+      />
+    </>
+  );
+}
+
+function FilterControls({
+  searchQuery,
+  onSearchChange,
+  priceConfig,
+  maxPrice,
+  onPriceChange,
+  ages,
+  selectedAges,
+  onToggleAge,
+  onClearAges,
+  timeSections,
+  selectedTimes,
+  onToggleTime,
+  onClearTimes,
+  activities,
+  selectedActivities,
+  onToggleActivity,
+  onClearActivities,
+  areas,
+  selectedAreas,
+  onToggleArea,
+  onClearAreas,
+  hasActiveFilters,
+  onClearAllFilters,
+}: FilterControlsProps) {
+  const [mobileAccordionOpen, setMobileAccordionOpen] = useState(true);
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (searchQuery.trim().length > 0) count++;
+    if (maxPrice < priceConfig.maxPrice) count++;
+    return (
+      count +
+      selectedAges.length +
+      selectedTimes.length +
+      selectedActivities.length +
+      selectedAreas.length
+    );
+  }, [
+    searchQuery,
+    maxPrice,
+    priceConfig.maxPrice,
+    selectedAges.length,
+    selectedTimes.length,
+    selectedActivities.length,
+    selectedAreas.length,
+  ]);
+
+  const sharedDropdownProps = {
+    priceConfig,
+    maxPrice,
+    onPriceChange,
+    ages,
+    selectedAges,
+    onToggleAge,
+    onClearAges,
+    timeSections,
+    selectedTimes,
+    onToggleTime,
+    onClearTimes,
+    activities,
+    selectedActivities,
+    onToggleActivity,
+    onClearActivities,
+    areas,
+    selectedAreas,
+    onToggleArea,
+    onClearAreas,
+  };
+
+  const renderSearchInput = () => (
+    <div className={styles.searchWrapper}>
+      <svg
+        className={styles.searchIcon}
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="M21 21l-4.35-4.35" />
+      </svg>
+      <input
+        type="text"
+        value={searchQuery}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder="Search events, places, tags..."
+        className={styles.searchInput}
+        aria-label="Search events"
+        autoComplete="off"
+        spellCheck={false}
+      />
+      {searchQuery && (
+        <button
+          type="button"
+          className={styles.searchClearBtn}
+          onClick={() => onSearchChange('')}
+          aria-label="Clear search query"
+        >
+          <CloseIcon size={13} strokeWidth={2.5} />
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      <div className={styles.filterBlockDesktop}>
+        <div className={styles.filterHeaderRow}>
+          <span className={styles.filterTitle}>Filters</span>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className={styles.clearFiltersLink}
+              onClick={onClearAllFilters}
+            >
+              Reset all
+            </button>
+          )}
+        </div>
+        <div className={styles.filterListVertical}>
+          {renderSearchInput()}
+          <FilterDropdownGroup isMobile={false} {...sharedDropdownProps} />
+        </div>
+      </div>
+      <div className={styles.mobileAccordionWrapper}>
+        <button
+          type="button"
+          className={`${styles.mobileAccordionTrigger} ${
+            mobileAccordionOpen ? styles.mobileAccordionTriggerOpen : ''
+          }`}
+          onClick={() => setMobileAccordionOpen((prev) => !prev)}
+          aria-expanded={mobileAccordionOpen}
+          aria-controls="mobile-filters-content"
+        >
+          <div className={styles.mobileTriggerLeft}>
+            <span className={styles.mobileTriggerIcon}>{filterSliderIcon}</span>
+            <span className={styles.mobileTriggerText}>Filters &amp; Search</span>
+            {activeFilterCount > 0 && (
+              <span className={styles.mobileActiveBadge}>
+                {activeFilterCount}
+              </span>
+            )}
+          </div>
+          <div className={styles.mobileTriggerRight}>
+            <span className={styles.mobileTriggerStatus}>
+              {mobileAccordionOpen ? 'Hide' : activeFilterCount > 0 ? 'Edit' : 'Show'}
+            </span>
+            <ChevronDownIcon
+              className={`${styles.mobileAccordionChevron} ${
+                mobileAccordionOpen ? styles.mobileAccordionChevronOpen : ''
+              }`}
+              size={15}
+              strokeWidth={2.4}
+            />
+          </div>
+        </button>
+        {mobileAccordionOpen && (
+          <div id="mobile-filters-content" className={styles.mobileAccordionContent}>
+            {renderSearchInput()}
+            <div className={styles.mobileFiltersRow}>
+              <FilterDropdownGroup isMobile {...sharedDropdownProps} />
+              <button
+                type="button"
+                className={`${styles.mobileResetBtn} ${
+                  hasActiveFilters ? styles.mobileResetBtnActive : ''
+                }`}
+                onClick={onClearAllFilters}
+                disabled={!hasActiveFilters}
+                aria-label={
+                  hasActiveFilters
+                    ? `Reset all ${activeFilterCount} filters`
+                    : 'Reset filters'
+                }
+              >
+                <RotateCcwIcon size={15} strokeWidth={2.2} />
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+export default memo(FilterControls);
+
+================
+File: app/globals.css
+================
+:root {
+  --font-karla: 'Karla', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-bricolage: 'Bricolage Grotesque', system-ui, sans-serif;
+  --bg: #fff9ec;
+  --card: #ffffff;
+  --card-hover: #faf6ee;
+  --surface-elevated: #ffffff;
+  --ink: #1f1b16;
+  --muted: #6f675c;
+  --text-subtle: #4f483e;
+  --line: #eadfc8;
+  --line-strong: #d6c8ad;
+  --accent: #d2432f;
+  --topbar-bg: #f3ead4;
+  --pill-hover: #ebdcb9;
+  --free: #1f7a4d;
+  --free-bg: #e4f4ea;
+  --input-bg: #fffdf7;
+  --input-focus-bg: #ffffff;
+  --modal-footer-bg: #faf6ed;
+  --changed-badge-bg: #fef3c7;
+  --changed-badge-text: #92400e;
+  --changed-badge-border: #fde68a;
+  --fact-bg: #faf4e6;
+  --tag-science-ink: #0f5c5c;
+  --tag-science-bg: #d3efec;
+  --tag-craft-ink: #8a3d0c;
+  --tag-craft-bg: #fde4cf;
+  --tag-food-ink: #6b5200;
+  --tag-food-bg: #f4eab8;
+  --tag-community-ink: #3b4a54;
+  --tag-community-bg: #e1e7ea;
+  --tag-music-ink: #5b2a86;
+  --tag-music-bg: #ecdcf7;
+  --tag-trivia-ink: #2d3f7a;
+  --tag-trivia-bg: #dde4f7;
+  --tag-comedy-ink: #8a1f4f;
+  --tag-comedy-bg: #fbdce9;
+  --tag-dance-ink: #852b2b;
+  --tag-dance-bg: #f9dede;
+  --tag-sport-ink: #1f6a42;
+  --tag-sport-bg: #d7f0df;
+  --tag-language-ink: #2c4f7c;
+  --tag-language-bg: #dbe5f7;
+  --tag-default-ink: #4f483e;
+  --tag-default-bg: #f3ead4;
+  --shadow-sm: 0 1px 3px rgba(31, 27, 22, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 27, 22, 0.12);
+  --shadow-lg: 0 16px 40px rgba(31, 27, 22, 0.2);
+  --backdrop: rgba(31, 27, 22, 0.6);
+  --logo-filter: brightness(0);
+  --slider-track: #eadfc4;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --bg: #14120f;
+  --card: #1c1a16;
+  --card-hover: #24211c;
+  --surface-elevated: #24211c;
+  --ink: #f4eee2;
+  --muted: #a49a8c;
+  --text-subtle: #cbc2b3;
+  --line: #332e27;
+  --line-strong: #474036;
+  --accent: #ff6854;
+  --topbar-bg: #1f1c18;
+  --pill-hover: #2e2922;
+  --free: #4ade80;
+  --free-bg: #132a1b;
+  --input-bg: #171512;
+  --input-focus-bg: #1c1a16;
+  --modal-footer-bg: #191714;
+  --changed-badge-bg: #38240d;
+  --changed-badge-text: #fcd34d;
+  --changed-badge-border: #78350f;
+  --fact-bg: #25221d;
+  --tag-science-ink: #5eead4;
+  --tag-science-bg: #133330;
+  --tag-craft-ink: #fdba74;
+  --tag-craft-bg: #361c0c;
+  --tag-food-ink: #fde047;
+  --tag-food-bg: #33280c;
+  --tag-community-ink: #cbd5e1;
+  --tag-community-bg: #222b33;
+  --tag-music-ink: #d8b4fe;
+  --tag-music-bg: #2f1847;
+  --tag-trivia-ink: #93c5fd;
+  --tag-trivia-bg: #1c284d;
+  --tag-comedy-ink: #f472b6;
+  --tag-comedy-bg: #3d1427;
+  --tag-dance-ink: #fca5a5;
+  --tag-dance-bg: #3d1919;
+  --tag-sport-ink: #86efac;
+  --tag-sport-bg: #143823;
+  --tag-language-ink: #93c5fd;
+  --tag-language-bg: #1c2b45;
+  --tag-default-ink: #d6cbbe;
+  --tag-default-bg: #2c2720;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+  --backdrop: rgba(0, 0, 0, 0.75);
+  --logo-filter: brightness(0) invert(0.96);
+  --slider-track: #332e27;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) {
+    --bg: #14120f;
+    --card: #1c1a16;
+    --card-hover: #24211c;
+    --surface-elevated: #24211c;
+    --ink: #f4eee2;
+    --muted: #a49a8c;
+    --text-subtle: #cbc2b3;
+    --line: #332e27;
+    --line-strong: #474036;
+    --accent: #ff6854;
+    --topbar-bg: #1f1c18;
+    --pill-hover: #2e2922;
+    --free: #4ade80;
+    --free-bg: #132a1b;
+    --input-bg: #171512;
+    --input-focus-bg: #1c1a16;
+    --modal-footer-bg: #191714;
+    --changed-badge-bg: #38240d;
+    --changed-badge-text: #fcd34d;
+    --changed-badge-border: #78350f;
+    --fact-bg: #25221d;
+    --tag-science-ink: #5eead4;
+    --tag-science-bg: #133330;
+    --tag-craft-ink: #fdba74;
+    --tag-craft-bg: #361c0c;
+    --tag-food-ink: #fde047;
+    --tag-food-bg: #33280c;
+    --tag-community-ink: #cbd5e1;
+    --tag-community-bg: #222b33;
+    --tag-music-ink: #d8b4fe;
+    --tag-music-bg: #2f1847;
+    --tag-trivia-ink: #93c5fd;
+    --tag-trivia-bg: #1c284d;
+    --tag-comedy-ink: #f472b6;
+    --tag-comedy-bg: #3d1427;
+    --tag-dance-ink: #fca5a5;
+    --tag-dance-bg: #3d1919;
+    --tag-sport-ink: #86efac;
+    --tag-sport-bg: #143823;
+    --tag-language-ink: #93c5fd;
+    --tag-language-bg: #1c2b45;
+    --tag-default-ink: #d6cbbe;
+    --tag-default-bg: #2c2720;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+    --backdrop: rgba(0, 0, 0, 0.75);
+    --logo-filter: brightness(0) invert(0.96);
+    --slider-track: #332e27;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-karla);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+button,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 899px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+a {
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+================
 File: app/Home.module.css
 ================
 .page {
@@ -7476,984 +9033,6 @@ File: app/contact/Contact.module.css
     width: 100%;
   }
 }
-
-================
-File: app/events/components/FilterControls.module.css
-================
-.filterBlockDesktop {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.filterHeaderRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.filterTitle {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  margin: 0;
-}
-.clearFiltersLink {
-  background: none;
-  border: 0;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0;
-  font-family: inherit;
-}
-.clearFiltersLink:hover {
-  text-decoration: underline;
-}
-.filterListVertical {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.searchWrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-.searchIcon {
-  position: absolute;
-  left: 14px;
-  color: var(--muted);
-  pointer-events: none;
-  flex-shrink: 0;
-}
-.searchInput {
-  width: 100%;
-  min-height: 46px;
-  padding: 0 36px 0 38px;
-  background-color: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 14.5px;
-  color: var(--ink);
-  outline: none;
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-.searchInput::placeholder {
-  color: var(--muted);
-  opacity: 0.9;
-}
-.searchInput:focus {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--line-strong);
-}
-.searchClearBtn {
-  position: absolute;
-  right: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  background: var(--topbar-bg);
-  border: 0;
-  border-radius: 50%;
-  color: var(--muted);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.searchClearBtn:hover {
-  background-color: var(--ink);
-  color: var(--bg);
-}
-.multiSelectWrapper {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-.multiSelectTrigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 46px;
-  padding: 0 16px;
-  background-color: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 14.5px;
-  cursor: pointer;
-  text-align: left;
-  box-shadow: var(--shadow-sm);
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.multiSelectTrigger:hover {
-  background-color: var(--card-hover);
-  border-color: var(--line-strong);
-}
-.multiSelectTriggerActive {
-  border-color: var(--ink);
-}
-.filterTriggerLeft {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-}
-.filterTriggerIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--free);
-  flex-shrink: 0;
-}
-.filterTriggerText {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-}
-.filterCategory {
-  font-weight: 700;
-  color: var(--ink);
-  font-size: 14.5px;
-  white-space: nowrap;
-}
-.filterValue {
-  font-weight: 500;
-  color: var(--ink);
-  font-size: 14.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.filterChevron {
-  flex-shrink: 0;
-  margin-left: 8px;
-  color: var(--muted);
-}
-.multiSelectMenu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  margin-top: 6px;
-  background-color: var(--surface-elevated);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: var(--shadow-md);
-  max-height: 250px;
-  overflow-y: auto;
-}
-.multiSelectMenuHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 8px 8px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-}
-.multiSelectClearLink {
-  background: none;
-  border: 0;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-}
-.multiSelectOption {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--ink);
-  user-select: none;
-}
-.multiSelectOption:hover {
-  background-color: var(--topbar-bg);
-}
-.hiddenCheckbox {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.customCheckbox {
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid var(--muted);
-  border-radius: 4px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 18px;
-}
-.customCheckboxChecked {
-  background-color: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-.priceMenu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  margin-top: 6px;
-  background-color: var(--surface-elevated);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: var(--shadow-md);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.priceHeaderRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-.priceHeaderTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.priceHeaderReadout {
-  font-size: 13px;
-  font-weight: 700;
-}
-.priceChipsRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.priceChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--card);
-  color: var(--ink);
-  border: 1.5px solid var(--line);
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-.priceChip:hover {
-  border-color: var(--line-strong);
-}
-.priceChipFreeActive {
-  background: var(--free-bg);
-  color: var(--free);
-  border-color: var(--free);
-}
-.priceChipFreeActive:hover {
-  border-color: var(--free);
-}
-.priceChipUnderActive {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-.priceChipUnderActive:hover {
-  border-color: var(--ink);
-}
-.sliderSection {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px 2px 0;
-}
-.rangeSlider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  margin: 0;
-  outline: none;
-  cursor: pointer;
-}
-.rangeSlider::-webkit-slider-runnable-track {
-  height: 6px;
-  background: transparent;
-  border-radius: 999px;
-}
-.rangeSlider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  margin-top: -8px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-}
-.rangeSlider::-moz-range-track {
-  height: 6px;
-  background: transparent;
-  border-radius: 999px;
-}
-.rangeSlider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 2px solid var(--ink);
-  cursor: pointer;
-}
-.rangeSlider:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid var(--free);
-  outline-offset: 2px;
-}
-.sliderLabelsRow {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 500;
-  margin-top: 4px;
-}
-.mobileAccordionWrapper {
-  display: none;
-}
-@media (max-width: 899px) {
-  .filterBlockDesktop {
-    display: none;
-  }
-  .mobileAccordionWrapper {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    margin-top: 10px;
-    gap: 8px;
-  }
-  .mobileAccordionTrigger {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    min-height: 46px;
-    padding: 0 14px;
-    background-color: var(--card);
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    font-family: inherit;
-    color: var(--ink);
-    cursor: pointer;
-    box-shadow: var(--shadow-sm);
-    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-  }
-  .mobileAccordionTrigger:hover {
-    background-color: var(--card-hover);
-    border-color: var(--line-strong);
-  }
-  .mobileAccordionTriggerOpen {
-    border-color: var(--ink);
-    background-color: var(--card);
-  }
-  .mobileTriggerLeft {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .mobileTriggerIcon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--free);
-  }
-  .mobileTriggerText {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .mobileActiveBadge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background-color: var(--ink);
-    color: var(--bg);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-  }
-  .mobileTriggerRight {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .mobileTriggerStatus {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .mobileAccordionChevron {
-    color: var(--muted);
-    transition: transform 0.2s ease;
-  }
-  .mobileAccordionChevronOpen {
-    transform: rotate(180deg);
-  }
-  .mobileAccordionContent {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background-color: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 12px;
-    box-shadow: var(--shadow-sm);
-  }
-  .mobileFiltersRow {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-    align-items: stretch;
-  }
-  .multiSelectTrigger {
-    min-height: 50px;
-    height: 100%;
-    padding: 7px 12px;
-    font-size: 13.5px;
-  }
-  .filterTriggerLeft {
-    gap: 9px;
-  }
-  .filterTriggerText {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-  }
-  .filterCategory {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    line-height: 1.1;
-  }
-  .filterValue {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ink);
-    line-height: 1.2;
-    max-width: 100%;
-  }
-  .filterChevron {
-    margin-left: 4px;
-  }
-  .multiSelectMenu {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 270px;
-    max-width: calc(100vw - 32px);
-    right: auto;
-    z-index: 60;
-  }
-  .mobileFiltersRow .multiSelectWrapper:nth-child(even) .multiSelectMenu {
-    left: auto;
-    right: 0;
-  }
-  .mobilePriceMenu {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 280px;
-    max-width: calc(100vw - 32px);
-    right: auto;
-    z-index: 60;
-  }
-  .mobileResetBtn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    width: 100%;
-    min-height: 50px;
-    padding: 7px 12px;
-    border-radius: 12px;
-    border: 1.5px dashed var(--line-strong);
-    background-color: transparent;
-    color: var(--muted);
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: default;
-    opacity: 0.6;
-    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
-  }
-  .mobileResetBtnActive {
-    cursor: pointer;
-    opacity: 1;
-    color: var(--ink);
-    border-color: var(--line-strong);
-  }
-  .mobileResetBtnActive:hover {
-    background-color: var(--card-hover);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-}
-
-================
-File: app/events/components/FilterControls.tsx
-================
-'use client';
-import { useState, useRef, useEffect, useMemo, memo } from 'react';
-import FilterDropdown from './FilterDropdown';
-import PriceFilterDropdown from './PriceFilterDropdown';
-import {
-  ChevronDownIcon,
-  CloseIcon,
-  PinIcon,
-  RotateCcwIcon,
-  UsersIcon,
-} from './EventIcons';
-import { CityPriceConfig } from '../../lib/cities';
-import styles from './FilterControls.module.css';
-
-type MenuKey = 'age' | 'activity' | 'time' | 'area' | 'price';
-
-interface FilterControlsProps {
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  priceConfig: CityPriceConfig;
-  maxPrice: number;
-  onPriceChange: (val: number) => void;
-  ages: string[];
-  selectedAges: string[];
-  onToggleAge: (ageVal: string) => void;
-  onClearAges: () => void;
-  timeSections: string[];
-  selectedTimes: string[];
-  onToggleTime: (timeName: string) => void;
-  onClearTimes: () => void;
-  activities: string[];
-  selectedActivities: string[];
-  onToggleActivity: (act: string) => void;
-  onClearActivities: () => void;
-  areas: string[];
-  selectedAreas: string[];
-  onToggleArea: (ar: string) => void;
-  onClearAreas: () => void;
-  hasActiveFilters: boolean;
-  onClearAllFilters: () => void;
-}
-
-type FilterDropdownGroupProps = Omit<
-  FilterControlsProps,
-  'searchQuery' | 'onSearchChange' | 'hasActiveFilters' | 'onClearAllFilters'
-> & {
-  isMobile: boolean;
-};
-
-const activityIcon = (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.4"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M4 6h16M7 12h10M10 18h4" />
-  </svg>
-);
-
-const timeIcon = (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="9" />
-    <polyline points="12 7 12 12 15 14" />
-  </svg>
-);
-
-const filterSliderIcon = (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <line x1="4" y1="21" x2="4" y2="14" />
-    <line x1="4" y1="10" x2="4" y2="3" />
-    <line x1="12" y1="21" x2="12" y2="12" />
-    <line x1="12" y1="8" x2="12" y2="3" />
-    <line x1="20" y1="21" x2="20" y2="16" />
-    <line x1="20" y1="12" x2="20" y2="3" />
-    <line x1="1" y1="14" x2="7" y2="14" />
-    <line x1="9" y1="8" x2="15" y2="8" />
-    <line x1="17" y1="16" x2="23" y2="16" />
-  </svg>
-);
-
-function formatSelectionValue(selected: string[]): string {
-  if (selected.length === 0) return 'All';
-  if (selected.length === 1) return selected[0];
-  return `${selected.length} selected`;
-}
-
-function FilterDropdownGroup({
-  isMobile,
-  priceConfig,
-  maxPrice,
-  onPriceChange,
-  ages,
-  selectedAges,
-  onToggleAge,
-  onClearAges,
-  timeSections,
-  selectedTimes,
-  onToggleTime,
-  onClearTimes,
-  activities,
-  selectedActivities,
-  onToggleActivity,
-  onClearActivities,
-  areas,
-  selectedAreas,
-  onToggleArea,
-  onClearAreas,
-}: FilterDropdownGroupProps) {
-  const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
-  const ageRef = useRef<HTMLDivElement>(null);
-  const actRef = useRef<HTMLDivElement>(null);
-  const timeRef = useRef<HTMLDivElement>(null);
-  const areaRef = useRef<HTMLDivElement>(null);
-  const priceRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!openMenu) return;
-    function handleClickOutside(e: MouseEvent) {
-      const target = e.target as Node;
-      const activeRef =
-        openMenu === 'age'
-          ? ageRef
-          : openMenu === 'activity'
-          ? actRef
-          : openMenu === 'time'
-          ? timeRef
-          : openMenu === 'area'
-          ? areaRef
-          : priceRef;
-      if (activeRef.current && !activeRef.current.contains(target)) {
-        setOpenMenu(null);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [openMenu]);
-
-  const toggleMenu = (key: MenuKey) => {
-    setOpenMenu((prev) => (prev === key ? null : key));
-  };
-
-  return (
-    <>
-      <FilterDropdown
-        icon={<UsersIcon size={16} strokeWidth={2.2} />}
-        category="Age"
-        value={formatSelectionValue(selectedAges)}
-        title={isMobile ? 'Ages' : 'Select ages'}
-        options={ages}
-        selected={selectedAges}
-        isOpen={openMenu === 'age'}
-        onToggleOpen={() => toggleMenu('age')}
-        onToggleOption={onToggleAge}
-        onClear={onClearAges}
-        containerRef={ageRef}
-      />
-      <FilterDropdown
-        icon={activityIcon}
-        category="Activity"
-        value={formatSelectionValue(selectedActivities)}
-        title={isMobile ? 'Activities' : 'Select activities'}
-        options={activities}
-        selected={selectedActivities}
-        isOpen={openMenu === 'activity'}
-        onToggleOpen={() => toggleMenu('activity')}
-        onToggleOption={onToggleActivity}
-        onClear={onClearActivities}
-        containerRef={actRef}
-      />
-      <FilterDropdown
-        icon={timeIcon}
-        category="Time"
-        value={formatSelectionValue(selectedTimes)}
-        title="Time of day"
-        options={timeSections}
-        selected={selectedTimes}
-        isOpen={openMenu === 'time'}
-        onToggleOpen={() => toggleMenu('time')}
-        onToggleOption={onToggleTime}
-        onClear={onClearTimes}
-        containerRef={timeRef}
-      />
-      <FilterDropdown
-        icon={<PinIcon strokeWidth={2.2} />}
-        category="Area"
-        value={formatSelectionValue(selectedAreas)}
-        title={isMobile ? 'Areas' : 'Select areas'}
-        options={areas}
-        selected={selectedAreas}
-        isOpen={openMenu === 'area'}
-        onToggleOpen={() => toggleMenu('area')}
-        onToggleOption={onToggleArea}
-        onClear={onClearAreas}
-        containerRef={areaRef}
-      />
-      <PriceFilterDropdown
-        priceConfig={priceConfig}
-        maxPrice={maxPrice}
-        onPriceChange={onPriceChange}
-        isOpen={openMenu === 'price'}
-        onToggleOpen={() => toggleMenu('price')}
-        containerRef={priceRef}
-        isMobile={isMobile}
-      />
-    </>
-  );
-}
-
-function FilterControls({
-  searchQuery,
-  onSearchChange,
-  priceConfig,
-  maxPrice,
-  onPriceChange,
-  ages,
-  selectedAges,
-  onToggleAge,
-  onClearAges,
-  timeSections,
-  selectedTimes,
-  onToggleTime,
-  onClearTimes,
-  activities,
-  selectedActivities,
-  onToggleActivity,
-  onClearActivities,
-  areas,
-  selectedAreas,
-  onToggleArea,
-  onClearAreas,
-  hasActiveFilters,
-  onClearAllFilters,
-}: FilterControlsProps) {
-  const [mobileAccordionOpen, setMobileAccordionOpen] = useState(true);
-
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (searchQuery.trim().length > 0) count++;
-    if (maxPrice < priceConfig.maxPrice) count++;
-    return (
-      count +
-      selectedAges.length +
-      selectedTimes.length +
-      selectedActivities.length +
-      selectedAreas.length
-    );
-  }, [
-    searchQuery,
-    maxPrice,
-    priceConfig.maxPrice,
-    selectedAges.length,
-    selectedTimes.length,
-    selectedActivities.length,
-    selectedAreas.length,
-  ]);
-
-  const sharedDropdownProps = {
-    priceConfig,
-    maxPrice,
-    onPriceChange,
-    ages,
-    selectedAges,
-    onToggleAge,
-    onClearAges,
-    timeSections,
-    selectedTimes,
-    onToggleTime,
-    onClearTimes,
-    activities,
-    selectedActivities,
-    onToggleActivity,
-    onClearActivities,
-    areas,
-    selectedAreas,
-    onToggleArea,
-    onClearAreas,
-  };
-
-  const renderSearchInput = () => (
-    <div className={styles.searchWrapper}>
-      <svg
-        className={styles.searchIcon}
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="11" cy="11" r="8" />
-        <path d="M21 21l-4.35-4.35" />
-      </svg>
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="Search events, places, tags..."
-        className={styles.searchInput}
-        aria-label="Search events"
-        autoComplete="off"
-        spellCheck={false}
-      />
-      {searchQuery && (
-        <button
-          type="button"
-          className={styles.searchClearBtn}
-          onClick={() => onSearchChange('')}
-          aria-label="Clear search query"
-        >
-          <CloseIcon size={13} strokeWidth={2.5} />
-        </button>
-      )}
-    </div>
-  );
-
-  return (
-    <>
-      <div className={styles.filterBlockDesktop}>
-        <div className={styles.filterHeaderRow}>
-          <span className={styles.filterTitle}>Filters</span>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              className={styles.clearFiltersLink}
-              onClick={onClearAllFilters}
-            >
-              Reset all
-            </button>
-          )}
-        </div>
-        <div className={styles.filterListVertical}>
-          {renderSearchInput()}
-          <FilterDropdownGroup isMobile={false} {...sharedDropdownProps} />
-        </div>
-      </div>
-      <div className={styles.mobileAccordionWrapper}>
-        <button
-          type="button"
-          className={`${styles.mobileAccordionTrigger} ${
-            mobileAccordionOpen ? styles.mobileAccordionTriggerOpen : ''
-          }`}
-          onClick={() => setMobileAccordionOpen((prev) => !prev)}
-          aria-expanded={mobileAccordionOpen}
-          aria-controls="mobile-filters-content"
-        >
-          <div className={styles.mobileTriggerLeft}>
-            <span className={styles.mobileTriggerIcon}>{filterSliderIcon}</span>
-            <span className={styles.mobileTriggerText}>Filters &amp; Search</span>
-            {activeFilterCount > 0 && (
-              <span className={styles.mobileActiveBadge}>
-                {activeFilterCount}
-              </span>
-            )}
-          </div>
-          <div className={styles.mobileTriggerRight}>
-            <span className={styles.mobileTriggerStatus}>
-              {mobileAccordionOpen ? 'Hide' : activeFilterCount > 0 ? 'Edit' : 'Show'}
-            </span>
-            <ChevronDownIcon
-              className={`${styles.mobileAccordionChevron} ${
-                mobileAccordionOpen ? styles.mobileAccordionChevronOpen : ''
-              }`}
-              size={15}
-              strokeWidth={2.4}
-            />
-          </div>
-        </button>
-        {mobileAccordionOpen && (
-          <div id="mobile-filters-content" className={styles.mobileAccordionContent}>
-            {renderSearchInput()}
-            <div className={styles.mobileFiltersRow}>
-              <FilterDropdownGroup isMobile {...sharedDropdownProps} />
-              <button
-                type="button"
-                className={`${styles.mobileResetBtn} ${
-                  hasActiveFilters ? styles.mobileResetBtnActive : ''
-                }`}
-                onClick={onClearAllFilters}
-                disabled={!hasActiveFilters}
-                aria-label={
-                  hasActiveFilters
-                    ? `Reset all ${activeFilterCount} filters`
-                    : 'Reset filters'
-                }
-              >
-                <RotateCcwIcon size={15} strokeWidth={2.2} />
-                <span>Reset</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
-export default memo(FilterControls);
 
 ================
 File: app/events/components/ProveItButton.tsx
@@ -9400,212 +9979,6 @@ export default function CityHeroCard({
       </div>
     </section>
   );
-}
-
-================
-File: app/globals.css
-================
-:root {
-  --font-karla: 'Karla', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-bricolage: 'Bricolage Grotesque', system-ui, sans-serif;
-  --bg: #fff9ec;
-  --card: #ffffff;
-  --card-hover: #faf6ee;
-  --surface-elevated: #ffffff;
-  --ink: #1f1b16;
-  --muted: #6f675c;
-  --text-subtle: #4f483e;
-  --line: #eadfc8;
-  --line-strong: #d6c8ad;
-  --accent: #d2432f;
-  --topbar-bg: #f3ead4;
-  --pill-hover: #ebdcb9;
-  --free: #1f7a4d;
-  --free-bg: #e4f4ea;
-  --input-bg: #fffdf7;
-  --input-focus-bg: #ffffff;
-  --modal-footer-bg: #faf6ed;
-  --changed-badge-bg: #fef3c7;
-  --changed-badge-text: #92400e;
-  --changed-badge-border: #fde68a;
-  --fact-bg: #faf4e6;
-  --tag-science-ink: #0f5c5c;
-  --tag-science-bg: #d3efec;
-  --tag-craft-ink: #8a3d0c;
-  --tag-craft-bg: #fde4cf;
-  --tag-food-ink: #6b5200;
-  --tag-food-bg: #f4eab8;
-  --tag-community-ink: #3b4a54;
-  --tag-community-bg: #e1e7ea;
-  --tag-music-ink: #5b2a86;
-  --tag-music-bg: #ecdcf7;
-  --tag-trivia-ink: #2d3f7a;
-  --tag-trivia-bg: #dde4f7;
-  --tag-comedy-ink: #8a1f4f;
-  --tag-comedy-bg: #fbdce9;
-  --tag-dance-ink: #852b2b;
-  --tag-dance-bg: #f9dede;
-  --tag-sport-ink: #1f6a42;
-  --tag-sport-bg: #d7f0df;
-  --tag-language-ink: #2c4f7c;
-  --tag-language-bg: #dbe5f7;
-  --tag-default-ink: #4f483e;
-  --tag-default-bg: #f3ead4;
-  --shadow-sm: 0 1px 3px rgba(31, 27, 22, 0.04);
-  --shadow-md: 0 8px 24px rgba(31, 27, 22, 0.12);
-  --shadow-lg: 0 16px 40px rgba(31, 27, 22, 0.2);
-  --backdrop: rgba(31, 27, 22, 0.6);
-  --logo-filter: brightness(0);
-  --slider-track: #eadfc4;
-  color-scheme: light;
-}
-
-html[data-theme='dark'] {
-  --bg: #14120f;
-  --card: #1c1a16;
-  --card-hover: #24211c;
-  --surface-elevated: #24211c;
-  --ink: #f4eee2;
-  --muted: #a49a8c;
-  --text-subtle: #cbc2b3;
-  --line: #332e27;
-  --line-strong: #474036;
-  --accent: #ff6854;
-  --topbar-bg: #1f1c18;
-  --pill-hover: #2e2922;
-  --free: #4ade80;
-  --free-bg: #132a1b;
-  --input-bg: #171512;
-  --input-focus-bg: #1c1a16;
-  --modal-footer-bg: #191714;
-  --changed-badge-bg: #38240d;
-  --changed-badge-text: #fcd34d;
-  --changed-badge-border: #78350f;
-  --fact-bg: #25221d;
-  --tag-science-ink: #5eead4;
-  --tag-science-bg: #133330;
-  --tag-craft-ink: #fdba74;
-  --tag-craft-bg: #361c0c;
-  --tag-food-ink: #fde047;
-  --tag-food-bg: #33280c;
-  --tag-community-ink: #cbd5e1;
-  --tag-community-bg: #222b33;
-  --tag-music-ink: #d8b4fe;
-  --tag-music-bg: #2f1847;
-  --tag-trivia-ink: #93c5fd;
-  --tag-trivia-bg: #1c284d;
-  --tag-comedy-ink: #f472b6;
-  --tag-comedy-bg: #3d1427;
-  --tag-dance-ink: #fca5a5;
-  --tag-dance-bg: #3d1919;
-  --tag-sport-ink: #86efac;
-  --tag-sport-bg: #143823;
-  --tag-language-ink: #93c5fd;
-  --tag-language-bg: #1c2b45;
-  --tag-default-ink: #d6cbbe;
-  --tag-default-bg: #2c2720;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
-  --backdrop: rgba(0, 0, 0, 0.75);
-  --logo-filter: brightness(0) invert(0.96);
-  --slider-track: #332e27;
-  color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme='light']) {
-    --bg: #14120f;
-    --card: #1c1a16;
-    --card-hover: #24211c;
-    --surface-elevated: #24211c;
-    --ink: #f4eee2;
-    --muted: #a49a8c;
-    --text-subtle: #cbc2b3;
-    --line: #332e27;
-    --line-strong: #474036;
-    --accent: #ff6854;
-    --topbar-bg: #1f1c18;
-    --pill-hover: #2e2922;
-    --free: #4ade80;
-    --free-bg: #132a1b;
-    --input-bg: #171512;
-    --input-focus-bg: #1c1a16;
-    --modal-footer-bg: #191714;
-    --changed-badge-bg: #38240d;
-    --changed-badge-text: #fcd34d;
-    --changed-badge-border: #78350f;
-    --fact-bg: #25221d;
-    --tag-science-ink: #5eead4;
-    --tag-science-bg: #133330;
-    --tag-craft-ink: #fdba74;
-    --tag-craft-bg: #361c0c;
-    --tag-food-ink: #fde047;
-    --tag-food-bg: #33280c;
-    --tag-community-ink: #cbd5e1;
-    --tag-community-bg: #222b33;
-    --tag-music-ink: #d8b4fe;
-    --tag-music-bg: #2f1847;
-    --tag-trivia-ink: #93c5fd;
-    --tag-trivia-bg: #1c284d;
-    --tag-comedy-ink: #f472b6;
-    --tag-comedy-bg: #3d1427;
-    --tag-dance-ink: #fca5a5;
-    --tag-dance-bg: #3d1919;
-    --tag-sport-ink: #86efac;
-    --tag-sport-bg: #143823;
-    --tag-language-ink: #93c5fd;
-    --tag-language-bg: #1c2b45;
-    --tag-default-ink: #d6cbbe;
-    --tag-default-bg: #2c2720;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
-    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
-    --backdrop: rgba(0, 0, 0, 0.75);
-    --logo-filter: brightness(0) invert(0.96);
-    --slider-track: #332e27;
-    color-scheme: dark;
-  }
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-karla);
-  -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-button,
-input,
-select,
-textarea {
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (max-width: 899px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-}
-
-a {
-  color: var(--ink);
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-a:hover {
-  color: var(--accent);
 }
 
 ================
@@ -11412,6 +11785,341 @@ export default function EventDetailView({
 }
 
 ================
+File: app/events/EventsView.module.css
+================
+.pageContainer {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-karla), system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.heroWrapper {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 28px 32px 0;
+}
+.alertBanner {
+  width: 100%;
+  background-color: #fde8e8;
+  border-bottom: 1px solid #f8b4b4;
+  padding: 10px 24px;
+  box-sizing: border-box;
+}
+:global(html[data-theme='dark']) .alertBanner {
+  background-color: #2b1616;
+  border-bottom: 1px solid #4a2121;
+}
+.alertBannerInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #991b1b;
+  line-height: 1.4;
+}
+:global(html[data-theme='dark']) .alertBannerInner {
+  color: #fca5a5;
+}
+.alertBannerIcon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.alertBannerText {
+  flex: 0 1 auto;
+}
+.alertBannerLink {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.15s ease;
+}
+.alertBannerLink:hover {
+  opacity: 0.8;
+}
+.mainContent {
+  flex: 1;
+  width: 100%;
+}
+.mainLayout {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 36px 32px 56px;
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
+}
+.aside {
+  flex: 0 0 300px;
+  min-width: 0;
+  position: sticky;
+  top: 24px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.asideTitle {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+.asideSubtitle {
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--text-subtle);
+  margin: 0;
+}
+.dayListVertical {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 20px;
+}
+.dayBtnVertical {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  background-color: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.dayBtnVertical:hover {
+  background-color: var(--card-hover);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+}
+.dayBtnVerticalActive {
+  background-color: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+}
+.dayBtnVerticalActive:hover {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.dayCountText {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.dayBtnVerticalActive .dayCountText {
+  color: var(--bg);
+  opacity: 0.85;
+}
+.mobileDaysGrid {
+  display: none;
+}
+.mobileDayNumAll {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.contentCol {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+.timeGroupHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.timeGroupHeader:first-of-type {
+  margin-top: 0;
+}
+.timeGroupLine {
+  flex: 1;
+  height: 1px;
+  background-color: var(--line);
+}
+.emptyState {
+  text-align: center;
+  color: var(--muted);
+  padding: 48px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.emptyStateTitle {
+  display: block;
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.emptyStateLink {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.emptyStateLink:hover {
+  color: var(--accent);
+}
+@media (max-width: 899px) {
+  .heroWrapper {
+    padding: 14px 16px 0;
+  }
+  .alertBanner {
+    padding: 9px 16px;
+  }
+  .alertBannerInner {
+    font-size: 13.5px;
+    gap: 8px;
+  }
+  .mainLayout {
+    padding: 16px 16px 32px;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .aside {
+    display: flex;
+    flex-direction: column;
+    position: static;
+    width: 100%;
+    flex: none;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  .asideTitle {
+    font-size: 28px;
+    margin: 0 0 2px;
+  }
+  .asideSubtitle {
+    font-size: 13.5px;
+    margin: 0 0 6px;
+  }
+  .dayListVertical {
+    display: none;
+  }
+  .mobileDaysGrid {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    margin-top: 6px;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  .mobileDaysGrid::-webkit-scrollbar {
+    display: none;
+  }
+  .mobileDayBtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex: 1 0 calc((100% - 42px) / 8);
+    min-width: 48px;
+    min-height: 60px;
+    padding: 6px 2px;
+    border: 1.5px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 10px;
+    font: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .mobileDayBtn:hover {
+    color: var(--ink);
+  }
+  .mobileDayBtnActive {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .mobileDayBtnActive:hover {
+    color: var(--bg);
+  }
+  .mobileDayLabel {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1;
+  }
+  .mobileDayBtnActive .mobileDayLabel {
+    color: var(--bg);
+    opacity: 0.85;
+  }
+  .mobileDayNum {
+    font-family: var(--font-bricolage), system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 19px;
+    line-height: 1.1;
+  }
+  .mobileDayCount {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--muted);
+    line-height: 1;
+  }
+  .mobileDayBtnActive .mobileDayCount {
+    color: var(--bg);
+    opacity: 0.85;
+  }
+  .contentCol {
+    width: 100%;
+    flex: none;
+  }
+  .timeGroupHeader {
+    margin: 18px 0 8px;
+  }
+}
+
+================
 File: app/components/Header.tsx
 ================
 'use client';
@@ -11610,141 +12318,6 @@ export default function Header({ city }: HeaderProps) {
       )}
     </>
   );
-}
-
-================
-File: app/lib/cities.ts
-================
-export type CityPriceConfig = {
-  currencyCode: string;
-  currencySymbol: string;
-  unitSuffix: string;
-  maxPrice: number;
-  step: number;
-  underValue: number;
-  underLabel: string;
-  midLabel: string;
-};
-export type CityAlertBanner = {
-  message: string;
-  linkText?: string;
-  linkHref?: string;
-};
-export type CityConfig = {
-  slug: string;
-  name: string;
-  region: string;
-  countryCode?: string;
-  heroLocation: string;
-  timeZone: string;
-  sheetTab: string;
-  sheetGid?: string;
-  spreadsheetId?: string;
-  csvUrl?: string;
-  introTitle?: string;
-  introDescription?: string;
-  priceConfig?: CityPriceConfig;
-  alertBanner?: CityAlertBanner;
-};
-export const SITE_URL = 'https://www.someplacesocial.org';
-export const MAIN_SPREADSHEET_ID = '1dI6cIB28uxBDz9Vq6B4H9l2N2iu1ayTBkPDCkiWsHsU';
-export const CITIES: Record<string, CityConfig> = {
-  'medellin-colombia': {
-    slug: 'medellin-colombia',
-    name: 'Medellín',
-    region: 'Colombia',
-    countryCode: 'CO',
-    heroLocation: 'Medellín, Colombia',
-    timeZone: 'America/Bogota',
-    sheetTab: 'Medellin',
-    sheetGid: '0',
-    spreadsheetId: MAIN_SPREADSHEET_ID,
-    introTitle: 'Medellin Community Listings',
-    introDescription:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellin, Colombia.',
-    priceConfig: {
-      currencyCode: 'COP',
-      currencySymbol: '$',
-      unitSuffix: 'k',
-      maxPrice: 100,
-      step: 5,
-      underValue: 40,
-      underLabel: 'Under 40k',
-      midLabel: '50k',
-    },
-  },
-  'fort-collins-colorado': {
-    slug: 'fort-collins-colorado',
-    name: 'Fort Collins',
-    region: 'Colorado',
-    countryCode: 'US',
-    heroLocation: 'Fort Collins, Colorado',
-    timeZone: 'America/Denver',
-    sheetTab: 'Fort Collins',
-    sheetGid: '466758538',
-    spreadsheetId: MAIN_SPREADSHEET_ID,
-    introTitle: 'Fort Collins Community Listings',
-    introDescription:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, live music jams, board game nights, open mics, and other stuff to do in Fort Collins, Colorado.',
-    priceConfig: {
-      currencyCode: 'USD',
-      currencySymbol: '$',
-      unitSuffix: '',
-      maxPrice: 50,
-      step: 5,
-      underValue: 10,
-      underLabel: 'Under $10',
-      midLabel: '$25',
-    },
-    alertBanner: {
-      message: 'November, 2026: This page is new! Having issues?',
-      linkText: 'Contact.',
-      linkHref: '/fort-collins-colorado/contact',
-    },
-  },
-};
-export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
-  currencyCode: 'USD',
-  currencySymbol: '$',
-  unitSuffix: '',
-  maxPrice: 50,
-  step: 5,
-  underValue: 10,
-  underLabel: 'Under $10',
-  midLabel: '$25',
-};
-export function getCityPriceConfig(city?: CityConfig): CityPriceConfig {
-  if (city?.priceConfig) return city.priceConfig;
-  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
-    return CITIES['medellin-colombia'].priceConfig!;
-  }
-  return DEFAULT_USD_PRICE_CONFIG;
-}
-export function getCityTimeZone(city?: CityConfig): string {
-  if (city?.timeZone) return city.timeZone;
-  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
-    return 'America/Bogota';
-  }
-  return 'America/Denver';
-}
-export function getCityCountryCode(city?: CityConfig): string | undefined {
-  if (city?.countryCode) return city.countryCode;
-  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
-    return 'CO';
-  }
-  if (city) return 'US';
-  return undefined;
-}
-export function getCityBySlug(slug: string): CityConfig | undefined {
-  if (!slug) return undefined;
-  const normalized = slug.toLowerCase().trim();
-  return CITIES[normalized];
-}
-export function getAllCitySlugs(): string[] {
-  return Object.keys(CITIES);
-}
-export function getAllCities(): CityConfig[] {
-  return Object.values(CITIES).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 ================
@@ -12306,338 +12879,138 @@ export async function getEvents(
 }
 
 ================
-File: app/events/EventsView.module.css
+File: app/lib/cities.ts
 ================
-.pageContainer {
-  min-height: 100vh;
-  box-sizing: border-box;
-  background-color: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-karla), system-ui, sans-serif;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-.heroWrapper {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  padding: 28px 32px 0;
-}
-.alertBanner {
-  width: 100%;
-  background-color: #fde8e8;
-  border-bottom: 1px solid #f8b4b4;
-  padding: 10px 24px;
-  box-sizing: border-box;
-}
-:global(html[data-theme='dark']) .alertBanner {
-  background-color: #2b1616;
-  border-bottom: 1px solid #4a2121;
-}
-.alertBannerInner {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #991b1b;
-  line-height: 1.4;
-}
-:global(html[data-theme='dark']) .alertBannerInner {
-  color: #fca5a5;
-}
-.alertBannerIcon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: inherit;
-}
-.alertBannerText {
-  flex: 0 1 auto;
-}
-.alertBannerLink {
-  color: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: opacity 0.15s ease;
-}
-.alertBannerLink:hover {
-  opacity: 0.8;
-}
-.mainContent {
-  flex: 1;
-  width: 100%;
-}
-.mainLayout {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  padding: 36px 32px 56px;
-  display: flex;
-  align-items: flex-start;
-  gap: 48px;
-}
-.aside {
-  flex: 0 0 300px;
-  min-width: 0;
-  position: sticky;
-  top: 24px;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  box-shadow: none;
-}
-.asideTitle {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: 40px;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 6px;
-  color: var(--ink);
-}
-.asideSubtitle {
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 14.5px;
-  line-height: 1.4;
-  color: var(--text-subtle);
-  margin: 0;
-}
-.dayListVertical {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 20px;
-}
-.dayBtnVertical {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 46px;
-  padding: 0 16px;
-  background-color: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  box-shadow: var(--shadow-sm);
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-.dayBtnVertical:hover {
-  background-color: var(--card-hover);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-sm);
-  color: var(--ink);
-}
-.dayBtnVerticalActive {
-  background-color: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-  font-weight: 700;
-  box-shadow: var(--shadow-md);
-}
-.dayBtnVerticalActive:hover {
-  background-color: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-.dayCountText {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.dayBtnVerticalActive .dayCountText {
-  color: var(--bg);
-  opacity: 0.85;
-}
-.mobileDaysGrid {
-  display: none;
-}
-.mobileDayNumAll {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: 13px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-.contentCol {
-  flex: 999 1 520px;
-  min-width: 0;
-}
-.timeGroupHeader {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 24px 0 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-}
-.timeGroupHeader:first-of-type {
-  margin-top: 0;
-}
-.timeGroupLine {
-  flex: 1;
-  height: 1px;
-  background-color: var(--line);
-}
-.emptyState {
-  text-align: center;
-  color: var(--muted);
-  padding: 48px 16px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
-.emptyStateTitle {
-  display: block;
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-size: 19px;
-  font-weight: 800;
-  color: var(--ink);
-  margin-bottom: 6px;
-}
-.emptyStateLink {
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.emptyStateLink:hover {
-  color: var(--accent);
-}
-@media (max-width: 899px) {
-  .heroWrapper {
-    padding: 14px 16px 0;
+export type CityPriceConfig = {
+  currencyCode: string;
+  currencySymbol: string;
+  unitSuffix: string;
+  maxPrice: number;
+  step: number;
+  underValue: number;
+  underLabel: string;
+  midLabel: string;
+};
+export type CityAlertBanner = {
+  message: string;
+  linkText?: string;
+  linkHref?: string;
+};
+export type CityConfig = {
+  slug: string;
+  name: string;
+  region: string;
+  countryCode?: string;
+  heroLocation: string;
+  timeZone: string;
+  sheetTab: string;
+  sheetGid?: string;
+  spreadsheetId?: string;
+  csvUrl?: string;
+  introTitle?: string;
+  introDescription?: string;
+  priceConfig?: CityPriceConfig;
+  alertBanner?: CityAlertBanner;
+};
+export const SITE_URL = 'https://www.someplacesocial.org';
+export const MAIN_SPREADSHEET_ID = '1dI6cIB28uxBDz9Vq6B4H9l2N2iu1ayTBkPDCkiWsHsU';
+export const CITIES: Record<string, CityConfig> = {
+  'medellin-colombia': {
+    slug: 'medellin-colombia',
+    name: 'Medellín',
+    region: 'Colombia',
+    countryCode: 'CO',
+    heroLocation: 'Medellín, Colombia',
+    timeZone: 'America/Bogota',
+    sheetTab: 'Medellin',
+    sheetGid: '0',
+    spreadsheetId: MAIN_SPREADSHEET_ID,
+    introTitle: 'Medellin Community Listings',
+    introDescription:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellin, Colombia.',
+    priceConfig: {
+      currencyCode: 'COP',
+      currencySymbol: '$',
+      unitSuffix: 'k',
+      maxPrice: 100,
+      step: 5,
+      underValue: 20,
+      underLabel: 'Under 20k',
+      midLabel: '50k',
+    },
+  },
+  'fort-collins-colorado': {
+    slug: 'fort-collins-colorado',
+    name: 'Fort Collins',
+    region: 'Colorado',
+    countryCode: 'US',
+    heroLocation: 'Fort Collins, Colorado',
+    timeZone: 'America/Denver',
+    sheetTab: 'Fort Collins',
+    sheetGid: '466758538',
+    spreadsheetId: MAIN_SPREADSHEET_ID,
+    introTitle: 'Fort Collins Community Listings',
+    introDescription:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, live music jams, board game nights, open mics, and other stuff to do in Fort Collins, Colorado.',
+    priceConfig: {
+      currencyCode: 'USD',
+      currencySymbol: '$',
+      unitSuffix: '',
+      maxPrice: 50,
+      step: 5,
+      underValue: 10,
+      underLabel: 'Under $10',
+      midLabel: '$25',
+    },
+    alertBanner: {
+      message: 'November, 2026: This page is new! Having issues?',
+      linkText: 'Contact.',
+      linkHref: '/fort-collins-colorado/contact',
+    },
+  },
+};
+export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
+  currencyCode: 'USD',
+  currencySymbol: '$',
+  unitSuffix: '',
+  maxPrice: 50,
+  step: 5,
+  underValue: 10,
+  underLabel: 'Under $10',
+  midLabel: '$25',
+};
+export function getCityPriceConfig(city?: CityConfig): CityPriceConfig {
+  if (city?.priceConfig) return city.priceConfig;
+  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
+    return CITIES['medellin-colombia'].priceConfig!;
   }
-  .alertBanner {
-    padding: 9px 16px;
+  return DEFAULT_USD_PRICE_CONFIG;
+}
+export function getCityTimeZone(city?: CityConfig): string {
+  if (city?.timeZone) return city.timeZone;
+  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
+    return 'America/Bogota';
   }
-  .alertBannerInner {
-    font-size: 13.5px;
-    gap: 8px;
+  return 'America/Denver';
+}
+export function getCityCountryCode(city?: CityConfig): string | undefined {
+  if (city?.countryCode) return city.countryCode;
+  if (city?.region?.toLowerCase().includes('colombia') || city?.slug?.includes('colombia')) {
+    return 'CO';
   }
-  .mainLayout {
-    padding: 16px 16px 32px;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .aside {
-    display: flex;
-    flex-direction: column;
-    position: static;
-    width: 100%;
-    flex: none;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    box-shadow: none;
-  }
-  .asideTitle {
-    font-size: 28px;
-    margin: 0 0 2px;
-  }
-  .asideSubtitle {
-    font-size: 13.5px;
-    margin: 0 0 6px;
-  }
-  .dayListVertical {
-    display: none;
-  }
-  .mobileDaysGrid {
-    display: flex;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 6px;
-    margin-top: 6px;
-    width: 100%;
-    padding-bottom: 2px;
-  }
-  .mobileDaysGrid::-webkit-scrollbar {
-    display: none;
-  }
-  .mobileDayBtn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    flex: 1 0 calc((100% - 42px) / 8);
-    min-width: 48px;
-    min-height: 60px;
-    padding: 6px 2px;
-    border: 1.5px solid var(--line);
-    background: var(--card);
-    color: var(--ink);
-    border-radius: 10px;
-    font: inherit;
-    cursor: pointer;
-    flex-shrink: 0;
-    text-decoration: none;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  }
-  .mobileDayBtn:hover {
-    color: var(--ink);
-  }
-  .mobileDayBtnActive {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--bg);
-  }
-  .mobileDayBtnActive:hover {
-    color: var(--bg);
-  }
-  .mobileDayLabel {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    line-height: 1;
-  }
-  .mobileDayBtnActive .mobileDayLabel {
-    color: var(--bg);
-    opacity: 0.85;
-  }
-  .mobileDayNum {
-    font-family: var(--font-bricolage), system-ui, sans-serif;
-    font-weight: 800;
-    font-size: 19px;
-    line-height: 1.1;
-  }
-  .mobileDayCount {
-    font-size: 10.5px;
-    font-weight: 500;
-    color: var(--muted);
-    line-height: 1;
-  }
-  .mobileDayBtnActive .mobileDayCount {
-    color: var(--bg);
-    opacity: 0.85;
-  }
-  .contentCol {
-    width: 100%;
-    flex: none;
-  }
-  .timeGroupHeader {
-    margin: 18px 0 8px;
-  }
+  if (city) return 'US';
+  return undefined;
+}
+export function getCityBySlug(slug: string): CityConfig | undefined {
+  if (!slug) return undefined;
+  const normalized = slug.toLowerCase().trim();
+  return CITIES[normalized];
+}
+export function getAllCitySlugs(): string[] {
+  return Object.keys(CITIES);
+}
+export function getAllCities(): CityConfig[] {
+  return Object.values(CITIES).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 ================
@@ -12694,6 +13067,247 @@ export default function Home() {
       <HomeView />
     </>
   );
+}
+
+================
+File: app/events/components/EventCard.module.css
+================
+.card {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin-bottom: 14px;
+  content-visibility: auto;
+  contain-intrinsic-size: 0 110px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.card:not(.open):hover {
+  border-color: var(--line-strong);
+}
+
+.open {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-md);
+  overflow: visible;
+  content-visibility: visible;
+  z-index: 10;
+}
+
+.icon {
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 84px 1fr 34px;
+  grid-template-areas: "time main chev";
+  gap: 16px;
+  padding: 18px 20px;
+  cursor: pointer;
+  align-items: start;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.time {
+  grid-area: time;
+}
+
+.time b {
+  display: block;
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.time span {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.next {
+  display: inline-block;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin-bottom: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.title {
+  display: block;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.venue {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.venueIcon {
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.venueText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.venueLocation {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.host {
+  display: block;
+  margin-top: 2px;
+  margin-left: 22px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.hostFlush {
+  margin-left: 0;
+}
+
+.hostLink {
+  color: var(--text-subtle);
+  font-weight: 600;
+}
+
+.meta {
+  margin-top: 11px;
+}
+
+.chev {
+  grid-area: chev;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--topbar-bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, opacity 0.15s ease;
+}
+
+.head:hover .chev,
+.chev:hover {
+  background-color: var(--pill-hover);
+}
+
+.chev:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.open .chev {
+  background-color: var(--ink);
+  color: var(--bg);
+  transform: rotate(180deg);
+}
+
+.open .head:hover .chev,
+.open .chev:hover {
+  background-color: var(--ink);
+  opacity: 0.9;
+}
+
+.body {
+  border-top: 1px solid var(--line);
+  padding: 16px 20px 20px 120px;
+}
+
+.bodyHidden {
+  display: none;
+}
+
+.desc {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+  margin: 0 0 16px;
+  max-width: 580px;
+  white-space: pre-line;
+}
+
+.moreDetailsLink {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.facts {
+  margin: 0 0 18px;
+}
+
+.desc + .facts {
+  margin-top: -2px;
+}
+
+@container (max-width: 600px) {
+  .head {
+    grid-template-columns: 62px 1fr 30px;
+    gap: 10px;
+    padding: 16px 14px;
+  }
+  .time b {
+    font-size: 21px;
+  }
+  .time span {
+    font-size: 12px;
+  }
+  .chev {
+    width: 30px;
+    height: 30px;
+  }
+  .body {
+    padding: 16px 14px;
+  }
 }
 
 ================
@@ -12839,9 +13453,42 @@ export function formatPriceValue(val: number, config: CityPriceConfig): string {
 
 export function formatPriceReadout(val: number, config: CityPriceConfig): string {
   if (val === 0) return 'Free / donation';
-  if (val === config.underValue) return config.underLabel;
   if (val >= config.maxPrice) return 'Any price';
+  if (val === config.underValue) return config.underLabel;
   return `Up to ${formatPriceValue(val, config)}`;
+}
+
+export function getEffectivePriceConfig(
+  baseConfig: CityPriceConfig,
+  events: Pick<IndexedEvent, 'parsedPrice'>[]
+): CityPriceConfig {
+  if (events.length === 0) {
+    return baseConfig;
+  }
+  let highestEventPrice = 0;
+  for (const ev of events) {
+    if (ev.parsedPrice !== null && ev.parsedPrice > highestEventPrice) {
+      highestEventPrice = ev.parsedPrice;
+    }
+  }
+  const rawCap = Math.min(baseConfig.maxPrice, highestEventPrice);
+  const maxPrice = rawCap > 0 && rawCap < 1 ? rawCap : Math.floor(rawCap);
+  const step =
+    maxPrice === 0
+      ? baseConfig.step
+      : maxPrice < 1
+      ? maxPrice
+      : maxPrice % baseConfig.step === 0 && maxPrice >= baseConfig.step * 2
+      ? baseConfig.step
+      : 1;
+  const midVal =
+    maxPrice < 1 ? Number((maxPrice / 2).toFixed(2)) : Math.round(maxPrice / 2);
+  return {
+    ...baseConfig,
+    maxPrice,
+    step,
+    midLabel: formatPriceValue(midVal, baseConfig),
+  };
 }
 
 const DAY_ALIAS_MAP: Record<string, string[]> = {
@@ -13525,247 +14172,6 @@ export function filterAndCountEvents(
 }
 
 ================
-File: app/events/components/EventCard.module.css
-================
-.card {
-  container-type: inline-size;
-  position: relative;
-  overflow: hidden;
-  background-color: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  margin-bottom: 14px;
-  content-visibility: auto;
-  contain-intrinsic-size: 0 110px;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.card:not(.open):hover {
-  border-color: var(--line-strong);
-}
-
-.open {
-  border-color: var(--ink);
-  box-shadow: var(--shadow-md);
-  overflow: visible;
-  content-visibility: visible;
-  z-index: 10;
-}
-
-.icon {
-  flex: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.head {
-  display: grid;
-  grid-template-columns: 84px 1fr 34px;
-  grid-template-areas: "time main chev";
-  gap: 16px;
-  padding: 18px 20px;
-  cursor: pointer;
-  align-items: start;
-  user-select: text;
-  -webkit-user-select: text;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.time {
-  grid-area: time;
-}
-
-.time b {
-  display: block;
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.time span {
-  display: block;
-  margin-top: 4px;
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 1.2;
-  color: var(--muted);
-}
-
-.main {
-  grid-area: main;
-  min-width: 0;
-}
-
-.next {
-  display: inline-block;
-  background-color: var(--accent);
-  color: #ffffff;
-  font-size: 10.5px;
-  font-weight: 700;
-  border-radius: 5px;
-  padding: 2px 6px;
-  margin-bottom: 6px;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.title {
-  display: block;
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  color: var(--ink);
-}
-
-.venue {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 5px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink);
-}
-
-.venueIcon {
-  color: var(--muted);
-  margin-top: 2px;
-}
-
-.venueText {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-.venueLocation {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.host {
-  display: block;
-  margin-top: 2px;
-  margin-left: 22px;
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--muted);
-}
-
-.hostFlush {
-  margin-left: 0;
-}
-
-.hostLink {
-  color: var(--text-subtle);
-  font-weight: 600;
-}
-
-.meta {
-  margin-top: 11px;
-}
-
-.chev {
-  grid-area: chev;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background-color: var(--topbar-bg);
-  color: var(--ink);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, opacity 0.15s ease;
-}
-
-.head:hover .chev,
-.chev:hover {
-  background-color: var(--pill-hover);
-}
-
-.chev:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-.open .chev {
-  background-color: var(--ink);
-  color: var(--bg);
-  transform: rotate(180deg);
-}
-
-.open .head:hover .chev,
-.open .chev:hover {
-  background-color: var(--ink);
-  opacity: 0.9;
-}
-
-.body {
-  border-top: 1px solid var(--line);
-  padding: 16px 20px 20px 120px;
-}
-
-.bodyHidden {
-  display: none;
-}
-
-.desc {
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--text-subtle);
-  margin: 0 0 16px;
-  max-width: 580px;
-  white-space: pre-line;
-}
-
-.moreDetailsLink {
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.facts {
-  margin: 0 0 18px;
-}
-
-.desc + .facts {
-  margin-top: -2px;
-}
-
-@container (max-width: 600px) {
-  .head {
-    grid-template-columns: 62px 1fr 30px;
-    gap: 10px;
-    padding: 16px 14px;
-  }
-  .time b {
-    font-size: 21px;
-  }
-  .time span {
-    font-size: 12px;
-  }
-  .chev {
-    width: 30px;
-    height: 30px;
-  }
-  .body {
-    padding: 16px 14px;
-  }
-}
-
-================
 File: app/events/utils.test.ts
 ================
 import { describe, it } from 'node:test';
@@ -13773,6 +14179,8 @@ import assert from 'node:assert/strict';
 import {
   ensureExternalUrl,
   filterAndCountEvents,
+  formatPriceReadout,
+  getEffectivePriceConfig,
   indexEvents,
   isDateRecurringEvent,
   isEventActiveOnDate,
@@ -13780,7 +14188,7 @@ import {
 } from './utils';
 import { expandEventSchedules } from './schedule-splitter';
 import { makeEvent } from './test-fixtures';
-import { DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
+import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
 
 const jan1Thu = new Date(2026, 0, 1);
 const jan2Fri = new Date(2026, 0, 2);
@@ -14386,6 +14794,73 @@ describe('filterAndCountEvents with Date-of-Month recurring events, Age filter, 
   });
 });
 
+describe('getEffectivePriceConfig & formatPriceReadout', () => {
+  it('caps maxPrice to the most expensive event on the list and updates step and midLabel', () => {
+    const usdEffective = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: 10 },
+      { parsedPrice: 20 },
+    ]);
+    assert.equal(usdEffective.maxPrice, 20);
+    assert.equal(usdEffective.step, 5);
+    assert.equal(usdEffective.midLabel, '$10');
+    assert.equal(formatPriceReadout(20, usdEffective), 'Any price');
+    assert.equal(formatPriceReadout(10, usdEffective), 'Under $10');
+
+    const copConfig = CITIES['medellin-colombia'].priceConfig!;
+    const copEffective = getEffectivePriceConfig(copConfig, [
+      { parsedPrice: 0 },
+      { parsedPrice: 35 },
+      { parsedPrice: 60 },
+    ]);
+    assert.equal(copEffective.maxPrice, 60);
+    assert.equal(copEffective.step, 5);
+    assert.equal(copEffective.midLabel, '30k');
+  });
+
+  it('adjusts step to 1 when the highest price is not divisible by default step or is small', () => {
+    const oddMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: 18 },
+    ]);
+    assert.equal(oddMax.maxPrice, 18);
+    assert.equal(oddMax.step, 1);
+    assert.equal(oddMax.midLabel, '$9');
+
+    const smallMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 5 },
+    ]);
+    assert.equal(smallMax.maxPrice, 5);
+    assert.equal(smallMax.step, 1);
+    assert.equal(smallMax.midLabel, '$3');
+  });
+
+  it('never exceeds baseConfig maxPrice or highest decimal price, and handles all-free lists', () => {
+    const aboveBase = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 75 },
+    ]);
+    assert.equal(aboveBase.maxPrice, 50);
+
+    const decimalMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 15.5 },
+    ]);
+    assert.equal(decimalMax.maxPrice, 15);
+    assert.equal(decimalMax.maxPrice <= 15.5, true);
+
+    const allFree = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: null },
+    ]);
+    assert.equal(allFree.maxPrice, 0);
+    assert.equal(formatPriceReadout(0, allFree), 'Free / donation');
+
+    const maxEqualsUnder = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 10 },
+    ]);
+    assert.equal(formatPriceReadout(10, maxEqualsUnder), 'Any price');
+  });
+});
+
 describe('ensureExternalUrl protocol hardening', () => {
   it('blocks dangerous, obfuscated, and unsupported schemes while preserving valid URLs', () => {
     assert.equal(ensureExternalUrl('javascript:alert(1)'), '');
@@ -14431,6 +14906,7 @@ import type { Event } from '../lib/google-sheets';
 import {
   indexEvents,
   filterAndCountEvents,
+  getEffectivePriceConfig,
   isDateRecurringEvent,
 } from './utils';
 import {
@@ -14498,7 +14974,7 @@ export default function CityEventsView({
     () => true,
     () => false
   );
-  const priceConfig = useMemo(() => getCityPriceConfig(city), [city]);
+  const basePriceConfig = useMemo(() => getCityPriceConfig(city), [city]);
   const timeZone = useMemo(() => getCityTimeZone(city), [city]);
   const [activeDayIdx, setActiveDayIdx] = useState(() =>
     initialTab === 'all' ? ALL_EVENTS_IDX : 0
@@ -14517,17 +14993,6 @@ export default function CityEventsView({
   const [editModalEvent, setEditModalEvent] = useState<Event | null>(null);
   const pendingScrollIdRef = useRef<string | null>(null);
   const handledInitialHashRef = useRef<string | null>(null);
-
-  const maxPrice =
-    selectedMaxPrice && selectedMaxPrice.citySlug === city.slug
-      ? selectedMaxPrice.value
-      : priceConfig.maxPrice;
-  const handlePriceChange = useCallback(
-    (val: number) => {
-      setSelectedMaxPrice({ citySlug: city.slug, value: val });
-    },
-    [city.slug]
-  );
 
   const allEvents = initialEvents;
   const eventKeyMap = useMemo(() => {
@@ -14552,8 +15017,24 @@ export default function CityEventsView({
   }, [timeZone]);
 
   const indexedEvents = useMemo(() => {
-    return indexEvents(allEvents, rollingWeek, priceConfig.currencyCode);
-  }, [allEvents, rollingWeek, priceConfig.currencyCode]);
+    return indexEvents(allEvents, rollingWeek, basePriceConfig.currencyCode);
+  }, [allEvents, rollingWeek, basePriceConfig.currencyCode]);
+
+  const priceConfig = useMemo(
+    () => getEffectivePriceConfig(basePriceConfig, indexedEvents),
+    [basePriceConfig, indexedEvents]
+  );
+
+  const maxPrice =
+    selectedMaxPrice && selectedMaxPrice.citySlug === city.slug
+      ? Math.min(selectedMaxPrice.value, priceConfig.maxPrice)
+      : priceConfig.maxPrice;
+  const handlePriceChange = useCallback(
+    (val: number) => {
+      setSelectedMaxPrice({ citySlug: city.slug, value: val });
+    },
+    [city.slug]
+  );
 
   const syncEventHash = useCallback((slug: string | null) => {
     if (typeof window === 'undefined') return;
