@@ -1,10 +1,11 @@
 'use client';
 import { useMemo, useRef, type Ref } from 'react';
-import { CityPriceConfig } from '../../lib/cities';
-import { formatPriceValue, formatPriceReadout } from '../utils';
+import type { CityPriceConfig } from '../../lib/cities';
+import { formatPriceReadout, formatPriceValue } from '../price-utils';
 import { ChevronDownIcon, TagIcon } from './EventIcons';
 import { useDropdownPosition } from './useDropdownPosition';
-import styles from './FilterControls.module.css';
+import dropdownStyles from './FilterDropdown.module.css';
+import styles from './PriceFilterDropdown.module.css';
 
 interface PriceFilterDropdownProps {
   priceConfig: CityPriceConfig;
@@ -44,9 +45,10 @@ export default function PriceFilterDropdown({
     return `Up to ${formatPriceValue(maxPrice, priceConfig)}`;
   }, [hasPaidEvents, maxPrice, priceConfig, showUnderChip]);
 
-  const readoutText = useMemo(() => {
-    return formatPriceReadout(maxPrice, priceConfig);
-  }, [maxPrice, priceConfig]);
+  const readoutText = useMemo(
+    () => formatPriceReadout(maxPrice, priceConfig),
+    [maxPrice, priceConfig]
+  );
 
   const readoutColor = isFreeActive ? 'var(--free)' : 'var(--ink)';
   const trackFill = isFreeActive ? 'var(--free)' : 'var(--ink)';
@@ -54,35 +56,27 @@ export default function PriceFilterDropdown({
     ? (maxPrice / priceConfig.maxPrice) * 100
     : 100;
 
-  const handleToggleFree = () => {
-    onPriceChange(isFreeActive ? priceConfig.maxPrice : 0);
-  };
-
-  const handleToggleUnder = () => {
-    onPriceChange(isUnderActive ? priceConfig.maxPrice : priceConfig.underValue);
-  };
-
   return (
-    <div className={styles.multiSelectWrapper} ref={containerRef}>
+    <div className={dropdownStyles.multiSelectWrapper} ref={containerRef}>
       <button
         type="button"
-        className={`${styles.multiSelectTrigger} ${
-          isFiltered ? styles.multiSelectTriggerActive : ''
+        className={`${dropdownStyles.multiSelectTrigger} ${
+          isFiltered ? dropdownStyles.multiSelectTriggerActive : ''
         }`}
         aria-expanded={isOpen}
         onClick={onToggleOpen}
       >
-        <span className={styles.filterTriggerLeft}>
-          <span className={styles.filterTriggerIcon}>
+        <span className={dropdownStyles.filterTriggerLeft}>
+          <span className={dropdownStyles.filterTriggerIcon}>
             <TagIcon size={16} strokeWidth={2.2} />
           </span>
-          <span className={styles.filterTriggerText}>
-            <span className={styles.filterCategory}>Price</span>
-            <span className={styles.filterValue}>{priceValue}</span>
+          <span className={dropdownStyles.filterTriggerText}>
+            <span className={dropdownStyles.filterCategory}>Price</span>
+            <span className={dropdownStyles.filterValue}>{priceValue}</span>
           </span>
         </span>
         <ChevronDownIcon
-          className={styles.filterChevron}
+          className={dropdownStyles.filterChevron}
           size={14}
           strokeWidth={2.4}
           style={isOpen ? { transform: 'rotate(180deg)' } : undefined}
@@ -114,7 +108,9 @@ export default function PriceFilterDropdown({
                   className={`${styles.priceChip} ${
                     isFreeActive ? styles.priceChipFreeActive : ''
                   }`}
-                  onClick={handleToggleFree}
+                  onClick={() =>
+                    onPriceChange(isFreeActive ? priceConfig.maxPrice : 0)
+                  }
                   aria-pressed={isFreeActive}
                 >
                   <TagIcon size={15} strokeWidth={2} />
@@ -126,7 +122,11 @@ export default function PriceFilterDropdown({
                     className={`${styles.priceChip} ${
                       isUnderActive ? styles.priceChipUnderActive : ''
                     }`}
-                    onClick={handleToggleUnder}
+                    onClick={() =>
+                      onPriceChange(
+                        isUnderActive ? priceConfig.maxPrice : priceConfig.underValue
+                      )
+                    }
                     aria-pressed={isUnderActive}
                   >
                     {priceConfig.underLabel}

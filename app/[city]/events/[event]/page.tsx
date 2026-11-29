@@ -7,13 +7,9 @@ import {
   getCityTimeZone,
 } from '../../../lib/cities';
 import { getEvents } from '../../../lib/google-sheets';
-import {
-  buildEventJsonLd,
-  buildEventMetaDescription,
-  getEventSlug,
-  getNextEventOccurrence,
-  resolveEventBySlug,
-} from '../../../events/event-helpers';
+import { getNextEventOccurrence } from '../../../events/event-helpers';
+import { buildEventJsonLd, buildEventMetaDescription } from '../../../events/event-seo';
+import { getEventSlug, resolveEventBySlug } from '../../../events/slug-utils';
 import EventDetailView from './EventDetailView';
 
 export const revalidate = 3600;

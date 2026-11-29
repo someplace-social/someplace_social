@@ -2,7 +2,7 @@
 import { useRef, type Ref } from 'react';
 import { CheckIcon, ChevronDownIcon } from './EventIcons';
 import { useDropdownPosition } from './useDropdownPosition';
-import styles from './FilterControls.module.css';
+import styles from './FilterDropdown.module.css';
 
 interface FilterDropdownProps {
   icon: React.ReactNode;

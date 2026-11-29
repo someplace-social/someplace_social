@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { FormStatusAlert, HoneypotField } from '../../components/FormHelpers';
+import { submitForm, type FormStatus } from '../../lib/submit-form';
 import styles from '../Contact.module.css';
 
 interface SimpleEventSubmissionFormProps {
@@ -15,7 +17,7 @@ export default function SimpleEventSubmissionForm({
   const [eventLink, setEventLink] = useState('');
   const [hp, setHp] = useState('');
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<{ success: boolean; message: string } | null>(null);
+  const [status, setStatus] = useState<FormStatus | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,42 +31,23 @@ export default function SimpleEventSubmissionForm({
       `Event Link: ${eventLink}`,
     ].filter((line): line is string => line !== null);
 
-    try {
-      const response = await fetch('/api/send-form', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          formType: cityName ? `Submit an Event (${cityName})` : 'Submit an Event',
-          message: messageLines.join('\n'),
-          hp,
-        }),
-      });
-      const result = await response.json();
-      if (result.success) {
-        setStatus({
-          success: true,
-          message:
-            'Thank you! Your event submission has been sent. We will review and add it shortly.',
-        });
-        setName('');
-        setEmail('');
-        setEventName('');
-        setEventLink('');
-        setHp('');
-      } else {
-        setStatus({
-          success: false,
-          message: result.message || 'Failed to submit event. Please try again.',
-        });
-      }
-    } catch {
-      setStatus({
-        success: false,
-        message: 'A connection error occurred. Please try again.',
-      });
-    } finally {
-      setLoading(false);
+    const result = await submitForm({
+      formType: cityName ? `Submit an Event (${cityName})` : 'Submit an Event',
+      message: messageLines.join('\n'),
+      hp,
+      successMessage:
+        'Thank you! Your event submission has been sent. We will review and add it shortly.',
+      fallbackError: 'Failed to submit event. Please try again.',
+    });
+    setStatus(result);
+    if (result.success) {
+      setName('');
+      setEmail('');
+      setEventName('');
+      setEventLink('');
+      setHp('');
     }
+    setLoading(false);
   };
 
   return (
@@ -74,18 +57,7 @@ export default function SimpleEventSubmissionForm({
       aria-labelledby="tab-submit"
       onSubmit={handleSubmit}
     >
-      <div className={styles.hpField} aria-hidden="true">
-        <label htmlFor="s-contact-ref">Leave this blank</label>
-        <input
-          id="s-contact-ref"
-          name="contact_ref"
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          value={hp}
-          onChange={(e) => setHp(e.target.value)}
-        />
-      </div>
+      <HoneypotField id="s-contact-ref" value={hp} onChange={setHp} />
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Submit an Event</legend>
         <p className={styles.sectionDescription}>
@@ -158,16 +130,7 @@ export default function SimpleEventSubmissionForm({
       <button type="submit" className={styles.submitBtn} disabled={loading}>
         {loading ? 'Submitting event...' : 'Submit Event'}
       </button>
-      {status && (
-        <div
-          className={`${styles.statusAlert} ${
-            status.success ? styles.statusSuccess : styles.statusError
-          }`}
-          role="status"
-        >
-          {status.message}
-        </div>
-      )}
+      <FormStatusAlert status={status} spaced />
     </form>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { FormStatusAlert, HoneypotField } from '../../components/FormHelpers';
+import { submitForm, type FormStatus } from '../../lib/submit-form';
 import styles from '../Contact.module.css';
 
 interface ContactMessageFormProps {
@@ -12,7 +14,7 @@ export default function ContactMessageForm({ cityName }: ContactMessageFormProps
   const [message, setMessage] = useState('');
   const [hp, setHp] = useState('');
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<{ success: boolean; message: string } | null>(null);
+  const [status, setStatus] = useState<FormStatus | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,44 +24,26 @@ export default function ContactMessageForm({ cityName }: ContactMessageFormProps
       cityName ? `City Page: ${cityName}` : null,
       `Name: ${name}`,
       `Email Address: ${email}`,
-      `Message:`,
+      'Message:',
       message,
     ].filter((line): line is string => line !== null);
 
-    try {
-      const response = await fetch('/api/send-form', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          formType: cityName ? `Question / Message (${cityName})` : 'Question / Message',
-          message: messageLines.join('\n'),
-          hp,
-        }),
-      });
-      const result = await response.json();
-      if (result.success) {
-        setStatus({
-          success: true,
-          message: 'Thank you! Your message has been sent. We will get back to you soon.',
-        });
-        setName('');
-        setEmail('');
-        setMessage('');
-        setHp('');
-      } else {
-        setStatus({
-          success: false,
-          message: result.message || 'Failed to send message. Please try again.',
-        });
-      }
-    } catch {
-      setStatus({
-        success: false,
-        message: 'A connection error occurred. Please try again.',
-      });
-    } finally {
-      setLoading(false);
+    const result = await submitForm({
+      formType: cityName ? `Question / Message (${cityName})` : 'Question / Message',
+      message: messageLines.join('\n'),
+      hp,
+      successMessage:
+        'Thank you! Your message has been sent. We will get back to you soon.',
+      fallbackError: 'Failed to send message. Please try again.',
+    });
+    setStatus(result);
+    if (result.success) {
+      setName('');
+      setEmail('');
+      setMessage('');
+      setHp('');
     }
+    setLoading(false);
   };
 
   return (
@@ -69,18 +53,7 @@ export default function ContactMessageForm({ cityName }: ContactMessageFormProps
       aria-labelledby="tab-question"
       onSubmit={handleSubmit}
     >
-      <div className={styles.hpField} aria-hidden="true">
-        <label htmlFor="q-contact-ref">Leave this blank</label>
-        <input
-          id="q-contact-ref"
-          name="contact_ref"
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          value={hp}
-          onChange={(e) => setHp(e.target.value)}
-        />
-      </div>
+      <HoneypotField id="q-contact-ref" value={hp} onChange={setHp} />
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Question? Comment? Suggestion?</legend>
         <div className={styles.row}>
@@ -133,16 +106,7 @@ export default function ContactMessageForm({ cityName }: ContactMessageFormProps
       <button type="submit" className={styles.submitBtn} disabled={loading}>
         {loading ? 'Sending message...' : 'Send Message'}
       </button>
-      {status && (
-        <div
-          className={`${styles.statusAlert} ${
-            status.success ? styles.statusSuccess : styles.statusError
-          }`}
-          role="status"
-        >
-          {status.message}
-        </div>
-      )}
+      <FormStatusAlert status={status} spaced />
     </form>
   );
 }

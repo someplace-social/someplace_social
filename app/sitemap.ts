@@ -1,11 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL, getAllCities } from './lib/cities';
 import { getEvents } from './lib/google-sheets';
-import {
-  getEventSlug,
-  getLastUpdatedFromEvents,
-  parseLastUpdatedDate,
-} from './events/event-helpers';
+import { getLastUpdatedFromEvents, parseLastUpdatedDate } from './events/date-utils';
+import { getEventSlug } from './events/slug-utils';
 
 export const revalidate = 3600;
 

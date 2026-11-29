@@ -1,5 +1,5 @@
 'use client';
-import { formatIsoDateAttribute } from '../event-helpers';
+import { formatIsoDateAttribute } from '../date-utils';
 import styles from './CityHeroCard.module.css';
 
 interface CityHeroCardProps {

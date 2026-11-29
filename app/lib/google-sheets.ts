@@ -1,8 +1,12 @@
 import { CityConfig, CITIES, MAIN_SPREADSHEET_ID } from './cities';
-import { normalizeDayOfWeek } from '../events/utils';
+import { normalizeDayOfWeek } from '../events/day-utils';
 import { expandEventSchedules } from '../events/schedule-splitter';
-
-const SHEET_FETCH_TIMEOUT_MS = 8000;
+import {
+  discoverTabGid,
+  fetchSheetRows,
+  getCandidateUrls,
+  normalizeHeader,
+} from './sheet-parser';
 
 export type Event = {
   id: string;
@@ -34,238 +38,21 @@ export type Event = {
   about: string;
   notes: string;
   lastVerified: string;
-  database: string;
 };
-
-function getFetchOptions(revalidateSeconds: number = 30): RequestInit {
-  const signal = AbortSignal.timeout(SHEET_FETCH_TIMEOUT_MS);
-  if (process.env.NODE_ENV === 'development') {
-    return { cache: 'no-store', signal };
-  }
-  return { next: { revalidate: revalidateSeconds }, signal };
-}
-
-function getCandidateUrls(city: CityConfig, discoveredGid: string | null): string[] {
-  if (city.csvUrl) return [city.csvUrl];
-  const targetId = city.spreadsheetId || MAIN_SPREADSHEET_ID;
-  const urls: string[] = [];
-  const addUrl = (url: string) => {
-    if (!urls.includes(url)) {
-      urls.push(url);
-    }
-  };
-  if (discoveredGid) {
-    addUrl(
-      `https://docs.google.com/spreadsheets/d/${targetId}/export?format=csv&gid=${discoveredGid}`
-    );
-  }
-  if (city.sheetGid) {
-    addUrl(
-      `https://docs.google.com/spreadsheets/d/${targetId}/export?format=csv&gid=${city.sheetGid}`
-    );
-  }
-  addUrl(
-    `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
-      city.sheetTab
-    )}`
-  );
-  const fallbackGid = discoveredGid || city.sheetGid;
-  if (fallbackGid) {
-    addUrl(
-      `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&gid=${fallbackGid}`
-    );
-  }
-  return urls;
-}
-
-function parseCsv(csvText: string): string[][] {
-  const rows: string[][] = [];
-  let currentRow: string[] = [];
-  let currentField = '';
-  let inQuotes = false;
-  for (let i = 0; i < csvText.length; i++) {
-    const char = csvText[i];
-    if (char === '"') {
-      if (inQuotes && csvText[i + 1] === '"') {
-        currentField += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (char === ',' && !inQuotes) {
-      currentRow.push(currentField);
-      currentField = '';
-    } else if ((char === '\n' || char === '\r') && !inQuotes) {
-      currentRow.push(currentField);
-      rows.push(currentRow);
-      currentRow = [];
-      currentField = '';
-      if (char === '\r' && csvText[i + 1] === '\n') {
-        i++;
-      }
-    } else {
-      currentField += char;
-    }
-  }
-  currentRow.push(currentField);
-  rows.push(currentRow);
-  return rows;
-}
-
-function parseSheetData(rawText: string): string[][] {
-  const trimmed = rawText.trim();
-  if (trimmed.includes('google.visualization.Query.setResponse') || trimmed.startsWith('/*O_o*/')) {
-    try {
-      const startIdx = trimmed.indexOf('{');
-      const endIdx = trimmed.lastIndexOf('}');
-      if (startIdx !== -1 && endIdx !== -1) {
-        const jsonStr = trimmed.substring(startIdx, endIdx + 1);
-        const data = JSON.parse(jsonStr);
-        if (data.status === 'error') {
-          return [];
-        }
-        if (data.table) {
-          const cols: { label?: string; id?: string }[] = data.table.cols || [];
-          const headerRow: string[] = cols.map((col) => col.label || col.id || '');
-          const dataRows: string[][] = (data.table.rows || []).map(
-            (row: { c?: ({ v?: unknown; f?: string } | null)[] }) => {
-              return (row.c || []).map((cell) => {
-                if (!cell || (cell.v === null && !cell.f) || (cell.v === undefined && !cell.f)) {
-                  return '';
-                }
-                return String(cell.f ?? cell.v ?? '').trim();
-              });
-            }
-          );
-          if (headerRow.some((h: string) => Boolean(h && !h.match(/^[A-Z]$/)))) {
-            return [headerRow, ...dataRows];
-          } else if (dataRows.length > 0) {
-            return dataRows;
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('[Someplace Social] Failed to parse GViz JSON, falling back to CSV parser:', e);
-    }
-  }
-  return parseCsv(rawText);
-}
-
-async function fetchValidSheetText(url: string, revalidateSeconds: number = 30): Promise<string | null> {
-  try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'text/csv, application/json, text/plain, */*',
-      },
-      ...getFetchOptions(revalidateSeconds),
-    });
-    if (!response.ok) {
-      console.warn(`[Someplace Social] Sheet request returned HTTP ${response.status} for ${url}`);
-      return null;
-    }
-    const text = await response.text();
-    const trimmed = text.trim();
-    if (!trimmed) {
-      console.warn(`[Someplace Social] Empty sheet response from ${url}`);
-      return null;
-    }
-    const lowerPrefix = trimmed.slice(0, 200).toLowerCase();
-    if (
-      lowerPrefix.startsWith('<!doctype html') ||
-      lowerPrefix.startsWith('<html') ||
-      trimmed.includes('accounts.google.com')
-    ) {
-      console.warn(
-        `[Someplace Social] Received HTML/sign-in page for ${url}. Verify spreadsheet ID and "Anyone with the link" sharing.`
-      );
-      return null;
-    }
-    if (trimmed.includes('"status":"error"') || trimmed.includes('INVALID_QUERY')) {
-      console.warn(`[Someplace Social] GViz query error for ${url}`);
-      return null;
-    }
-    return trimmed;
-  } catch (fetchErr) {
-    console.warn(`[Someplace Social] Fetch error on ${url}:`, fetchErr);
-  }
-  return null;
-}
-
-async function fetchSheetRows(candidateUrls: string[], revalidateSeconds: number = 30): Promise<string[][]> {
-  for (const url of candidateUrls) {
-    const text = await fetchValidSheetText(url, revalidateSeconds);
-    if (!text) continue;
-    const parsed = parseSheetData(text);
-    if (parsed.length >= 2) {
-      return parsed;
-    }
-  }
-  return [];
-}
-
-const normalizeHeader = (header: string): string =>
-  header
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
-
-function findTabGidInHtml(html: string, tabNames: string[]): string | null {
-  const targets = new Set(tabNames.map((n) => normalizeHeader(n)));
-  const itemNameFirstRegex = /\{[^{}]*?name:\s*["']([^"']+)["'][^{}]*?gid:\s*["'](\d+)["']/gi;
-  let match: RegExpExecArray | null;
-  while ((match = itemNameFirstRegex.exec(html)) !== null) {
-    if (targets.has(normalizeHeader(match[1]))) {
-      return match[2];
-    }
-  }
-  const itemGidFirstRegex = /\{[^{}]*?gid:\s*["'](\d+)["'][^{}]*?name:\s*["']([^"']+)["']/gi;
-  while ((match = itemGidFirstRegex.exec(html)) !== null) {
-    if (targets.has(normalizeHeader(match[2]))) {
-      return match[1];
-    }
-  }
-  const buttonRegex = /id=["']sheet-button-(\d+)["'][^>]*>[\s\S]{0,120}?<a[^>]*>([^<]+)<\/a>/gi;
-  while ((match = buttonRegex.exec(html)) !== null) {
-    if (targets.has(normalizeHeader(match[2]))) {
-      return match[1];
-    }
-  }
-  return null;
-}
-
-async function discoverTabGid(
-  targetId: string,
-  tabNames: string[],
-  revalidateSeconds: number = 30
-): Promise<string | null> {
-  const htmlviewUrl = `https://docs.google.com/spreadsheets/d/${targetId}/htmlview`;
-  try {
-    const response = await fetch(htmlviewUrl, getFetchOptions(revalidateSeconds));
-    if (!response.ok) {
-      console.warn(`[Someplace Social] htmlview returned HTTP ${response.status} for ${targetId}`);
-      return null;
-    }
-    const html = await response.text();
-    if (!html || html.includes('accounts.google.com')) {
-      console.warn(
-        `[Someplace Social] htmlview redirected to Google login for ${targetId}. Verify "Anyone with the link" sharing.`
-      );
-      return null;
-    }
-    return findTabGidInHtml(html, tabNames);
-  } catch (err) {
-    console.warn(`[Someplace Social] Failed to inspect sheet tabs for ${targetId}:`, err);
-    return null;
-  }
-}
 
 const HEADER_ALIASES: Record<string, string[]> = {
   id: ['id'],
   title: ['title', 'eventname', 'name'],
   venue: ['venue', 'place'],
   venueUrl: ['venueurl', 'venuelink', 'placeurl'],
-  organization: ['organization', 'organizer', 'host', 'hostedby', 'organizerhost', 'hostorganization'],
+  organization: [
+    'organization',
+    'organizer',
+    'host',
+    'hostedby',
+    'organizerhost',
+    'hostorganization',
+  ],
   organizerUrl: [
     'organizerurl',
     'organizationurl',
@@ -317,28 +104,46 @@ const HEADER_ALIASES: Record<string, string[]> = {
   lastVerified: ['lastverified', 'lastverifieddate', 'verifieddate', 'verified'],
 };
 
-export async function getEvents(
-  cityOrTab?: CityConfig | string,
-  revalidateSeconds: number = 30
-): Promise<Event[]> {
-  try {
-    let cityConfig: CityConfig;
-    if (typeof cityOrTab === 'string') {
-      cityConfig = CITIES[cityOrTab] || {
+function dedupeStrings(values: string[]): string[] {
+  const unique: string[] = [];
+  for (const val of values) {
+    const trimmed = val.trim();
+    if (trimmed && !unique.some((u) => u.toLowerCase() === trimmed.toLowerCase())) {
+      unique.push(trimmed);
+    }
+  }
+  return unique;
+}
+
+function splitCommaList(value: string): string[] {
+  return value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+}
+
+function resolveCityConfig(cityOrTab?: CityConfig | string): CityConfig {
+  if (typeof cityOrTab === 'string') {
+    return (
+      CITIES[cityOrTab] || {
         slug: cityOrTab.toLowerCase().replace(/\s+/g, '-'),
         name: cityOrTab,
         region: '',
         heroLocation: cityOrTab,
         timeZone: 'America/Denver',
         sheetTab: cityOrTab,
-      };
-    } else if (cityOrTab) {
-      cityConfig = cityOrTab;
-    } else {
-      cityConfig = CITIES['medellin-colombia'];
-    }
+      }
+    );
+  }
+  return cityOrTab || CITIES['medellin-colombia'];
+}
+
+export async function getEvents(
+  cityOrTab?: CityConfig | string,
+  revalidateSeconds: number = 30
+): Promise<Event[]> {
+  try {
+    const cityConfig = resolveCityConfig(cityOrTab);
     const targetId = cityConfig.spreadsheetId || MAIN_SPREADSHEET_ID;
     let rows: string[][] = [];
+
     if (cityConfig.csvUrl || cityConfig.sheetGid) {
       rows = await fetchSheetRows(getCandidateUrls(cityConfig, null), revalidateSeconds);
     }
@@ -359,70 +164,52 @@ export async function getEvents(
       }
     }
     if (rows.length < 2) {
-      console.error(`[Someplace Social] No live sheet data found for ${cityConfig.sheetTab} (${targetId})`);
+      console.error(
+        `[Someplace Social] No live sheet data found for ${cityConfig.sheetTab} (${targetId})`
+      );
       return [];
     }
-    const headerRow = rows[0].map((h: string) => normalizeHeader(h));
+
+    const headerRow = rows[0].map(normalizeHeader);
     const headerIndexMap: Record<string, number> = {};
-    Object.keys(HEADER_ALIASES).forEach((field) => {
-      const aliases = HEADER_ALIASES[field];
-      const foundIdx = headerRow.findIndex((h: string) => aliases.includes(h));
+    for (const field of Object.keys(HEADER_ALIASES)) {
+      const foundIdx = headerRow.findIndex((h) => HEADER_ALIASES[field].includes(h));
       if (foundIdx !== -1) {
         headerIndexMap[field] = foundIdx;
       }
-    });
+    }
     if (Object.keys(headerIndexMap).length === 0) {
-      console.error(`[Someplace Social] Missing recognizable header row for ${cityConfig.sheetTab} (${targetId})`);
+      console.error(
+        `[Someplace Social] Missing recognizable header row for ${cityConfig.sheetTab} (${targetId})`
+      );
       return [];
     }
+
     const cleanCell = (cell: string): string => {
       const trimmed = (cell || '').trim();
       return trimmed.toLowerCase() === 'x' ? '' : trimmed;
     };
-    const dataRows = rows.slice(1);
-    const events = dataRows
+
+    const events = rows
+      .slice(1)
       .map((row): Event | null => {
-        if (row.length === 0 || row.every((cell) => cleanCell(cell) === '')) return null;
+        if (row.length === 0 || row.every((cell) => cleanCell(cell) === '')) {
+          return null;
+        }
         const getValue = (field: string): string => {
           const colIdx = headerIndexMap[field];
-          if (colIdx !== undefined && colIdx < row.length) {
-            return cleanCell(row[colIdx]);
-          }
-          return '';
+          return colIdx !== undefined && colIdx < row.length ? cleanCell(row[colIdx]) : '';
         };
-        const rawAge = getValue('age');
-        const parsedAges = rawAge
-          ? rawAge.split(',').map((s) => s.trim()).filter(Boolean)
-          : [];
-        const uniqueAges: string[] = [];
-        for (const ageVal of parsedAges) {
-          if (!uniqueAges.some((u) => u.toLowerCase() === ageVal.toLowerCase())) {
-            uniqueAges.push(ageVal);
-          }
-        }
-        const ageStr = uniqueAges.join(', ');
+
+        const uniqueAges = dedupeStrings(splitCommaList(getValue('age')));
         const rawActivity = getValue('activity');
-        const act1 = getValue('activity1');
-        const act2 = getValue('activity2');
-        const act3 = getValue('activity3');
-        let parsedActivities: string[] = [];
-        if (rawActivity) {
-          parsedActivities = rawActivity.split(',').map((s) => s.trim()).filter(Boolean);
-        }
-        if (parsedActivities.length === 0) {
-          parsedActivities = [act1, act2, act3]
-            .flatMap((s) => (s ? s.split(',').map((x) => x.trim()) : []))
-            .filter(Boolean);
-        }
-        const uniqueActs: string[] = [];
-        for (const act of parsedActivities) {
-          if (!uniqueActs.some((u) => u.toLowerCase() === act.toLowerCase())) {
-            uniqueActs.push(act);
-          }
-        }
-        const activityStr = uniqueActs.join(', ');
-        const rawDay = getValue('dayOfWeek');
-        const dayOfWeekStr = normalizeDayOfWeek(rawDay);
+        const activityParts = rawActivity
+          ? splitCommaList(rawActivity)
+          : [getValue('activity1'), getValue('activity2'), getValue('activity3')].flatMap(
+              splitCommaList
+            );
+        const uniqueActs = dedupeStrings(activityParts);
+
         return {
           id: getValue('id'),
           title: getValue('title'),
@@ -432,11 +219,11 @@ export async function getEvents(
           organizerUrl: getValue('organizerUrl'),
           location: getValue('location'),
           area: getValue('area'),
-          age: ageStr,
+          age: uniqueAges.join(', '),
           ages: uniqueAges,
-          activity: activityStr,
+          activity: uniqueActs.join(', '),
           activities: uniqueActs,
-          dayOfWeek: dayOfWeekStr,
+          dayOfWeek: normalizeDayOfWeek(getValue('dayOfWeek')),
           startTime: getValue('startTime'),
           endTime: getValue('endTime'),
           frequency: getValue('frequency'),
@@ -453,13 +240,11 @@ export async function getEvents(
           about: getValue('about'),
           notes: getValue('notes'),
           lastVerified: getValue('lastVerified'),
-          database: '',
         };
       })
-      .filter((event): event is Event => event !== null);
-    return events
-      .filter((event) => Boolean(event.title))
-      .flatMap(expandEventSchedules);
+      .filter((event): event is Event => event !== null && Boolean(event.title));
+
+    return events.flatMap(expandEventSchedules);
   } catch (error) {
     console.error('Error fetching events:', error);
     return [];

@@ -1,5 +1,6 @@
 'use client';
-import { getTagStyle, isFreePrice } from '../utils';
+import { getTagStyle } from '../event-filter';
+import { isFreePrice } from '../price-utils';
 import { CompassIcon, TagIcon, UsersIcon } from './EventIcons';
 import styles from './EventMeta.module.css';
 

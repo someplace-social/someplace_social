@@ -1,14 +1,15 @@
 'use client';
 import { memo, useId, useRef } from 'react';
 import type { CityConfig } from '../../lib/cities';
-import { Event } from '../../lib/google-sheets';
-import { formatTimeRange } from '../utils';
-import { getEventDisplayDetails, getEventPath } from '../event-helpers';
+import type { Event } from '../../lib/google-sheets';
+import { getEventDisplayDetails } from '../event-helpers';
+import { getEventPath } from '../slug-utils';
+import { formatTimeRange } from '../time-utils';
 import EventActions from './EventActions';
 import EventFacts from './EventFacts';
+import { ChevronDownIcon, PinIcon } from './EventIcons';
 import EventMeta from './EventMeta';
 import InlineExternalLink from './InlineExternalLink';
-import { ChevronDownIcon, PinIcon } from './EventIcons';
 import styles from './EventCard.module.css';
 
 const DRAG_THRESHOLD_PX = 5;
@@ -66,25 +67,19 @@ function EventCard({
 
   const handleHeadClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
-    if (target?.closest('button, a')) {
-      return;
-    }
+    if (target?.closest('button, a')) return;
+
     const start = pointerStartRef.current;
     pointerStartRef.current = null;
     if (didDragRef.current) {
       didDragRef.current = false;
       return;
     }
-    if (start) {
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
-      if (Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
-        return;
-      }
-    }
-    if (e.detail >= 2) {
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > DRAG_THRESHOLD_PX) {
       return;
     }
+    if (e.detail >= 2) return;
+
     const selection = window.getSelection();
     const selectedText = selection?.toString() ?? '';
     if (

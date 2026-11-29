@@ -1,0 +1,40 @@
+.hpField {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.statusAlert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.statusSpaced {
+  margin-top: 18px;
+}
+
+.statusSuccess {
+  background-color: var(--free-bg);
+  border: 1px solid var(--free);
+  color: var(--free);
+}
+
+.statusError {
+  background-color: #fde8e8;
+  border: 1px solid #f8b4b4;
+  color: #9b1c1c;
+}
+
+:global(html[data-theme='dark']) .statusError {
+  background-color: #2b1616;
+  border-color: #4a2121;
+  color: #fca5a5;
+}

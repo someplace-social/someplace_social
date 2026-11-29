@@ -1,18 +1,9 @@
 'use client';
-import { useState, useRef, useEffect, useMemo, memo } from 'react';
-import FilterDropdown from './FilterDropdown';
-import PriceFilterDropdown from './PriceFilterDropdown';
-import {
-  ChevronDownIcon,
-  CloseIcon,
-  PinIcon,
-  RotateCcwIcon,
-  UsersIcon,
-} from './EventIcons';
-import { CityPriceConfig } from '../../lib/cities';
+import { memo, useMemo, useState } from 'react';
+import type { CityPriceConfig } from '../../lib/cities';
+import { ChevronDownIcon, CloseIcon, RotateCcwIcon } from './EventIcons';
+import FilterDropdownGroup from './FilterDropdownGroup';
 import styles from './FilterControls.module.css';
-
-type MenuKey = 'age' | 'activity' | 'time' | 'area' | 'price';
 
 interface FilterControlsProps {
   searchQuery: string;
@@ -40,46 +31,6 @@ interface FilterControlsProps {
   onClearAllFilters: () => void;
 }
 
-type FilterDropdownGroupProps = Omit<
-  FilterControlsProps,
-  'searchQuery' | 'onSearchChange' | 'hasActiveFilters' | 'onClearAllFilters'
-> & {
-  isMobile: boolean;
-};
-
-const activityIcon = (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.4"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M4 6h16M7 12h10M10 18h4" />
-  </svg>
-);
-
-const timeIcon = (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="9" />
-    <polyline points="12 7 12 12 15 14" />
-  </svg>
-);
-
 const filterSliderIcon = (
   <svg
     width="16"
@@ -104,205 +55,37 @@ const filterSliderIcon = (
   </svg>
 );
 
-function formatSelectionValue(selected: string[]): string {
-  if (selected.length === 0) return 'All';
-  if (selected.length === 1) return selected[0];
-  return `${selected.length} selected`;
-}
-
-function FilterDropdownGroup({
-  isMobile,
-  priceConfig,
-  maxPrice,
-  onPriceChange,
-  ages,
-  selectedAges,
-  onToggleAge,
-  onClearAges,
-  timeSections,
-  selectedTimes,
-  onToggleTime,
-  onClearTimes,
-  activities,
-  selectedActivities,
-  onToggleActivity,
-  onClearActivities,
-  areas,
-  selectedAreas,
-  onToggleArea,
-  onClearAreas,
-}: FilterDropdownGroupProps) {
-  const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
-  const ageRef = useRef<HTMLDivElement>(null);
-  const actRef = useRef<HTMLDivElement>(null);
-  const timeRef = useRef<HTMLDivElement>(null);
-  const areaRef = useRef<HTMLDivElement>(null);
-  const priceRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!openMenu) return;
-    function handleClickOutside(e: MouseEvent) {
-      const target = e.target as Node;
-      const activeRef =
-        openMenu === 'age'
-          ? ageRef
-          : openMenu === 'activity'
-          ? actRef
-          : openMenu === 'time'
-          ? timeRef
-          : openMenu === 'area'
-          ? areaRef
-          : priceRef;
-      if (activeRef.current && !activeRef.current.contains(target)) {
-        setOpenMenu(null);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [openMenu]);
-
-  const toggleMenu = (key: MenuKey) => {
-    setOpenMenu((prev) => (prev === key ? null : key));
-  };
-
-  return (
-    <>
-      <FilterDropdown
-        icon={<UsersIcon size={16} strokeWidth={2.2} />}
-        category="Age"
-        value={formatSelectionValue(selectedAges)}
-        title={isMobile ? 'Ages' : 'Select ages'}
-        options={ages}
-        selected={selectedAges}
-        isOpen={openMenu === 'age'}
-        onToggleOpen={() => toggleMenu('age')}
-        onToggleOption={onToggleAge}
-        onClear={onClearAges}
-        containerRef={ageRef}
-      />
-      <FilterDropdown
-        icon={activityIcon}
-        category="Activity"
-        value={formatSelectionValue(selectedActivities)}
-        title={isMobile ? 'Activities' : 'Select activities'}
-        options={activities}
-        selected={selectedActivities}
-        isOpen={openMenu === 'activity'}
-        onToggleOpen={() => toggleMenu('activity')}
-        onToggleOption={onToggleActivity}
-        onClear={onClearActivities}
-        containerRef={actRef}
-      />
-      <FilterDropdown
-        icon={timeIcon}
-        category="Time"
-        value={formatSelectionValue(selectedTimes)}
-        title="Time of day"
-        options={timeSections}
-        selected={selectedTimes}
-        isOpen={openMenu === 'time'}
-        onToggleOpen={() => toggleMenu('time')}
-        onToggleOption={onToggleTime}
-        onClear={onClearTimes}
-        containerRef={timeRef}
-      />
-      <FilterDropdown
-        icon={<PinIcon strokeWidth={2.2} />}
-        category="Area"
-        value={formatSelectionValue(selectedAreas)}
-        title={isMobile ? 'Areas' : 'Select areas'}
-        options={areas}
-        selected={selectedAreas}
-        isOpen={openMenu === 'area'}
-        onToggleOpen={() => toggleMenu('area')}
-        onToggleOption={onToggleArea}
-        onClear={onClearAreas}
-        containerRef={areaRef}
-      />
-      <PriceFilterDropdown
-        priceConfig={priceConfig}
-        maxPrice={maxPrice}
-        onPriceChange={onPriceChange}
-        isOpen={openMenu === 'price'}
-        onToggleOpen={() => toggleMenu('price')}
-        containerRef={priceRef}
-        isMobile={isMobile}
-      />
-    </>
-  );
-}
-
 function FilterControls({
   searchQuery,
   onSearchChange,
-  priceConfig,
-  maxPrice,
-  onPriceChange,
-  ages,
-  selectedAges,
-  onToggleAge,
-  onClearAges,
-  timeSections,
-  selectedTimes,
-  onToggleTime,
-  onClearTimes,
-  activities,
-  selectedActivities,
-  onToggleActivity,
-  onClearActivities,
-  areas,
-  selectedAreas,
-  onToggleArea,
-  onClearAreas,
   hasActiveFilters,
   onClearAllFilters,
+  ...dropdownProps
 }: FilterControlsProps) {
   const [mobileAccordionOpen, setMobileAccordionOpen] = useState(true);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (searchQuery.trim().length > 0) count++;
-    if (maxPrice < priceConfig.maxPrice) count++;
+    if (dropdownProps.maxPrice < dropdownProps.priceConfig.maxPrice) count++;
     return (
       count +
-      selectedAges.length +
-      selectedTimes.length +
-      selectedActivities.length +
-      selectedAreas.length
+      dropdownProps.selectedAges.length +
+      dropdownProps.selectedTimes.length +
+      dropdownProps.selectedActivities.length +
+      dropdownProps.selectedAreas.length
     );
   }, [
     searchQuery,
-    maxPrice,
-    priceConfig.maxPrice,
-    selectedAges.length,
-    selectedTimes.length,
-    selectedActivities.length,
-    selectedAreas.length,
+    dropdownProps.maxPrice,
+    dropdownProps.priceConfig.maxPrice,
+    dropdownProps.selectedAges.length,
+    dropdownProps.selectedTimes.length,
+    dropdownProps.selectedActivities.length,
+    dropdownProps.selectedAreas.length,
   ]);
 
-  const sharedDropdownProps = {
-    priceConfig,
-    maxPrice,
-    onPriceChange,
-    ages,
-    selectedAges,
-    onToggleAge,
-    onClearAges,
-    timeSections,
-    selectedTimes,
-    onToggleTime,
-    onClearTimes,
-    activities,
-    selectedActivities,
-    onToggleActivity,
-    onClearActivities,
-    areas,
-    selectedAreas,
-    onToggleArea,
-    onClearAreas,
-  };
-
-  const renderSearchInput = () => (
+  const searchBox = (
     <div className={styles.searchWrapper}>
       <svg
         className={styles.searchIcon}
@@ -358,10 +141,11 @@ function FilterControls({
           )}
         </div>
         <div className={styles.filterListVertical}>
-          {renderSearchInput()}
-          <FilterDropdownGroup isMobile={false} {...sharedDropdownProps} />
+          {searchBox}
+          <FilterDropdownGroup isMobile={false} {...dropdownProps} />
         </div>
       </div>
+
       <div className={styles.mobileAccordionWrapper}>
         <button
           type="button"
@@ -376,9 +160,7 @@ function FilterControls({
             <span className={styles.mobileTriggerIcon}>{filterSliderIcon}</span>
             <span className={styles.mobileTriggerText}>Filters &amp; Search</span>
             {activeFilterCount > 0 && (
-              <span className={styles.mobileActiveBadge}>
-                {activeFilterCount}
-              </span>
+              <span className={styles.mobileActiveBadge}>{activeFilterCount}</span>
             )}
           </div>
           <div className={styles.mobileTriggerRight}>
@@ -394,11 +176,12 @@ function FilterControls({
             />
           </div>
         </button>
+
         {mobileAccordionOpen && (
           <div id="mobile-filters-content" className={styles.mobileAccordionContent}>
-            {renderSearchInput()}
+            {searchBox}
             <div className={styles.mobileFiltersRow}>
-              <FilterDropdownGroup isMobile {...sharedDropdownProps} />
+              <FilterDropdownGroup isMobile {...dropdownProps} />
               <button
                 type="button"
                 className={`${styles.mobileResetBtn} ${
@@ -422,4 +205,5 @@ function FilterControls({
     </>
   );
 }
+
 export default memo(FilterControls);

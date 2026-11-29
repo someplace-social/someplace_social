@@ -1,4 +1,4 @@
-import { ensureExternalUrl } from './utils';
+import { ensureExternalUrl } from './url-utils';
 
 export type TextSegment =
   | { type: 'text'; text: string }
@@ -92,9 +92,7 @@ export function parseTextWithLinks(text: string): TextSegment[] {
       : splitTrailingPunctuation(rawMatch);
 
     const href = isEmail ? `mailto:${clean}` : ensureExternalUrl(clean);
-    if (!clean || !href) {
-      continue;
-    }
+    if (!clean || !href) continue;
 
     appendTextSegment(segments, text.slice(cursor, matchIndex));
     segments.push({ type: 'link', text: clean, href });
@@ -115,34 +113,18 @@ function linkifyPhonesInText(text: string, out: TextSegment[]) {
     const rawPhone = match[0];
     const matchIndex = match.index;
 
-    if (matchIndex > 0) {
-      const prevChar = text[matchIndex - 1];
-      if (/[a-zA-Z0-9.$_]/.test(prevChar)) {
-        continue;
-      }
-    }
+    if (matchIndex > 0 && /[a-zA-Z0-9.$_]/.test(text[matchIndex - 1])) continue;
 
     const nextIdx = matchIndex + rawPhone.length;
-    if (nextIdx < text.length && /[a-zA-Z0-9._]/.test(text[nextIdx])) {
-      continue;
-    }
-
-    if (/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(rawPhone)) {
-      continue;
-    }
+    if (nextIdx < text.length && /[a-zA-Z0-9._]/.test(text[nextIdx])) continue;
+    if (/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(rawPhone)) continue;
 
     const cleanDigits = rawPhone.replace(/[^\d+]/g, '');
     const digitCount = cleanDigits.replace(/\D/g, '').length;
-    if (digitCount < 7 || digitCount > 15) {
-      continue;
-    }
+    if (digitCount < 7 || digitCount > 15) continue;
 
     appendTextSegment(out, text.slice(cursor, matchIndex));
-    out.push({
-      type: 'link',
-      text: rawPhone,
-      href: `tel:${cleanDigits}`,
-    });
+    out.push({ type: 'link', text: rawPhone, href: `tel:${cleanDigits}` });
     cursor = nextIdx;
   }
 
@@ -170,9 +152,7 @@ export function parseContactWithLinks(rawText: string): TextSegment[] {
 
   if (!/^(?:javascript|data|vbscript):/i.test(cleaned) && STANDALONE_URL_REGEX.test(cleaned)) {
     const href = ensureExternalUrl(cleaned);
-    if (href) {
-      return [{ type: 'link', text: cleaned, href }];
-    }
+    if (href) return [{ type: 'link', text: cleaned, href }];
   }
 
   const baseSegments = parseTextWithLinks(cleaned);

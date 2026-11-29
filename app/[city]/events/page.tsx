@@ -2,7 +2,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getCityBySlug, getAllCitySlugs, SITE_URL } from '../../lib/cities';
 import { getEvents } from '../../lib/google-sheets';
-import { getLastUpdatedFromEvents } from '../../events/event-helpers';
+import { getLastUpdatedFromEvents } from '../../events/date-utils';
 import CityEventsView from '../../events/CityEventsView';
 
 export const revalidate = 60;

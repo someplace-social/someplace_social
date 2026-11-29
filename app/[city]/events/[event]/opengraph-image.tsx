@@ -1,8 +1,10 @@
 import { ImageResponse } from 'next/og';
 import { getCityBySlug } from '../../../lib/cities';
 import { getEvents } from '../../../lib/google-sheets';
-import { isFreePrice } from '../../../events/utils';
-import { buildScheduleLine, resolveEventBySlug } from '../../../events/event-helpers';
+import { buildScheduleLine } from '../../../events/event-helpers';
+import { isFreePrice } from '../../../events/price-utils';
+import { resolveEventBySlug } from '../../../events/slug-utils';
+
 export const revalidate = 3600;
 export const size = {
   width: 1200,
@@ -10,11 +12,13 @@ export const size = {
 };
 export const contentType = 'image/png';
 export const alt = 'Someplace Social Event Listing';
+
 function truncateText(text: string, maxLen: number): string {
   const cleaned = text.trim();
   if (cleaned.length <= maxLen) return cleaned;
   return `${cleaned.slice(0, maxLen - 1).trimEnd()}…`;
 }
+
 export default async function EventOpenGraphImage({
   params,
 }: {

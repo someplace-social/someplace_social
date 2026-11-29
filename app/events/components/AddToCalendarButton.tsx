@@ -4,11 +4,13 @@ import type { CityConfig } from '../../lib/cities';
 import type { Event } from '../../lib/google-sheets';
 import {
   buildGoogleCalendarUrl,
+  resolveCalendarOccurrence,
+} from '../calendar-helpers';
+import {
   buildIcsContent,
   downloadIcsFile,
   getIcsFilename,
-  resolveCalendarOccurrence,
-} from '../calendar-helpers';
+} from '../ics-helpers';
 import ActionPopover, { PopoverCopyRow } from './ActionPopover';
 import { CalendarIcon, CalendarPlusIcon, DownloadIcon } from './EventIcons';
 import styles from './ActionPopover.module.css';

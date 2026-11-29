@@ -109,56 +109,6 @@
   box-shadow: var(--shadow-sm);
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
-.hpField {
-  position: fixed;
-  left: -9999px;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-.criteria {
-  background-color: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 18px 20px;
-  margin-bottom: 28px;
-  font-size: 14.5px;
-  color: var(--muted);
-}
-.criteriaHeading {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink);
-  margin: 0 0 10px;
-}
-.criteriaGrid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 24px;
-}
-.criteriaItem {
-  line-height: 1.45;
-}
-.criteriaItem strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-.criteriaFootnote {
-  margin: 12px 0 0;
-  padding-top: 10px;
-  border-top: 1px dashed var(--line);
-  font-size: 13.5px;
-  color: var(--muted);
-}
 .fieldset {
   border: 0;
   padding: 0 0 24px;
@@ -177,13 +127,6 @@
   padding: 0;
   margin-bottom: 6px;
   color: var(--ink);
-}
-.legendOptional {
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--muted);
-  margin-left: 6px;
 }
 .sectionDescription {
   font-size: 13.5px;
@@ -207,20 +150,7 @@
   font-weight: 700;
   color: var(--ink);
 }
-.labelSub {
-  font-weight: 400;
-  color: var(--muted);
-  font-size: 13px;
-  margin-left: 4px;
-}
-.helperText {
-  font-size: 12.5px;
-  color: var(--muted);
-  line-height: 1.35;
-  margin-top: 2px;
-}
 .input,
-.select,
 .textarea {
   font-family: inherit;
   font-size: 15px;
@@ -240,7 +170,6 @@
   opacity: 0.8;
 }
 .input:focus,
-.select:focus,
 .textarea:focus {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
@@ -250,111 +179,6 @@
 .textarea {
   min-height: 100px;
   resize: vertical;
-}
-.select {
-  cursor: pointer;
-  appearance: auto;
-}
-.days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-.dayCheckbox {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.dayPill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  background-color: var(--input-bg);
-  color: var(--ink);
-  user-select: none;
-  min-height: 40px;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.dayPill:hover {
-  background-color: var(--pill-hover);
-}
-.dayPillActive {
-  background-color: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-.dayPillActive:hover {
-  background-color: var(--ink);
-  color: var(--bg);
-}
-.radioGroup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-.radioInput {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.radioPill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 14px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 13.5px;
-  cursor: pointer;
-  background-color: var(--input-bg);
-  color: var(--ink);
-  user-select: none;
-  min-height: 40px;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.radioPill:hover {
-  background-color: var(--pill-hover);
-}
-.radioPillActive {
-  background-color: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-.radioPillActive:hover {
-  background-color: var(--ink);
-  color: var(--bg);
-}
-.checkboxContainer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 4px;
-  cursor: pointer;
-  min-height: 36px;
-}
-.checkboxCustom {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--ink);
-  cursor: pointer;
-}
-.checkboxLabelText {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
 }
 .submitBtn {
   display: inline-flex;
@@ -381,29 +205,6 @@
 .submitBtn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-.statusAlert {
-  padding: 14px 18px;
-  border-radius: 12px;
-  font-size: 14.5px;
-  font-weight: 600;
-  margin-top: 18px;
-  line-height: 1.4;
-}
-.statusSuccess {
-  background-color: var(--free-bg);
-  border: 1px solid var(--free);
-  color: var(--free);
-}
-.statusError {
-  background-color: #fde8e8;
-  border: 1px solid #f8b4b4;
-  color: #9b1c1c;
-}
-:global(html[data-theme='dark']) .statusError {
-  background-color: #2b1616;
-  border-color: #4a2121;
-  color: #fca5a5;
 }
 @media (max-width: 899px) {
   .page {
@@ -442,27 +243,9 @@
     padding: 20px 16px;
     border-radius: 18px;
   }
-  .criteriaGrid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
   .row {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-  .days {
-    gap: 6px;
-  }
-  .dayPill {
-    padding: 8px 12px;
-    font-size: 13px;
-  }
-  .radioGroup {
-    gap: 6px;
-  }
-  .radioPill {
-    padding: 7px 11px;
-    font-size: 12.5px;
   }
   .submitBtn {
     width: 100%;
