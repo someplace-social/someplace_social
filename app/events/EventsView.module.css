@@ -16,53 +16,6 @@
   box-sizing: border-box;
   padding: 28px 32px 0;
 }
-.alertBanner {
-  width: 100%;
-  background-color: #fde8e8;
-  border-bottom: 1px solid #f8b4b4;
-  padding: 10px 24px;
-  box-sizing: border-box;
-}
-:global(html[data-theme='dark']) .alertBanner {
-  background-color: #2b1616;
-  border-bottom: 1px solid #4a2121;
-}
-.alertBannerInner {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #991b1b;
-  line-height: 1.4;
-}
-:global(html[data-theme='dark']) .alertBannerInner {
-  color: #fca5a5;
-}
-.alertBannerIcon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: inherit;
-}
-.alertBannerText {
-  flex: 0 1 auto;
-}
-.alertBannerLink {
-  color: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: opacity 0.15s ease;
-}
-.alertBannerLink:hover {
-  opacity: 0.8;
-}
 .mainContent {
   flex: 1;
   width: 100%;
@@ -104,67 +57,6 @@
   line-height: 1.4;
   color: var(--text-subtle);
   margin: 0;
-}
-.dayListVertical {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 20px;
-}
-.dayBtnVertical {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 46px;
-  padding: 0 16px;
-  background-color: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  box-shadow: var(--shadow-sm);
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-.dayBtnVertical:hover {
-  background-color: var(--card-hover);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-sm);
-  color: var(--ink);
-}
-.dayBtnVerticalActive {
-  background-color: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-  font-weight: 700;
-  box-shadow: var(--shadow-md);
-}
-.dayBtnVerticalActive:hover {
-  background-color: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-.dayCountText {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.dayBtnVerticalActive .dayCountText {
-  color: var(--bg);
-  opacity: 0.85;
-}
-.mobileDaysGrid {
-  display: none;
-}
-.mobileDayNumAll {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: 13px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
 }
 .contentCol {
   flex: 999 1 520px;
@@ -216,13 +108,6 @@
   .heroWrapper {
     padding: 14px 16px 0;
   }
-  .alertBanner {
-    padding: 9px 16px;
-  }
-  .alertBannerInner {
-    font-size: 13.5px;
-    gap: 8px;
-  }
   .mainLayout {
     padding: 16px 16px 32px;
     flex-direction: column;
@@ -247,79 +132,6 @@
   .asideSubtitle {
     font-size: 13.5px;
     margin: 0 0 6px;
-  }
-  .dayListVertical {
-    display: none;
-  }
-  .mobileDaysGrid {
-    display: flex;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 6px;
-    margin-top: 6px;
-    width: 100%;
-    padding-bottom: 2px;
-  }
-  .mobileDaysGrid::-webkit-scrollbar {
-    display: none;
-  }
-  .mobileDayBtn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    flex: 1 0 calc((100% - 42px) / 8);
-    min-width: 48px;
-    min-height: 60px;
-    padding: 6px 2px;
-    border: 1.5px solid var(--line);
-    background: var(--card);
-    color: var(--ink);
-    border-radius: 10px;
-    font: inherit;
-    cursor: pointer;
-    flex-shrink: 0;
-    text-decoration: none;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  }
-  .mobileDayBtn:hover {
-    color: var(--ink);
-  }
-  .mobileDayBtnActive {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--bg);
-  }
-  .mobileDayBtnActive:hover {
-    color: var(--bg);
-  }
-  .mobileDayLabel {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    line-height: 1;
-  }
-  .mobileDayBtnActive .mobileDayLabel {
-    color: var(--bg);
-    opacity: 0.85;
-  }
-  .mobileDayNum {
-    font-family: var(--font-bricolage), system-ui, sans-serif;
-    font-weight: 800;
-    font-size: 19px;
-    line-height: 1.1;
-  }
-  .mobileDayCount {
-    font-size: 10.5px;
-    font-weight: 500;
-    color: var(--muted);
-    line-height: 1;
-  }
-  .mobileDayBtnActive .mobileDayCount {
-    color: var(--bg);
-    opacity: 0.85;
   }
   .contentCol {
     width: 100%;

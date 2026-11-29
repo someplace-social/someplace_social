@@ -92,13 +92,12 @@ export default function FilterDropdownGroup({
   onClearAreas,
 }: FilterDropdownGroupProps) {
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
-  const menuRefs = useRef<Partial<Record<MenuKey, HTMLDivElement | null>>>({});
+  const activeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!openMenu) return;
     function handleClickOutside(e: MouseEvent) {
-      const container = menuRefs.current[openMenu!];
-      if (container && !container.contains(e.target as Node)) {
+      if (activeRef.current && !activeRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
       }
     }
@@ -106,9 +105,6 @@ export default function FilterDropdownGroup({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [openMenu]);
 
-  const setRef = (key: MenuKey) => (el: HTMLDivElement | null) => {
-    menuRefs.current[key] = el;
-  };
   const toggleMenu = (key: MenuKey) => {
     setOpenMenu((prev) => (prev === key ? null : key));
   };
@@ -126,7 +122,7 @@ export default function FilterDropdownGroup({
         onToggleOpen={() => toggleMenu('age')}
         onToggleOption={onToggleAge}
         onClear={onClearAges}
-        containerRef={setRef('age')}
+        containerRef={openMenu === 'age' ? activeRef : undefined}
       />
       <FilterDropdown
         icon={activityIcon}
@@ -139,7 +135,7 @@ export default function FilterDropdownGroup({
         onToggleOpen={() => toggleMenu('activity')}
         onToggleOption={onToggleActivity}
         onClear={onClearActivities}
-        containerRef={setRef('activity')}
+        containerRef={openMenu === 'activity' ? activeRef : undefined}
       />
       <FilterDropdown
         icon={timeIcon}
@@ -152,7 +148,7 @@ export default function FilterDropdownGroup({
         onToggleOpen={() => toggleMenu('time')}
         onToggleOption={onToggleTime}
         onClear={onClearTimes}
-        containerRef={setRef('time')}
+        containerRef={openMenu === 'time' ? activeRef : undefined}
       />
       <FilterDropdown
         icon={<PinIcon strokeWidth={2.2} />}
@@ -165,7 +161,7 @@ export default function FilterDropdownGroup({
         onToggleOpen={() => toggleMenu('area')}
         onToggleOption={onToggleArea}
         onClear={onClearAreas}
-        containerRef={setRef('area')}
+        containerRef={openMenu === 'area' ? activeRef : undefined}
       />
       <PriceFilterDropdown
         priceConfig={priceConfig}
@@ -173,7 +169,7 @@ export default function FilterDropdownGroup({
         onPriceChange={onPriceChange}
         isOpen={openMenu === 'price'}
         onToggleOpen={() => toggleMenu('price')}
-        containerRef={setRef('price')}
+        containerRef={openMenu === 'price' ? activeRef : undefined}
         isMobile={isMobile}
       />
     </>

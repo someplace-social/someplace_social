@@ -1,0 +1,56 @@
+.alertBanner {
+  width: 100%;
+  background-color: #fde8e8;
+  border-bottom: 1px solid #f8b4b4;
+  padding: 10px 24px;
+  box-sizing: border-box;
+}
+:global(html[data-theme='dark']) .alertBanner {
+  background-color: #2b1616;
+  border-bottom: 1px solid #4a2121;
+}
+.alertBannerInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #991b1b;
+  line-height: 1.4;
+}
+:global(html[data-theme='dark']) .alertBannerInner {
+  color: #fca5a5;
+}
+.alertBannerIcon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.alertBannerText {
+  flex: 0 1 auto;
+}
+.alertBannerLink {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.15s ease;
+}
+.alertBannerLink:hover {
+  opacity: 0.8;
+}
+@media (max-width: 899px) {
+  .alertBanner {
+    padding: 9px 16px;
+  }
+  .alertBannerInner {
+    font-size: 13.5px;
+    gap: 8px;
+  }
+}

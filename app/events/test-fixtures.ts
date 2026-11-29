@@ -31,7 +31,6 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     about: '',
     notes: '',
     lastVerified: '',
-    database: '',
     ...overrides,
   };
 }

@@ -91,17 +91,6 @@
   overflow: hidden;
 }
 
-.hpField {
-  position: fixed;
-  left: -9999px;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .modalScrollArea {
   flex: 1 1 auto;
   min-height: 0;
@@ -286,31 +275,6 @@
 .modalCancelBtn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.statusAlert {
-  padding: 12px 14px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.statusSuccess {
-  background-color: var(--free-bg);
-  border: 1px solid var(--free);
-  color: var(--free);
-}
-
-.statusError {
-  background-color: #fde8e8;
-  border: 1px solid #f8b4b4;
-  color: #9b1c1c;
-}
-
-:global(html[data-theme='dark']) .statusError {
-  background-color: #2b1616;
-  border-color: #4a2121;
-  color: #fca5a5;
 }
 
 @media (max-width: 600px) {

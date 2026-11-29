@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { CITIES } from '../lib/cities';
 import {
   buildGoogleCalendarUrl,
+  resolveCalendarOccurrence,
+} from './calendar-helpers';
+import {
   buildIcsContent,
   foldIcsLine,
   getIcsFilename,
-  resolveCalendarOccurrence,
   zonedLocalToUtc,
-} from './calendar-helpers';
+} from './ics-helpers';
 import { makeEvent } from './test-fixtures';
 
 const jan2Fri = new Date(2026, 0, 2);
@@ -35,7 +37,6 @@ describe('calendar helpers (Google Calendar, ICS & copy summary)', () => {
       url1Notes: 'secret-verification-note',
       url2: 'meetup.com/group',
       url2Notes: 'secret-url2-note',
-      database: 'Medellin Sheet Row 44',
       activities: ['Games', 'Language exchange'],
     });
     const details = resolveCalendarOccurrence(
@@ -77,7 +78,6 @@ describe('calendar helpers (Google Calendar, ICS & copy summary)', () => {
     );
     assert.equal(desc.includes('secret-verification-note'), false);
     assert.equal(desc.includes('secret-url2-note'), false);
-    assert.equal(desc.includes('Medellin Sheet Row 44'), false);
     assert.equal(desc.includes('MED014'), false);
 
     const urlContactDetails = resolveCalendarOccurrence(
@@ -186,9 +186,7 @@ describe('calendar helpers (Google Calendar, ICS & copy summary)', () => {
     assert.equal(ics.includes('SUMMARY:Salsa\\, Bachata\\; & Café Night'), true);
     assert.equal(ics.includes('Bring friends\\, water\\;\\nMeet upstairs in Medellín.'), true);
 
-    const folded = foldIcsLine(
-      `DESCRIPTION:${'Medellín '.repeat(15)}`
-    );
+    const folded = foldIcsLine(`DESCRIPTION:${'Medellín '.repeat(15)}`);
     const encoder = new TextEncoder();
     for (const part of folded.split('\r\n')) {
       assert.equal(encoder.encode(part).length <= 75, true);

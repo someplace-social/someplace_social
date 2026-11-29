@@ -1,6 +1,6 @@
 'use client';
 import { memo } from 'react';
-import styles from '../EventsView.module.css';
+import styles from './DayPicker.module.css';
 
 const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -22,12 +22,10 @@ function DayPicker({
   citySlug,
 }: DayPickerProps) {
   const allEventsIdx = rollingWeek.length;
-  const getCount = (idx: number) => {
-    if (idx === allEventsIdx) {
-      return allEventsCount ?? dayCounts?.[allEventsIdx] ?? 0;
-    }
-    return dayCounts?.[idx] ?? 0;
-  };
+  const getCount = (idx: number) =>
+    idx === allEventsIdx
+      ? allEventsCount ?? dayCounts?.[allEventsIdx] ?? 0
+      : dayCounts?.[idx] ?? 0;
 
   const isAllEventsSelected = activeDayIdx === allEventsIdx;
   const allCount = getCount(allEventsIdx);
@@ -41,7 +39,6 @@ function DayPicker({
             idx === 0
               ? 'Today'
               : `${DAY_NAMES_SHORT[day.getDay()]} ${day.getDate()}`;
-          const count = getCount(idx);
           const isSelected = idx === activeDayIdx;
           return (
             <button
@@ -54,7 +51,7 @@ function DayPicker({
               onClick={() => onSelectDay(idx)}
             >
               <span>{label}</span>
-              <span className={styles.dayCountText}>{count} events</span>
+              <span className={styles.dayCountText}>{getCount(idx)} events</span>
             </button>
           );
         })}
@@ -73,10 +70,10 @@ function DayPicker({
           <span className={styles.dayCountText}>{allCount} events</span>
         </a>
       </div>
+
       <div className={styles.mobileDaysGrid} role="group" aria-label="Pick day">
         {rollingWeek.map((day, idx) => {
           const dayShort = idx === 0 ? 'Today' : DAY_NAMES_SHORT[day.getDay()];
-          const count = getCount(idx);
           const isSelected = idx === activeDayIdx;
           return (
             <button
@@ -90,7 +87,7 @@ function DayPicker({
             >
               <span className={styles.mobileDayLabel}>{dayShort}</span>
               <span className={styles.mobileDayNum}>{day.getDate()}</span>
-              <span className={styles.mobileDayCount}>{count}</span>
+              <span className={styles.mobileDayCount}>{getCount(idx)}</span>
             </button>
           );
         })}
