@@ -81,10 +81,10 @@ export function formatPriceValue(val: number, config: CityPriceConfig): string {
 }
 
 export function formatPriceReadout(val: number, config: CityPriceConfig): string {
-  if (val === 0) return 'Free / donation';
-  if (val >= config.maxPrice) return 'Any price';
-  if (val === config.underValue) return config.underLabel;
-  return `Up to ${formatPriceValue(val, config)}`;
+  if (val <= 0 || config.maxPrice <= 0) return 'Free / donation';
+  const capped = Math.min(val, config.maxPrice);
+  if (capped === config.underValue) return config.underLabel;
+  return `Up to ${formatPriceValue(capped, config)}`;
 }
 
 export function getEffectivePriceConfig(

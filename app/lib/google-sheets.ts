@@ -119,6 +119,32 @@ function splitCommaList(value: string): string[] {
   return value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
 }
 
+function normalizeMedellinText(text: string): string {
+  if (!text) return text;
+  return text.replace(
+    /(^|[\s,(["'“‘-])medellin(?=$|[\s,)\]”’"';:!?-]|\.(?:\s|$))/gi,
+    '$1Medellín'
+  );
+}
+
+function normalizeOrganizerName(raw: string): string {
+  if (!raw) return raw;
+  const trimmed = raw.trim();
+  const hostedMatch = trimmed.match(/^(hosted\s+by\s+)(.+)$/i);
+  const prefix = hostedMatch ? hostedMatch[1] : '';
+  const body = (hostedMatch ? hostedMatch[2] : trimmed).trim();
+  if (
+    !body ||
+    body.startsWith('@') ||
+    /\.[a-z]{2,}/i.test(body) ||
+    /^https?:\/\//i.test(body)
+  ) {
+    return trimmed;
+  }
+  const fixedBody = body.replace(/^[a-z\u00e0-\u00ff]/, (ch) => ch.toUpperCase());
+  return prefix ? `${prefix}${fixedBody}` : fixedBody;
+}
+
 function resolveCityConfig(cityOrTab?: CityConfig | string): CityConfig {
   if (typeof cityOrTab === 'string') {
     return (
@@ -185,6 +211,11 @@ export async function getEvents(
       return [];
     }
 
+    const isMedellin =
+      cityConfig.slug === 'medellin-colombia' ||
+      cityConfig.countryCode === 'CO' ||
+      cityConfig.sheetTab.toLowerCase() === 'medellin';
+
     const cleanCell = (cell: string): string => {
       const trimmed = (cell || '').trim();
       return trimmed.toLowerCase() === 'x' ? '' : trimmed;
@@ -200,6 +231,8 @@ export async function getEvents(
           const colIdx = headerIndexMap[field];
           return colIdx !== undefined && colIdx < row.length ? cleanCell(row[colIdx]) : '';
         };
+        const formatText = (val: string): string =>
+          isMedellin ? normalizeMedellinText(val) : val;
 
         const uniqueAges = dedupeStrings(splitCommaList(getValue('age')));
         const rawActivity = getValue('activity');
@@ -212,13 +245,13 @@ export async function getEvents(
 
         return {
           id: getValue('id'),
-          title: getValue('title'),
-          venue: getValue('venue'),
+          title: formatText(getValue('title')),
+          venue: formatText(getValue('venue')),
           venueUrl: getValue('venueUrl'),
-          organization: getValue('organization'),
+          organization: normalizeOrganizerName(formatText(getValue('organization'))),
           organizerUrl: getValue('organizerUrl'),
-          location: getValue('location'),
-          area: getValue('area'),
+          location: formatText(getValue('location')),
+          area: formatText(getValue('area')),
           age: uniqueAges.join(', '),
           ages: uniqueAges,
           activity: uniqueActs.join(', '),
@@ -237,8 +270,8 @@ export async function getEvents(
           url1Notes: getValue('url1Notes'),
           url2: getValue('url2'),
           url2Notes: getValue('url2Notes'),
-          about: getValue('about'),
-          notes: getValue('notes'),
+          about: formatText(getValue('about')),
+          notes: formatText(getValue('notes')),
           lastVerified: getValue('lastVerified'),
         };
       })

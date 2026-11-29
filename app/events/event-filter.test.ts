@@ -268,4 +268,50 @@ describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time
       ['MDE0025', 'MDE0142', 'MDE0056']
     );
   });
+
+  it('filters by selectedAreas strictly on event.area and preserves area on matching events', () => {
+    const rollingWeek = [
+      new Date(2026, 0, 5),
+      new Date(2026, 0, 6),
+      new Date(2026, 0, 7),
+      new Date(2026, 0, 8),
+      new Date(2026, 0, 9),
+      new Date(2026, 0, 10),
+      new Date(2026, 0, 11),
+    ];
+    const copConfig = CITIES['medellin-colombia'].priceConfig!;
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+    const events = [
+      makeEvent({ id: 'MDE1-mon', title: 'Muévete Salsa', dayOfWeek: 'Mon', area: 'Buenos Aires' }),
+      makeEvent({ id: 'MDE1-wed', title: 'Muévete Salsa', dayOfWeek: 'Wed', area: 'Buenos Aires' }),
+      makeEvent({
+        id: 'MDE2-mon',
+        title: 'Muévete Salsa Unlabeled',
+        dayOfWeek: 'Mon',
+        area: '',
+        location: 'Parque de Buenos Aires',
+      }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'COP');
+
+    const byArea = filterAndCountEvents(
+      indexed,
+      7,
+      copConfig.maxPrice,
+      copConfig,
+      [],
+      [],
+      [],
+      ['Buenos Aires'],
+      '',
+      timeGroups
+    );
+    assert.deepEqual(
+      byArea.currentList.map((e) => ({ id: e.id, area: e.area })),
+      [
+        { id: 'MDE1-mon', area: 'Buenos Aires' },
+        { id: 'MDE1-wed', area: 'Buenos Aires' },
+      ]
+    );
+  });
 });

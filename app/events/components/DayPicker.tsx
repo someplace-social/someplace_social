@@ -4,6 +4,10 @@ import styles from './DayPicker.module.css';
 
 const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+function formatEventCount(count: number): string {
+  return `${count} ${count === 1 ? 'event' : 'events'}`;
+}
+
 interface DayPickerProps {
   rollingWeek: Date[];
   activeDayIdx: number;
@@ -51,7 +55,9 @@ function DayPicker({
               onClick={() => onSelectDay(idx)}
             >
               <span>{label}</span>
-              <span className={styles.dayCountText}>{getCount(idx)} events</span>
+              <span className={styles.dayCountText}>
+                {formatEventCount(getCount(idx))}
+              </span>
             </button>
           );
         })}
@@ -67,7 +73,7 @@ function DayPicker({
           }}
         >
           <span>All Events</span>
-          <span className={styles.dayCountText}>{allCount} events</span>
+          <span className={styles.dayCountText}>{formatEventCount(allCount)}</span>
         </a>
       </div>
 

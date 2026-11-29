@@ -46,9 +46,9 @@ export const CITIES: Record<string, CityConfig> = {
     sheetTab: 'Medellin',
     sheetGid: '0',
     spreadsheetId: MAIN_SPREADSHEET_ID,
-    introTitle: 'Medellin Community Listings',
+    introTitle: 'Medellín Community Listings',
     introDescription:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellin, Colombia.',
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellín, Colombia.',
     priceConfig: {
       currencyCode: 'COP',
       currencySymbol: '$',
@@ -56,7 +56,7 @@ export const CITIES: Record<string, CityConfig> = {
       maxPrice: 100,
       step: 5,
       underValue: 20,
-      underLabel: 'Under 20k',
+      underLabel: 'Up to 20k',
       midLabel: '50k',
     },
   },
@@ -80,7 +80,7 @@ export const CITIES: Record<string, CityConfig> = {
       maxPrice: 50,
       step: 5,
       underValue: 10,
-      underLabel: 'Under $10',
+      underLabel: 'Up to $10',
       midLabel: '$25',
     },
     alertBanner: {
@@ -98,7 +98,7 @@ export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
   maxPrice: 50,
   step: 5,
   underValue: 10,
-  underLabel: 'Under $10',
+  underLabel: 'Up to $10',
   midLabel: '$25',
 };
 

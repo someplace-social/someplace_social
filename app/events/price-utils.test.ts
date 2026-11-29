@@ -43,8 +43,8 @@ describe('getEffectivePriceConfig & formatPriceReadout', () => {
     assert.equal(usdEffective.maxPrice, 20);
     assert.equal(usdEffective.step, 5);
     assert.equal(usdEffective.midLabel, '$10');
-    assert.equal(formatPriceReadout(20, usdEffective), 'Any price');
-    assert.equal(formatPriceReadout(10, usdEffective), 'Under $10');
+    assert.equal(formatPriceReadout(20, usdEffective), 'Up to $20');
+    assert.equal(formatPriceReadout(10, usdEffective), 'Up to $10');
 
     const copConfig = CITIES['medellin-colombia'].priceConfig!;
     const copEffective = getEffectivePriceConfig(copConfig, [
@@ -55,6 +55,8 @@ describe('getEffectivePriceConfig & formatPriceReadout', () => {
     assert.equal(copEffective.maxPrice, 60);
     assert.equal(copEffective.step, 5);
     assert.equal(copEffective.midLabel, '30k');
+    assert.equal(formatPriceReadout(60, copEffective), 'Up to 60k');
+    assert.equal(formatPriceReadout(20, copEffective), 'Up to 20k');
   });
 
   it('adjusts step to 1 when the highest price is not divisible by default step or is small', () => {
@@ -85,6 +87,7 @@ describe('getEffectivePriceConfig & formatPriceReadout', () => {
     ]);
     assert.equal(decimalMax.maxPrice, 15);
     assert.equal(decimalMax.maxPrice <= 15.5, true);
+    assert.equal(formatPriceReadout(15, decimalMax), 'Up to $15');
 
     const allFree = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
       { parsedPrice: 0 },
@@ -96,6 +99,6 @@ describe('getEffectivePriceConfig & formatPriceReadout', () => {
     const maxEqualsUnder = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
       { parsedPrice: 10 },
     ]);
-    assert.equal(formatPriceReadout(10, maxEqualsUnder), 'Any price');
+    assert.equal(formatPriceReadout(10, maxEqualsUnder), 'Up to $10');
   });
 });

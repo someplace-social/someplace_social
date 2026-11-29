@@ -150,7 +150,7 @@ export default function PriceFilterDropdown({
                 <div className={styles.sliderLabelsRow} aria-hidden="true">
                   <span>Free</span>
                   {priceConfig.maxPrice >= 2 && <span>{priceConfig.midLabel}</span>}
-                  <span>Any</span>
+                  <span>{formatPriceValue(priceConfig.maxPrice, priceConfig)}</span>
                 </div>
               </div>
             </>
