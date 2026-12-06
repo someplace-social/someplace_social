@@ -2,6 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
 import {
+  doesRowMatchCity,
+  matchPageDescriptionBySlug,
+  parsePageDescriptionRows,
+} from '../lib/page-descriptions';
+import {
   buildFilterSearchParams,
   hasAnySearchParams,
   getSingleFilterLandingHref,
@@ -63,6 +68,31 @@ describe('filter URL serialization and Page Descriptions spec parsing', () => {
         tab: null,
       }
     );
+  });
+
+  it('distinguishes blank-Filters page copy rows (Home|home, main) from curated landing pages', () => {
+    const rows = parsePageDescriptionRows([
+      ['City', 'Slug', 'Title', 'H1', 'Intro', 'Filters'],
+      ['Home', 'home', 'Someplace Social | Regular Things To Do Near You', 'Regular things to do, all in one place.', 'Find weekly stuff to do happening near you.', ''],
+      ['Fort Collins', 'main', 'Fort Collins Events & Activities This Week | Someplace Social', 'Fort Collins Events & Activities This Week', 'Regular community events in Fort Collins.'],
+      ['Medellin', 'main', 'Medellín Events & Activities This Week | Someplace Social', 'Medellín Community Listings', 'Regular community events in Medellín.', ''],
+      ['Fort Collins', 'trivia', 'Trivia Nights in Fort Collins | Someplace Social', 'Trivia Nights in Fort Collins', 'Trivia nights across town.', 'Activity=Trivia'],
+    ]);
+
+    assert.equal(rows.length, 4);
+    assert.equal(rows[0].isLandingPage, false);
+    assert.equal(rows[1].isLandingPage, false);
+    assert.equal(rows[2].isLandingPage, false);
+    assert.equal(rows[3].isLandingPage, true);
+
+    const focoLanding = rows.filter(
+      (r) => r.isLandingPage && doesRowMatchCity(r.city, CITIES['fort-collins-colorado'])
+    );
+    assert.equal(focoLanding.length, 1);
+    assert.equal(focoLanding[0].slug, 'trivia');
+    assert.equal(matchPageDescriptionBySlug(rows, 'main'), null);
+    assert.equal(matchPageDescriptionBySlug(rows, 'home'), null);
+    assert.equal(matchPageDescriptionBySlug(rows, 'trivia')?.h1, 'Trivia Nights in Fort Collins');
   });
 
   it('round-trips query parameter state for multi-filters, free price, and search text', () => {

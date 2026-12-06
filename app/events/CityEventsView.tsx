@@ -24,6 +24,7 @@ interface CityEventsViewProps {
   initialFilters?: EventFilterState;
   landingPages?: PageDescription[];
   activeLandingPage?: PageDescription | null;
+  mainPageCopy?: PageDescription | null;
 }
 
 export default function CityEventsView({
@@ -34,6 +35,7 @@ export default function CityEventsView({
   initialFilters,
   landingPages = [],
   activeLandingPage = null,
+  mainPageCopy = null,
 }: CityEventsViewProps) {
   const [editModalEvent, setEditModalEvent] = useState<Event | null>(null);
   const state = useCityEventsState(city, initialEvents, {
@@ -50,10 +52,14 @@ export default function CityEventsView({
         <CityHeroCard
           cityName={city.name}
           introTitle={
-            activeLandingPage ? activeLandingPage.h1 : city.introTitle
+            activeLandingPage
+              ? activeLandingPage.h1
+              : mainPageCopy?.h1 || city.introTitle
           }
           introDescription={
-            activeLandingPage ? activeLandingPage.intro : city.introDescription
+            activeLandingPage
+              ? activeLandingPage.intro
+              : mainPageCopy?.intro || city.introDescription
           }
           eventCount={
             activeLandingPage ? state.allCount : initialEvents.length

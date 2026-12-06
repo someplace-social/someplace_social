@@ -1,7 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL, getAllCities } from './lib/cities';
 import { getEvents } from './lib/google-sheets';
-import { getPageDescriptionsForCity } from './lib/page-descriptions';
+import {
+  doesRowMatchCity,
+  getAllPageDescriptions,
+} from './lib/page-descriptions';
 import { getLastUpdatedFromEvents, parseLastUpdatedDate } from './events/date-utils';
 import { getEventSlug } from './events/slug-utils';
 
@@ -11,21 +14,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_URL;
   const cities = getAllCities();
 
-  const cityData = await Promise.all(
-    cities.map(async (city) => {
-      const [events, pageDescriptions] = await Promise.all([
-        getEvents(city, 3600),
-        getPageDescriptionsForCity(city, 3600),
-      ]);
-      const lastUpdatedRaw = getLastUpdatedFromEvents(events);
-      return {
-        citySlug: city.slug,
-        events,
-        pageDescriptions,
-        lastModified: parseLastUpdatedDate(lastUpdatedRaw),
-      };
-    })
-  );
+  const [allPageDescriptions, cityData] = await Promise.all([
+    getAllPageDescriptions(3600),
+    Promise.all(
+      cities.map(async (city) => {
+        const events = await getEvents(city, 3600);
+        const lastUpdatedRaw = getLastUpdatedFromEvents(events);
+        return {
+          city,
+          citySlug: city.slug,
+          events,
+          lastModified: parseLastUpdatedDate(lastUpdatedRaw),
+        };
+      })
+    ),
+  ]);
 
   const cityUrls: MetadataRoute.Sitemap = cityData.flatMap(
     ({ citySlug, lastModified }) => [
@@ -41,8 +44,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const seenLandingUrls = new Set<string>();
   const landingUrls: MetadataRoute.Sitemap = [];
-  for (const { citySlug, pageDescriptions, lastModified } of cityData) {
-    for (const page of pageDescriptions) {
+  for (const { city, citySlug, lastModified } of cityData) {
+    for (const page of allPageDescriptions) {
+      if (!page.isLandingPage || !doesRowMatchCity(page.city, city)) continue;
       const url = `${baseUrl}/${citySlug}/events/${page.slug}`;
       if (seenLandingUrls.has(url)) continue;
       seenLandingUrls.add(url);

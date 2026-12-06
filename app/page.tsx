@@ -1,41 +1,51 @@
 import type { Metadata } from 'next';
 import { SITE_URL } from './lib/cities';
+import { getHomePageCopy } from './lib/page-descriptions';
 import HomeView from './components/HomeView';
 
-export const revalidate = 3600;
+export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'Someplace Social | Regular Things To Do Near You',
-  description:
-    'Free, ad-free guide to recurring local events: language exchanges, trivia, dance classes, run clubs and more in Medellín and Fort Collins.',
-  alternates: {
-    canonical: '/',
-  },
-  openGraph: {
-    title: 'Someplace Social | Regular Things To Do Near You',
-    description:
-      'Free, ad-free guide to recurring local events: language exchanges, trivia, dance classes, run clubs and more in Medellín and Fort Collins.',
-    url: '/',
-    siteName: 'Someplace Social',
-    locale: 'en_US',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Someplace Social | Regular Things To Do Near You',
-    description:
-      'Free, ad-free guide to recurring local events: language exchanges, trivia, dance classes, run clubs and more in Medellín and Fort Collins.',
-  },
-};
+const DEFAULT_HOME_TITLE = 'Someplace Social | Regular Things To Do Near You';
+const DEFAULT_HOME_DESCRIPTION =
+  'Free, ad-free guide to recurring local events: language exchanges, trivia, dance classes, run clubs and more in Medellín and Fort Collins.';
 
-export default function Home() {
+export async function generateMetadata(): Promise<Metadata> {
+  const homeCopy = await getHomePageCopy(60);
+  const title = homeCopy?.title || DEFAULT_HOME_TITLE;
+  const description = homeCopy?.intro || DEFAULT_HOME_DESCRIPTION;
+
+  return {
+    title: { absolute: title },
+    description,
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title,
+      description,
+      url: '/',
+      siteName: 'Someplace Social',
+      locale: 'en_US',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  };
+}
+
+export default async function Home() {
+  const homeCopy = await getHomePageCopy(60);
+  const description = homeCopy?.intro || DEFAULT_HOME_DESCRIPTION;
+
   const websiteJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Someplace Social',
     url: SITE_URL,
-    description:
-      'Free, ad-free guide to recurring local events: language exchanges, trivia, dance classes, run clubs and more in Medellín and Fort Collins.',
+    description,
   };
 
   return (
@@ -46,7 +56,7 @@ export default function Home() {
           __html: JSON.stringify(websiteJsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <HomeView />
+      <HomeView h1={homeCopy?.h1} intro={homeCopy?.intro} />
     </>
   );
 }

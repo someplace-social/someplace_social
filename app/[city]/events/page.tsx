@@ -7,7 +7,7 @@ import {
   getCityPriceConfig,
 } from '../../lib/cities';
 import { getEvents } from '../../lib/google-sheets';
-import { getPageDescriptionsForCity } from '../../lib/page-descriptions';
+import { getCityPageDescriptions } from '../../lib/page-descriptions';
 import { getLastUpdatedFromEvents } from '../../events/date-utils';
 import {
   hasAnySearchParams,
@@ -41,13 +41,23 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
+
+  const { mainCopy } = await getCityPageDescriptions(city, 60);
+  const basePath = `/${city.slug}/events`;
+
+  const fallbackTitle = `${city.name} Events & Activities This Week`;
   const title = isAllTab
     ? `All ${city.name} Events & Activities · Full Directory`
-    : `${city.name} Events & Activities This Week`;
+    : mainCopy?.title
+    ? { absolute: mainCopy.title }
+    : fallbackTitle;
+  const fullTitle = isAllTab
+    ? `All ${city.name} Events & Activities · Full Directory | Someplace Social`
+    : mainCopy?.title || `${fallbackTitle} | Someplace Social`;
   const description = isAllTab
     ? `Complete directory of all weekly community events, recurring meetups, classes, and social gatherings in ${city.heroLocation}.`
-    : `Weekly community events, classes, and social activities in ${city.heroLocation}. Free and affordable group gatherings.`;
-  const basePath = `/${city.slug}/events`;
+    : mainCopy?.intro ||
+      `Weekly community events, classes, and social activities in ${city.heroLocation}. Free and affordable group gatherings.`;
 
   return {
     title,
@@ -56,7 +66,7 @@ export async function generateMetadata({
       canonical: basePath,
     },
     openGraph: {
-      title: `${title} | Someplace Social`,
+      title: fullTitle,
       description,
       url: basePath,
       siteName: 'Someplace Social',
@@ -64,7 +74,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} | Someplace Social`,
+      title: fullTitle,
       description,
     },
     robots: hasQueryParams
@@ -98,9 +108,9 @@ export default async function CityEventsPage({ params, searchParams }: PageProps
     permanentRedirect(`/${city.slug}/events`);
   }
 
-  const [events, pageDescriptions] = await Promise.all([
+  const [events, { mainCopy, landingPages }] = await Promise.all([
     getEvents(city, 60),
-    getPageDescriptionsForCity(city, 60),
+    getCityPageDescriptions(city, 60),
   ]);
   const lastUpdated = getLastUpdatedFromEvents(events);
   const initialFilters = parseFilterQueryParams(
@@ -143,7 +153,8 @@ export default async function CityEventsPage({ params, searchParams }: PageProps
         lastUpdated={lastUpdated}
         initialTab={sParams?.tab === 'all' ? 'all' : undefined}
         initialFilters={initialFilters}
-        landingPages={pageDescriptions}
+        landingPages={landingPages}
+        mainPageCopy={mainCopy}
       />
     </>
   );

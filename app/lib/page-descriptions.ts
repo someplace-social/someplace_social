@@ -1,5 +1,6 @@
 import {
   type EventFilterState,
+  createEmptyFilterState,
   parseFiltersSpec,
 } from '../events/filter-url-utils';
 import {
@@ -20,6 +21,7 @@ export type PageDescription = {
   intro: string;
   filtersRaw: string;
   filters: EventFilterState;
+  isLandingPage: boolean;
 };
 
 const HEADER_ALIASES: Record<string, string[]> = {
@@ -68,6 +70,73 @@ export function doesRowMatchCity(rowCity: string, city: CityConfig): boolean {
   );
 }
 
+export function parsePageDescriptionRows(rows: string[][]): PageDescription[] {
+  if (rows.length < 2) {
+    return [];
+  }
+
+  const headerRow = rows[0].map(normalizeHeader);
+  const headerIndexMap: Record<string, number> = {};
+  for (const field of Object.keys(HEADER_ALIASES)) {
+    const idx = headerRow.findIndex((h) => HEADER_ALIASES[field].includes(h));
+    if (idx !== -1) {
+      headerIndexMap[field] = idx;
+    }
+  }
+
+  if (
+    headerIndexMap.city === undefined ||
+    headerIndexMap.slug === undefined ||
+    headerIndexMap.filters === undefined
+  ) {
+    return [];
+  }
+
+  const parsed: PageDescription[] = [];
+  const seenKeys = new Set<string>();
+
+  for (const row of rows.slice(1)) {
+    const getVal = (field: string): string => {
+      const idx = headerIndexMap[field];
+      return idx !== undefined && idx < row.length ? (row[idx] || '').trim() : '';
+    };
+
+    const city = getVal('city');
+    const slug = normalizeLandingSlug(getVal('slug'));
+    const title = getVal('title');
+    const h1 = getVal('h1') || title;
+    const intro = getVal('intro');
+    const filtersRaw = getVal('filters');
+
+    if (!city || !slug || slug.includes('/') || (!title && !h1)) {
+      continue;
+    }
+
+    const dedupeKey = `${normalizeCityKey(city)}:${slug}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
+    const matchedCity = findCityForIdentifier(city);
+    const priceConfig = getCityPriceConfig(matchedCity);
+    const isLandingPage = Boolean(filtersRaw);
+
+    parsed.push({
+      city,
+      slug,
+      title: title || h1,
+      h1: h1 || title,
+      intro,
+      filtersRaw,
+      filters: isLandingPage
+        ? parseFiltersSpec(filtersRaw, priceConfig)
+        : createEmptyFilterState(),
+      isLandingPage,
+    });
+  }
+
+  return parsed;
+}
+
 export async function getAllPageDescriptions(
   revalidateSeconds: number = 60
 ): Promise<PageDescription[]> {
@@ -79,78 +148,54 @@ export async function getAllPageDescriptions(
       },
       revalidateSeconds
     );
-    if (rows.length < 2) {
-      return [];
-    }
-
-    const headerRow = rows[0].map(normalizeHeader);
-    const headerIndexMap: Record<string, number> = {};
-    for (const field of Object.keys(HEADER_ALIASES)) {
-      const idx = headerRow.findIndex((h) => HEADER_ALIASES[field].includes(h));
-      if (idx !== -1) {
-        headerIndexMap[field] = idx;
-      }
-    }
-
-    if (
-      headerIndexMap.city === undefined ||
-      headerIndexMap.slug === undefined ||
-      headerIndexMap.filters === undefined
-    ) {
-      return [];
-    }
-
-    const parsed: PageDescription[] = [];
-    const seenKeys = new Set<string>();
-
-    for (const row of rows.slice(1)) {
-      const getVal = (field: string): string => {
-        const idx = headerIndexMap[field];
-        return idx !== undefined && idx < row.length ? (row[idx] || '').trim() : '';
-      };
-
-      const city = getVal('city');
-      const slug = normalizeLandingSlug(getVal('slug'));
-      const title = getVal('title');
-      const h1 = getVal('h1') || title;
-      const intro = getVal('intro');
-      const filtersRaw = getVal('filters');
-
-      if (!city || !slug || slug.includes('/') || !filtersRaw || (!title && !h1)) {
-        continue;
-      }
-
-      const dedupeKey = `${normalizeCityKey(city)}:${slug}`;
-      if (seenKeys.has(dedupeKey)) continue;
-      seenKeys.add(dedupeKey);
-
-      const matchedCity = findCityForIdentifier(city);
-      const priceConfig = getCityPriceConfig(matchedCity);
-
-      parsed.push({
-        city,
-        slug,
-        title: title || h1,
-        h1: h1 || title,
-        intro,
-        filtersRaw,
-        filters: parseFiltersSpec(filtersRaw, priceConfig),
-      });
-    }
-
-    return parsed;
+    return parsePageDescriptionRows(rows);
   } catch (error) {
     console.warn('[Someplace Social] Failed to fetch Page Descriptions:', error);
     return [];
   }
 }
 
+export async function getHomePageCopy(
+  revalidateSeconds: number = 60
+): Promise<PageDescription | null> {
+  const all = await getAllPageDescriptions(revalidateSeconds);
+  return (
+    all.find(
+      (row) =>
+        !row.isLandingPage &&
+        normalizeCityKey(row.city) === 'home' &&
+        row.slug === 'home'
+    ) ??
+    all.find(
+      (row) => !row.isLandingPage && normalizeCityKey(row.city) === 'home'
+    ) ??
+    null
+  );
+}
+
+export async function getCityPageDescriptions(
+  city: CityConfig,
+  revalidateSeconds: number = 60
+): Promise<{
+  mainCopy: PageDescription | null;
+  landingPages: PageDescription[];
+}> {
+  const all = await getAllPageDescriptions(revalidateSeconds);
+  const cityRows = all.filter((row) => doesRowMatchCity(row.city, city));
+  const mainCopy =
+    cityRows.find((row) => !row.isLandingPage && row.slug === 'main') ??
+    cityRows.find((row) => !row.isLandingPage) ??
+    null;
+  const landingPages = cityRows.filter((row) => row.isLandingPage);
+  return { mainCopy, landingPages };
+}
+
 export async function getPageDescriptionsForCity(
   city: CityConfig,
   revalidateSeconds: number = 60
 ): Promise<PageDescription[]> {
-  const all = await getAllPageDescriptions(revalidateSeconds);
-  return all.filter((row) => doesRowMatchCity(row.city, city));
+  const { landingPages } = await getCityPageDescriptions(city, revalidateSeconds);
+  return landingPages;
 }
 
 export function matchPageDescriptionBySlug(
@@ -165,5 +210,5 @@ export function matchPageDescriptionBySlug(
   }
   const normalized = normalizeLandingSlug(decoded);
   if (!normalized) return null;
-  return rows.find((row) => row.slug === normalized) ?? null;
+  return rows.find((row) => row.isLandingPage && row.slug === normalized) ?? null;
 }

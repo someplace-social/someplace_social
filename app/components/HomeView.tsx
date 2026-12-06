@@ -3,7 +3,12 @@ import Header from './Header';
 import Footer from './Footer';
 import styles from '../Home.module.css';
 
-export default function HomeView() {
+interface HomeViewProps {
+  h1?: string;
+  intro?: string;
+}
+
+export default function HomeView({ h1, intro }: HomeViewProps) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header />
@@ -11,10 +16,11 @@ export default function HomeView() {
         <section className={styles.hero}>
           <p className={styles.tag}>Free. No ads. Updated every week</p>
           <h1 className={styles.heroTitle}>
-            Regular things to do, all in one place.
+            {h1 || 'Regular things to do, all in one place.'}
           </h1>
           <p className={styles.lead}>
-            Find weekly stuff to do happening near you. Trivia, dance lessons, board games, language practice, open mics, book clubs, arts, comedy, karaoke, and more.
+            {intro ||
+              'Find weekly stuff to do happening near you. Trivia, dance lessons, board games, language practice, open mics, book clubs, arts, comedy, karaoke, and more.'}
           </p>
           <div className={styles.btns}>
             <Link
