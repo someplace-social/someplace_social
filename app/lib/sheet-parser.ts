@@ -18,12 +18,15 @@ function getFetchOptions(revalidateSeconds: number = 30): RequestInit {
   return { next: { revalidate: revalidateSeconds }, signal };
 }
 
-export function getCandidateUrls(
-  city: CityConfig,
-  discoveredGid: string | null
+export function getTabCandidateUrls(
+  spreadsheetId: string,
+  sheetTab: string,
+  sheetGid?: string,
+  csvUrl?: string,
+  discoveredGid: string | null = null
 ): string[] {
-  if (city.csvUrl) return [city.csvUrl];
-  const targetId = city.spreadsheetId || MAIN_SPREADSHEET_ID;
+  if (csvUrl) return [csvUrl];
+  const targetId = spreadsheetId || MAIN_SPREADSHEET_ID;
   const urls: string[] = [];
   const addUrl = (url: string) => {
     if (!urls.includes(url)) {
@@ -35,23 +38,36 @@ export function getCandidateUrls(
       `https://docs.google.com/spreadsheets/d/${targetId}/export?format=csv&gid=${discoveredGid}`
     );
   }
-  if (city.sheetGid) {
+  if (sheetGid) {
     addUrl(
-      `https://docs.google.com/spreadsheets/d/${targetId}/export?format=csv&gid=${city.sheetGid}`
+      `https://docs.google.com/spreadsheets/d/${targetId}/export?format=csv&gid=${sheetGid}`
     );
   }
   addUrl(
     `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
-      city.sheetTab
+      sheetTab
     )}`
   );
-  const fallbackGid = discoveredGid || city.sheetGid;
+  const fallbackGid = discoveredGid || sheetGid;
   if (fallbackGid) {
     addUrl(
       `https://docs.google.com/spreadsheets/d/${targetId}/gviz/tq?tqx=out:csv&gid=${fallbackGid}`
     );
   }
   return urls;
+}
+
+export function getCandidateUrls(
+  city: CityConfig,
+  discoveredGid: string | null
+): string[] {
+  return getTabCandidateUrls(
+    city.spreadsheetId || MAIN_SPREADSHEET_ID,
+    city.sheetTab,
+    city.sheetGid,
+    city.csvUrl,
+    discoveredGid
+  );
 }
 
 function parseCsv(csvText: string): string[][] {
@@ -246,4 +262,55 @@ export async function discoverTabGid(
     );
     return null;
   }
+}
+
+export async function fetchSheetTabRows(
+  options: {
+    spreadsheetId?: string;
+    sheetTab: string;
+    sheetGid?: string;
+    csvUrl?: string;
+  },
+  revalidateSeconds: number = 30
+): Promise<string[][]> {
+  const targetId = options.spreadsheetId || MAIN_SPREADSHEET_ID;
+  let rows: string[][] = [];
+
+  if (options.csvUrl || options.sheetGid) {
+    rows = await fetchSheetRows(
+      getTabCandidateUrls(
+        targetId,
+        options.sheetTab,
+        options.sheetGid,
+        options.csvUrl,
+        null
+      ),
+      revalidateSeconds
+    );
+  }
+
+  if (rows.length < 2 && !options.csvUrl) {
+    const discoveredGid = await discoverTabGid(
+      targetId,
+      [options.sheetTab],
+      revalidateSeconds
+    );
+    if (
+      (discoveredGid && discoveredGid !== options.sheetGid) ||
+      !options.sheetGid
+    ) {
+      rows = await fetchSheetRows(
+        getTabCandidateUrls(
+          targetId,
+          options.sheetTab,
+          options.sheetGid,
+          options.csvUrl,
+          discoveredGid
+        ),
+        revalidateSeconds
+      );
+    }
+  }
+
+  return rows;
 }

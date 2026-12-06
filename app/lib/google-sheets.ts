@@ -1,12 +1,7 @@
 import { CityConfig, CITIES, MAIN_SPREADSHEET_ID } from './cities';
 import { normalizeDayOfWeek } from '../events/day-utils';
 import { expandEventSchedules } from '../events/schedule-splitter';
-import {
-  discoverTabGid,
-  fetchSheetRows,
-  getCandidateUrls,
-  normalizeHeader,
-} from './sheet-parser';
+import { fetchSheetTabRows, normalizeHeader } from './sheet-parser';
 
 export type Event = {
   id: string;
@@ -168,27 +163,15 @@ export async function getEvents(
   try {
     const cityConfig = resolveCityConfig(cityOrTab);
     const targetId = cityConfig.spreadsheetId || MAIN_SPREADSHEET_ID;
-    let rows: string[][] = [];
-
-    if (cityConfig.csvUrl || cityConfig.sheetGid) {
-      rows = await fetchSheetRows(getCandidateUrls(cityConfig, null), revalidateSeconds);
-    }
-    if (rows.length < 2 && !cityConfig.csvUrl) {
-      const discoveredGid = await discoverTabGid(
-        targetId,
-        [cityConfig.sheetTab],
-        revalidateSeconds
-      );
-      if (
-        (discoveredGid && discoveredGid !== cityConfig.sheetGid) ||
-        !cityConfig.sheetGid
-      ) {
-        rows = await fetchSheetRows(
-          getCandidateUrls(cityConfig, discoveredGid),
-          revalidateSeconds
-        );
-      }
-    }
+    const rows = await fetchSheetTabRows(
+      {
+        spreadsheetId: targetId,
+        sheetTab: cityConfig.sheetTab,
+        sheetGid: cityConfig.sheetGid,
+        csvUrl: cityConfig.csvUrl,
+      },
+      revalidateSeconds
+    );
     if (rows.length < 2) {
       console.error(
         `[Someplace Social] No live sheet data found for ${cityConfig.sheetTab} (${targetId})`
