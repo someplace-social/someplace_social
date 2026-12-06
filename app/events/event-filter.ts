@@ -12,6 +12,44 @@ export type IndexedEvent = Event & {
   activeDays: boolean[];
 };
 
+export type TimeGroup = {
+  name: string;
+  rangeLabel: string;
+  predicate: (h: number) => boolean;
+};
+
+export const TIME_GROUPS: TimeGroup[] = [
+  { name: 'Morning', rangeLabel: 'before 12pm', predicate: (h: number) => h < 12 },
+  {
+    name: 'Afternoon',
+    rangeLabel: '12pm - 5pm',
+    predicate: (h: number) => h >= 12 && h < 17,
+  },
+  {
+    name: 'Evening',
+    rangeLabel: '5pm - 8pm',
+    predicate: (h: number) => h >= 17 && h < 20,
+  },
+  { name: 'Night', rangeLabel: '8pm+', predicate: (h: number) => h >= 20 },
+];
+
+export const TIME_RANGE_LABELS: Record<string, string> = Object.fromEntries(
+  TIME_GROUPS.map((g) => [g.name, g.rangeLabel])
+);
+
+export function getEffectiveSelectedValues(
+  selected: string[],
+  allOptions: string[]
+): string[] {
+  if (allOptions.length > 1 && selected.length >= allOptions.length) {
+    const selectedLower = new Set(selected.map((s) => s.trim().toLowerCase()));
+    if (allOptions.every((opt) => selectedLower.has(opt.trim().toLowerCase()))) {
+      return [];
+    }
+  }
+  return selected;
+}
+
 const TAG_STYLE_RULES: { keywords: string[]; color: string; background: string }[] = [
   { keywords: ['science'], color: 'var(--tag-science-ink, #0f5c5c)', background: 'var(--tag-science-bg, #d3efec)' },
   { keywords: ['craft'], color: 'var(--tag-craft-ink, #8a3d0c)', background: 'var(--tag-craft-bg, #fde4cf)' },

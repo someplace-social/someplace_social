@@ -16,7 +16,13 @@ import {
 } from '../lib/cities';
 import type { Event } from '../lib/google-sheets';
 import { getCityToday } from './day-utils';
-import { filterAndCountEvents, indexEvents } from './event-filter';
+import {
+  TIME_GROUPS,
+  TIME_RANGE_LABELS,
+  filterAndCountEvents,
+  getEffectiveSelectedValues,
+  indexEvents,
+} from './event-filter';
 import { groupEventsForDirectory } from './event-helpers';
 import {
   buildFilterSearchParams,
@@ -29,6 +35,8 @@ import {
 } from './filter-url-utils';
 import { getEffectivePriceConfig } from './price-utils';
 import { getEventSlug, resolveEventBySlug } from './slug-utils';
+
+export { TIME_GROUPS, TIME_RANGE_LABELS };
 
 const emptySubscribe = () => () => {};
 const DAY_NAMES_LONG = [
@@ -53,12 +61,6 @@ const MONTH_NAMES = [
   'Oct',
   'Nov',
   'Dec',
-];
-export const TIME_GROUPS = [
-  { name: 'Morning', predicate: (h: number) => h < 12 },
-  { name: 'Afternoon', predicate: (h: number) => h >= 12 && h < 17 },
-  { name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 },
-  { name: 'Night', predicate: (h: number) => h >= 20 },
 ];
 const ALL_EVENTS_IDX = 7;
 
@@ -173,6 +175,23 @@ export function useCityEventsState(
   const pendingScrollIdRef = useRef<string | null>(null);
   const handledInitialHashRef = useRef<string | null>(null);
   const userMutatedRef = useRef(false);
+
+  const effectiveAges = useMemo(
+    () => getEffectiveSelectedValues(selectedAges, ages),
+    [selectedAges, ages]
+  );
+  const effectiveTimes = useMemo(
+    () => getEffectiveSelectedValues(selectedTimes, timeOptionNames),
+    [selectedTimes, timeOptionNames]
+  );
+  const effectiveActivities = useMemo(
+    () => getEffectiveSelectedValues(selectedActivities, activities),
+    [selectedActivities, activities]
+  );
+  const effectiveAreas = useMemo(
+    () => getEffectiveSelectedValues(selectedAreas, areas),
+    [selectedAreas, areas]
+  );
 
   const eventKeyMap = useMemo(() => {
     const map = new Map<Event, string>();
@@ -317,10 +336,10 @@ export function useCityEventsState(
     if (typeof window === 'undefined' || !userMutatedRef.current) return;
 
     const currentState: EventFilterState = {
-      ages: selectedAges,
-      activities: selectedActivities,
-      times: selectedTimes,
-      areas: selectedAreas,
+      ages: effectiveAges,
+      activities: effectiveActivities,
+      times: effectiveTimes,
+      areas: effectiveAreas,
       maxPrice: hasSelectedPriceCap ? maxPrice : null,
       searchQuery,
       tab:
@@ -359,15 +378,15 @@ export function useCityEventsState(
     activeDayIdx,
     activeLandingPage,
     city.slug,
+    effectiveActivities,
+    effectiveAges,
+    effectiveAreas,
+    effectiveTimes,
     hasSelectedPriceCap,
     maxPrice,
     priceConfig,
     router,
     searchQuery,
-    selectedActivities,
-    selectedAges,
-    selectedAreas,
-    selectedTimes,
   ]);
 
   useEffect(() => {
@@ -407,6 +426,10 @@ export function useCityEventsState(
     userMutatedRef.current = true;
     setSelectedAges((p) => toggleInArray(p, v));
   }, []);
+  const selectAllAges = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedAges([...ages]);
+  }, [ages]);
   const clearAges = useCallback(() => {
     userMutatedRef.current = true;
     setSelectedAges([]);
@@ -415,6 +438,10 @@ export function useCityEventsState(
     userMutatedRef.current = true;
     setSelectedTimes((p) => toggleInArray(p, v));
   }, []);
+  const selectAllTimes = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedTimes([...timeOptionNames]);
+  }, [timeOptionNames]);
   const clearTimes = useCallback(() => {
     userMutatedRef.current = true;
     setSelectedTimes([]);
@@ -423,6 +450,10 @@ export function useCityEventsState(
     userMutatedRef.current = true;
     setSelectedActivities((p) => toggleInArray(p, v));
   }, []);
+  const selectAllActivities = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedActivities([...activities]);
+  }, [activities]);
   const clearActivities = useCallback(() => {
     userMutatedRef.current = true;
     setSelectedActivities([]);
@@ -431,6 +462,10 @@ export function useCityEventsState(
     userMutatedRef.current = true;
     setSelectedAreas((p) => toggleInArray(p, v));
   }, []);
+  const selectAllAreas = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedAreas([...areas]);
+  }, [areas]);
   const clearAreas = useCallback(() => {
     userMutatedRef.current = true;
     setSelectedAreas([]);
@@ -443,10 +478,10 @@ export function useCityEventsState(
         activeDayIdx,
         maxPrice,
         priceConfig,
-        selectedAges,
-        selectedTimes,
-        selectedActivities,
-        selectedAreas,
+        effectiveAges,
+        effectiveTimes,
+        effectiveActivities,
+        effectiveAreas,
         deferredSearchQuery,
         TIME_GROUPS
       ),
@@ -455,10 +490,10 @@ export function useCityEventsState(
       activeDayIdx,
       maxPrice,
       priceConfig,
-      selectedAges,
-      selectedTimes,
-      selectedActivities,
-      selectedAreas,
+      effectiveAges,
+      effectiveTimes,
+      effectiveActivities,
+      effectiveAreas,
       deferredSearchQuery,
     ]
   );
@@ -516,10 +551,10 @@ export function useCityEventsState(
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     maxPrice < priceConfig.maxPrice ||
-    selectedAges.length > 0 ||
-    selectedTimes.length > 0 ||
-    selectedActivities.length > 0 ||
-    selectedAreas.length > 0;
+    effectiveAges.length > 0 ||
+    effectiveTimes.length > 0 ||
+    effectiveActivities.length > 0 ||
+    effectiveAreas.length > 0;
 
   const clearAllFilters = useCallback(() => {
     userMutatedRef.current = true;
@@ -562,17 +597,21 @@ export function useCityEventsState(
     ages,
     selectedAges,
     toggleAge,
+    selectAllAges,
     clearAges,
     selectedTimes,
     toggleTime,
+    selectAllTimes,
     clearTimes,
     activities,
     selectedActivities,
     toggleActivity,
+    selectAllActivities,
     clearActivities,
     areas,
     selectedAreas,
     toggleArea,
+    selectAllAreas,
     clearAreas,
     hasActiveFilters,
     clearAllFilters,

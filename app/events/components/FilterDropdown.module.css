@@ -78,33 +78,57 @@
   background-color: var(--surface-elevated);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 6px;
+  padding: 0 6px 6px;
   box-shadow: var(--shadow-md);
   max-height: 250px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
 }
 .multiSelectMenuHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 8px 8px;
+  gap: 8px;
+  padding: 10px 8px 8px;
+  background-color: var(--surface-elevated);
   border-bottom: 1px solid var(--line);
   margin-bottom: 4px;
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
 }
-.multiSelectClearLink {
+.multiSelectMenuActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.multiSelectActionLink {
   background: none;
   border: 0;
+  font-family: inherit;
   color: var(--accent);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  padding: 0;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.multiSelectActionLink:hover {
+  text-decoration: underline;
+}
+.multiSelectActionLink:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
 .multiSelectOption {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -120,8 +144,39 @@
   background-color: var(--topbar-bg);
   color: var(--ink);
 }
+.multiSelectOption:has(:focus-visible),
+.multiSelectOption:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  background-color: var(--topbar-bg);
+}
+.optionLabelGroup {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  min-width: 0;
+  flex: 1;
+}
+.optionSubLabel {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.emptyOptionsNote {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
 .hiddenCheckbox {
   position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
   opacity: 0;
   pointer-events: none;
 }

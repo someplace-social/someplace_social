@@ -1,6 +1,7 @@
 'use client';
 import { memo, useMemo, useState } from 'react';
 import type { CityPriceConfig } from '../../lib/cities';
+import { getEffectiveSelectedValues } from '../event-filter';
 import type { FilterLandingPageSummary } from '../filter-url-utils';
 import { ChevronDownIcon, CloseIcon, RotateCcwIcon } from './EventIcons';
 import FilterDropdownGroup from './FilterDropdownGroup';
@@ -18,18 +19,23 @@ interface FilterControlsProps {
   ages: string[];
   selectedAges: string[];
   onToggleAge: (ageVal: string) => void;
+  onSelectAllAges: () => void;
   onClearAges: () => void;
   timeSections: string[];
+  timeSubLabels?: Record<string, string>;
   selectedTimes: string[];
   onToggleTime: (timeName: string) => void;
+  onSelectAllTimes: () => void;
   onClearTimes: () => void;
   activities: string[];
   selectedActivities: string[];
   onToggleActivity: (act: string) => void;
+  onSelectAllActivities: () => void;
   onClearActivities: () => void;
   areas: string[];
   selectedAreas: string[];
   onToggleArea: (ar: string) => void;
+  onSelectAllAreas: () => void;
   onClearAreas: () => void;
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
@@ -68,25 +74,42 @@ function FilterControls({
 }: FilterControlsProps) {
   const [mobileAccordionOpen, setMobileAccordionOpen] = useState(true);
 
+  const {
+    maxPrice,
+    priceConfig,
+    ages,
+    selectedAges,
+    timeSections,
+    selectedTimes,
+    activities,
+    selectedActivities,
+    areas,
+    selectedAreas,
+  } = dropdownProps;
+
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (searchQuery.trim().length > 0) count++;
-    if (dropdownProps.maxPrice < dropdownProps.priceConfig.maxPrice) count++;
+    if (maxPrice < priceConfig.maxPrice) count++;
     return (
       count +
-      dropdownProps.selectedAges.length +
-      dropdownProps.selectedTimes.length +
-      dropdownProps.selectedActivities.length +
-      dropdownProps.selectedAreas.length
+      getEffectiveSelectedValues(selectedAges, ages).length +
+      getEffectiveSelectedValues(selectedTimes, timeSections).length +
+      getEffectiveSelectedValues(selectedActivities, activities).length +
+      getEffectiveSelectedValues(selectedAreas, areas).length
     );
   }, [
     searchQuery,
-    dropdownProps.maxPrice,
-    dropdownProps.priceConfig.maxPrice,
-    dropdownProps.selectedAges.length,
-    dropdownProps.selectedTimes.length,
-    dropdownProps.selectedActivities.length,
-    dropdownProps.selectedAreas.length,
+    maxPrice,
+    priceConfig.maxPrice,
+    selectedAges,
+    ages,
+    selectedTimes,
+    timeSections,
+    selectedActivities,
+    activities,
+    selectedAreas,
+    areas,
   ]);
 
   const searchBox = (

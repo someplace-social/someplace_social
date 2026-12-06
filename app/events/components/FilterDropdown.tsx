@@ -12,9 +12,11 @@ interface FilterDropdownProps {
   title: string;
   options: string[];
   selected: string[];
+  optionSubLabels?: Record<string, string>;
   isOpen: boolean;
   onToggleOpen: () => void;
   onToggleOption: (option: string) => void;
+  onSelectAll: () => void;
   onClear: () => void;
   onCloseMenu?: () => void;
   getOptionHref?: (option: string) => string | null;
@@ -29,9 +31,11 @@ export default function FilterDropdown({
   title,
   options,
   selected,
+  optionSubLabels,
   isOpen,
   onToggleOpen,
   onToggleOption,
+  onSelectAll,
   onClear,
   onCloseMenu,
   getOptionHref,
@@ -41,12 +45,21 @@ export default function FilterDropdown({
   const menuRef = useRef<HTMLDivElement>(null);
   useDropdownPosition(isOpen, menuRef, 250);
 
+  const selectedLower = new Set(selected.map((s) => s.trim().toLowerCase()));
+  const allSelected =
+    options.length > 0 &&
+    options.every((opt) => selectedLower.has(opt.trim().toLowerCase()));
+  const isFiltered =
+    selected.length > 0 && !(options.length > 1 && allSelected);
+  const showSelectAll = options.length > 1 && !allSelected;
+  const showClear = selected.length > 0;
+
   return (
     <div className={styles.multiSelectWrapper} ref={containerRef}>
       <button
         type="button"
         className={`${styles.multiSelectTrigger} ${
-          selected.length > 0 ? styles.multiSelectTriggerActive : ''
+          isFiltered ? styles.multiSelectTriggerActive : ''
         }`}
         aria-expanded={isOpen}
         onClick={onToggleOpen}
@@ -66,50 +79,46 @@ export default function FilterDropdown({
         />
       </button>
       {isOpen && (
-        <div ref={menuRef} className={styles.multiSelectMenu}>
+        <div
+          ref={menuRef}
+          className={styles.multiSelectMenu}
+          data-filter-menu="true"
+        >
           <div className={styles.multiSelectMenuHeader}>
             <span>{title}</span>
-            {selected.length > 0 && (
-              <button
-                type="button"
-                className={styles.multiSelectClearLink}
-                onClick={onClear}
-              >
-                Clear
-              </button>
+            {(showSelectAll || showClear) && (
+              <div className={styles.multiSelectMenuActions}>
+                {showSelectAll && (
+                  <button
+                    type="button"
+                    className={styles.multiSelectActionLink}
+                    onClick={onSelectAll}
+                  >
+                    Select all
+                  </button>
+                )}
+                {showClear && (
+                  <button
+                    type="button"
+                    className={styles.multiSelectActionLink}
+                    onClick={onClear}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             )}
           </div>
-          {options.map((opt) => {
-            const isChecked = selected.some(
-              (s) => s.toLowerCase() === opt.toLowerCase()
-            );
-            const optionHref = getOptionHref ? getOptionHref(opt) : null;
+          {options.length === 0 ? (
+            <p className={styles.emptyOptionsNote}>No options available</p>
+          ) : (
+            options.map((opt) => {
+              const isChecked = selectedLower.has(opt.trim().toLowerCase());
+              const optionHref = getOptionHref ? getOptionHref(opt) : null;
+              const subLabel = optionSubLabels?.[opt];
 
-            if (optionHref) {
-              return (
-                <Link
-                  key={opt}
-                  href={optionHref}
-                  className={styles.multiSelectOption}
-                  aria-current={isChecked ? 'true' : undefined}
-                  onClick={(e) => {
-                    if (
-                      e.metaKey ||
-                      e.ctrlKey ||
-                      e.shiftKey ||
-                      e.altKey ||
-                      e.button !== 0
-                    ) {
-                      return;
-                    }
-                    if (!shouldNavigateOnSingleSelect || isChecked) {
-                      e.preventDefault();
-                      onToggleOption(opt);
-                    } else {
-                      onCloseMenu?.();
-                    }
-                  }}
-                >
+              const optionContent = (
+                <>
                   <span
                     className={`${styles.customCheckbox} ${
                       isChecked ? styles.customCheckboxChecked : ''
@@ -117,30 +126,58 @@ export default function FilterDropdown({
                   >
                     {isChecked && <CheckIcon size={12} strokeWidth={3} />}
                   </span>
-                  <span>{opt}</span>
-                </Link>
+                  <span className={styles.optionLabelGroup}>
+                    <span>{opt}</span>
+                    {subLabel && (
+                      <span className={styles.optionSubLabel}>{subLabel}</span>
+                    )}
+                  </span>
+                </>
               );
-            }
 
-            return (
-              <label key={opt} className={styles.multiSelectOption}>
-                <input
-                  type="checkbox"
-                  checked={isChecked}
-                  onChange={() => onToggleOption(opt)}
-                  className={styles.hiddenCheckbox}
-                />
-                <span
-                  className={`${styles.customCheckbox} ${
-                    isChecked ? styles.customCheckboxChecked : ''
-                  }`}
-                >
-                  {isChecked && <CheckIcon size={12} strokeWidth={3} />}
-                </span>
-                <span>{opt}</span>
-              </label>
-            );
-          })}
+              if (optionHref) {
+                return (
+                  <Link
+                    key={opt}
+                    href={optionHref}
+                    className={styles.multiSelectOption}
+                    aria-current={isChecked ? 'true' : undefined}
+                    onClick={(e) => {
+                      if (
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.shiftKey ||
+                        e.altKey ||
+                        e.button !== 0
+                      ) {
+                        return;
+                      }
+                      if (!shouldNavigateOnSingleSelect || isChecked) {
+                        e.preventDefault();
+                        onToggleOption(opt);
+                      } else {
+                        onCloseMenu?.();
+                      }
+                    }}
+                  >
+                    {optionContent}
+                  </Link>
+                );
+              }
+
+              return (
+                <label key={opt} className={styles.multiSelectOption}>
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => onToggleOption(opt)}
+                    className={styles.hiddenCheckbox}
+                  />
+                  {optionContent}
+                </label>
+              );
+            })
+          )}
         </div>
       )}
     </div>

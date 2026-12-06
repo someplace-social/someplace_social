@@ -95,6 +95,7 @@ export default function PriceFilterDropdown({
         <div
           ref={menuRef}
           className={`${styles.priceMenu} ${isMobile ? styles.mobilePriceMenu : ''}`}
+          data-filter-menu="true"
         >
           <div className={styles.priceHeaderRow}>
             <span className={styles.priceHeaderTitle}>Price</span>

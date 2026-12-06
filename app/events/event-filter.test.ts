@@ -1,7 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
-import { filterAndCountEvents, indexEvents } from './event-filter';
+import {
+  TIME_GROUPS,
+  TIME_RANGE_LABELS,
+  filterAndCountEvents,
+  getEffectiveSelectedValues,
+  indexEvents,
+} from './event-filter';
 import { makeEvent } from './test-fixtures';
 
 describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time filters', () => {
@@ -313,5 +319,76 @@ describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time
         { id: 'MDE1-wed', area: 'Buenos Aires' },
       ]
     );
+  });
+
+  it('provides shorthand time range labels and treats full multi-option selection as unfiltered until unchecked', () => {
+    assert.deepEqual(TIME_RANGE_LABELS, {
+      Morning: 'before 12pm',
+      Afternoon: '12pm - 5pm',
+      Evening: '5pm - 8pm',
+      Night: '8pm+',
+    });
+    assert.equal(TIME_GROUPS.find((g) => g.name === 'Evening')?.predicate(17), true);
+    assert.equal(TIME_GROUPS.find((g) => g.name === 'Evening')?.predicate(20), false);
+    assert.equal(TIME_GROUPS.find((g) => g.name === 'Night')?.predicate(20), true);
+
+    const allTimes = TIME_GROUPS.map((g) => g.name);
+    assert.deepEqual(getEffectiveSelectedValues(allTimes, allTimes), []);
+    assert.deepEqual(
+      getEffectiveSelectedValues(['morning', 'afternoon', 'evening', 'night'], allTimes),
+      []
+    );
+    assert.deepEqual(
+      getEffectiveSelectedValues(['Afternoon', 'Evening', 'Night'], allTimes),
+      ['Afternoon', 'Evening', 'Night']
+    );
+    assert.deepEqual(getEffectiveSelectedValues(['21+'], ['21+']), ['21+']);
+
+    const rollingWeek = [
+      new Date(2026, 0, 2),
+      new Date(2026, 0, 3),
+      new Date(2026, 0, 4),
+      new Date(2026, 0, 5),
+      new Date(2026, 0, 6),
+      new Date(2026, 0, 7),
+      new Date(2026, 0, 8),
+    ];
+    const events = [
+      makeEvent({ id: '1', title: 'Morning Coffee', dayOfWeek: 'Fri', startTime: '9:00 AM' }),
+      makeEvent({ id: '2', title: 'Evening Quiz', dayOfWeek: 'Fri', startTime: '7:00 PM' }),
+      makeEvent({ id: '3', title: 'Flexible Hangout', dayOfWeek: 'Fri', startTime: '' }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'USD');
+
+    const allSelectedResult = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      [],
+      getEffectiveSelectedValues(allTimes, allTimes),
+      [],
+      [],
+      '',
+      TIME_GROUPS
+    );
+    assert.deepEqual(
+      allSelectedResult.currentList.map((e) => e.title),
+      ['Morning Coffee', 'Evening Quiz', 'Flexible Hangout']
+    );
+
+    const withoutMorningResult = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      [],
+      getEffectiveSelectedValues(['Afternoon', 'Evening', 'Night'], allTimes),
+      [],
+      [],
+      '',
+      TIME_GROUPS
+    );
+    assert.deepEqual(withoutMorningResult.currentList.map((e) => e.title), ['Evening Quiz']);
   });
 });

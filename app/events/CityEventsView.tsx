@@ -13,7 +13,11 @@ import FilterControls from './components/FilterControls';
 import PopularLandingChips from './components/PopularLandingChips';
 import SuggestEditModal from './components/SuggestEditModal';
 import type { EventFilterState } from './filter-url-utils';
-import { TIME_GROUPS, useCityEventsState } from './useCityEventsState';
+import {
+  TIME_GROUPS,
+  TIME_RANGE_LABELS,
+  useCityEventsState,
+} from './useCityEventsState';
 import styles from './EventsView.module.css';
 
 interface CityEventsViewProps {
@@ -99,18 +103,23 @@ export default function CityEventsView({
               ages={state.ages}
               selectedAges={state.selectedAges}
               onToggleAge={state.toggleAge}
+              onSelectAllAges={state.selectAllAges}
               onClearAges={state.clearAges}
               timeSections={TIME_GROUPS.map((g) => g.name)}
+              timeSubLabels={TIME_RANGE_LABELS}
               selectedTimes={state.selectedTimes}
               onToggleTime={state.toggleTime}
+              onSelectAllTimes={state.selectAllTimes}
               onClearTimes={state.clearTimes}
               activities={state.activities}
               selectedActivities={state.selectedActivities}
               onToggleActivity={state.toggleActivity}
+              onSelectAllActivities={state.selectAllActivities}
               onClearActivities={state.clearActivities}
               areas={state.areas}
               selectedAreas={state.selectedAreas}
               onToggleArea={state.toggleArea}
+              onSelectAllAreas={state.selectAllAreas}
               onClearAreas={state.clearAreas}
               hasActiveFilters={state.hasActiveFilters}
               onClearAllFilters={state.clearAllFilters}
