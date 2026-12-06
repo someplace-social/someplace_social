@@ -53,6 +53,7 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
+  text-decoration: none;
   background: var(--card);
   color: var(--ink);
   border: 1.5px solid var(--line);
@@ -60,6 +61,7 @@
 }
 .priceChip:hover {
   border-color: var(--line-strong);
+  color: var(--ink);
 }
 .priceChipFreeActive {
   background: var(--free-bg);
@@ -68,6 +70,7 @@
 }
 .priceChipFreeActive:hover {
   border-color: var(--free);
+  color: var(--free);
 }
 .priceChipUnderActive {
   background: var(--ink);
@@ -76,6 +79,7 @@
 }
 .priceChipUnderActive:hover {
   border-color: var(--ink);
+  color: var(--bg);
 }
 .sliderSection {
   display: flex;

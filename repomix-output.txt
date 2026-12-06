@@ -1,14 +1,59 @@
 #TASK
 
-fix these potential bugs:
+SEO Plan for someplacesocial.org — Filter Landing Pages, Page Descriptions, Event Schema
+Context
+Someplace Social is a directory of recurring local events (weekly/monthly series — trivia nights, storytimes, dance classes). All content comes from a Google Sheet ("Database - Weekly Listing"); the site reads the 'Fort Collins' and 'Medellin' tabs by normalized header name (HEADER_ALIASES). Live URL structure:
 
-Small text nits in Medellin — venue lines read "Medellin" without the accent while headings use "Medellín," and one host name shows in lowercase ("chiquinquira Martinez").
+/ — city chooser
+/{city}/events (e.g. /fort-collins-colorado/events) — day view + ?tab=all directory; filters: Price, Age, Activity, Area, Time, text search
+/events/{slug}-{id} — individual event pages
+/{city}/about, /{city}/contact, /about, /contact
+The site is indexed by Google but new and ranking deep. The goal of this plan: rank for long-tail local searches ("trivia nights in Fort Collins", "free events Fort Collins this week") by giving top filter combinations real, indexable pages — without creating thousands of thin auto-generated pages as the site grows to more cities.
 
-Area chip missing on some cards — filtering by Buenos Aires, the Muévete Salsa Monday card has no area chip while its Wed/Fri cards do. Same with Muévete Porro under Castilla. The events are right; the label is inconsistent.
+Hard constraints
+Do NOT change any existing URL. Existing paths stay exactly as they are.
+Do NOT break the sheet-driven model. Verification Notes, Date Added, and Last Verified are never displayed (Last Verified already feeds the "last updated" stamp).
+Keep it simple and scalable: adding a city later must require NO new code — only new sheet rows.
+Filters must keep working exactly as they do now for users. Everything below is additive.
+Part 1 — Every filter state gets a URL
+Any filter combination a user builds (multiple activities, a price cap, an area, an age, a time band, search text) must be reflected in the URL via query parameters (e.g. ?activity=Trivia,Karaoke&price=5&area=Old+Town) and restored exactly on load, so any view can be bookmarked or shared. Update the URL as filters change (history.replaceState is fine).
+Filter controls that correspond to a curated landing page (Part 2) must be real <a href="..."> links to that page's clean URL, not JS-only buttons, so crawlers can follow them.
+Curated landing pages live under the existing city events path: /{city}/events/{slug} (e.g. /fort-collins-colorado/events/trivia). An unknown slug (no matching row in Page Descriptions) redirects to the city's base events page.
+Part 2 — New sheet tab "Page Descriptions" = the landing-page whitelist
+Create/read a new tab named Page Descriptions with columns:
 
-Slider wording — at the top of the price slider the label says "Any price," so a $15 cap looks the same as no cap. And the quick option says "Under 20k" when it actually means 20k or less. Make it say the top price. 
+City | Slug | Title | H1 | Intro | Filters
 
-"1 events" — whenever a count is 1, the day buttons and All Events link read "1 events" instead of "1 event." Same issue as the last test.
+Semantics:
+
+A row in this tab is the ONLY thing that makes a filter combination an indexable landing page. No row = no landing page. There is no event-count rule and no auto-generation.
+City matches the existing city identifier the sheet tabs use ("Fort Collins", "Medellin").
+Slug is the URL segment under /{city}/events/.
+Filters is a semicolon-separated spec using the site's existing filter dimensions and values, e.g. Activity=Trivia, Price=Free, Age=Youth; Price=Free. Price=Free means exactly what the site's existing Free price filter matches (use the existing isFreeOrDonation logic). Activity values are the existing Activity tags; Age values are Youth/Adults/Seniors.
+When a request matches a row (city + slug), render the normal events view with those filters pre-applied, plus: <title> = the row's Title, the page H1 = the row's H1, the row's Intro as a short paragraph directly under the H1, and meta description = the Intro. The page is indexable and its canonical URL is itself.
+Every other filtered view (any query-parameter state) gets <meta name="robots" content="noindex, follow"> and a canonical pointing at the city's base events page. The base city events pages stay indexable as they are now.
+The XML sitemap includes: the existing main pages, individual event pages, and exactly the Page Descriptions landing URLs. No query-parameter URLs.
+On each city's events page, render a row of links to that city's landing pages (e.g. a "Popular" chip row), using each row's H1 text as the anchor text, as real links.
+Starter rows for Fort Collins (Medellin rows can be added later with no code change)
+Columns: City | Slug | Title | H1 | Intro | Filters
+
+Fort Collins | free | Free Events in Fort Collins This Week | Someplace Social | Free Events in Fort Collins | "Every recurring free event in Fort Collins in one list: trivia nights, open mics, storytimes, run clubs, and more. Everything here repeats weekly or monthly, is open to everyone, and costs nothing. Updated daily." | Price=Free
+Fort Collins | trivia | Trivia Nights in Fort Collins | Someplace Social | Trivia Nights in Fort Collins | "Fort Collins runs a trivia night almost every day of the week, at breweries, pizza places, and taprooms across town, and nearly all of them are free to play. Every night below repeats weekly and is open to everyone; just show up with a team. Updated daily." | Activity=Trivia
+Fort Collins | live-music | Live Music in Fort Collins | Someplace Social | Live Music in Fort Collins | "Recurring live music in Fort Collins: weekly residencies, jam sessions, and standing gigs at local venues, most of them free. One-off concerts come and go; everything here happens every week or month. Updated daily." | Activity=Music
+Fort Collins | games | Game Nights in Fort Collins | Someplace Social | Game Nights in Fort Collins | "Weekly game nights in Fort Collins: board game meetups, Magic: The Gathering, chess, bingo, and more, at game stores, breweries, and cafes. Most are free and beginner-friendly; just show up and play. Updated daily." | Activity=Games
+Fort Collins | karaoke | Karaoke Nights in Fort Collins | Someplace Social | Karaoke Nights in Fort Collins | "Every recurring karaoke night in Fort Collins, all free to sing. Bars and taprooms across town host them on different nights of the week, so there is almost always a mic open somewhere. Updated daily." | Activity=Karaoke
+Fort Collins | open-mic | Open Mics in Fort Collins | Someplace Social | Open Mics in Fort Collins | "Fort Collins open mics for music, comedy, and poetry: recurring nights where anyone can sign up and perform. All of them repeat weekly or monthly and are free to join or watch. Updated daily." | Activity=Open Mic
+Fort Collins | kids-free | Free Kids Events in Fort Collins | Someplace Social | Free Kids Events in Fort Collins | "Free things to do with kids in Fort Collins, every week: library storytimes, kids workshops, craft clubs, and drop-in activities. Everything here is recurring and free; no tickets or memberships required. Updated daily." | Age=Youth; Price=Free
+Fort Collins | dance | Dance Nights and Classes in Fort Collins | Someplace Social | Dance Nights and Classes in Fort Collins | "Recurring dance in Fort Collins: swing, salsa, contra, and social dance nights, plus beginner-friendly drop-in classes. Everything repeats weekly or monthly and welcomes newcomers. Updated daily." | Activity=Dance
+Part 3 — Event schema (JSON-LD) on individual event pages
+Add an Event JSON-LD block to each individual event page, generated from the sheet data the page already has:
+
+name, eventStatus: EventScheduled, eventAttendanceMode: OfflineEventAttendanceMode
+startDate: the event's NEXT occurrence (date + start time, America/Denver for Fort Collins, America/Bogota for Medellin), and endDate when an end time is known
+location: a Place with the venue name and the street address (the address is encoded in the row's Map link query — parse it from there)
+offers: price = 0 for Free events, otherwise the lowest general-public price using the existing parseEventPrice behavior; priceCurrency = USD for Fort Collins, COP for Medellin; availability: InStock
+organizer when the sheet has one
+CRITICAL: only emit schema when the next occurrence is CERTAIN — weekly patterns, week-of-month ordinals ("Monthly, 1st & 3rd Tue"), and "Irregular — Next: YYYY-MM-DD" dates qualify. Do NOT emit schema for bare "Monthly" or bare "Bi-weekly" rows (no certain next date) unless/until the previously planned Bi-weekly anchor support ("Anchor: YYYY-MM-DD" in Frequency Notes) has shipped, in which case anchored Bi-weekly qualifies. Schema dates must always match what the page visibly shows; a wrong date is worse than no schema.
 
 
 ### **#0-PROJECT SPECIFICS (SPS**)
@@ -2574,281 +2619,6 @@ export function getCityToday(timeZone: string, now: Date = new Date()): Date {
 }
 
 ================
-File: app/events/event-filter.test.ts
-================
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
-import { filterAndCountEvents, indexEvents } from './event-filter';
-import { makeEvent } from './test-fixtures';
-
-describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time filters', () => {
-  it('places Monthly 1st and Irregular Next events on their exact active date in the 7-day rolling week', () => {
-    const rollingWeek = [
-      new Date(2026, 11, 1),
-      new Date(2026, 11, 2),
-      new Date(2026, 11, 3),
-      new Date(2026, 11, 4),
-      new Date(2026, 11, 5),
-      new Date(2026, 11, 6),
-      new Date(2026, 11, 7),
-    ];
-    const events = [
-      makeEvent({ id: '1', title: 'Friday Jam', dayOfWeek: 'Fri', startTime: '7:00 PM', price: 'Free' }),
-      makeEvent({ id: '2', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM', price: 'Free' }),
-      makeEvent({
-        id: '3',
-        title: 'Artsy Fartsy',
-        dayOfWeek: 'Sun',
-        frequency: 'Monthly',
-        frequencyNotes: 'Irregular — Next: 2026-12-06',
-        startTime: '1p',
-        price: 'Free',
-      }),
-      makeEvent({
-        id: '4',
-        title: 'Stale Irregular',
-        dayOfWeek: 'Varies',
-        frequency: 'Monthly',
-        frequencyNotes: 'Irregular — Next: 2026-11-15',
-        startTime: '',
-        price: 'Free',
-      }),
-    ];
-    const indexed = indexEvents(events, rollingWeek, 'USD');
-    const timeGroups = [
-      { name: 'Morning', predicate: (h: number) => h < 12 },
-      { name: 'Afternoon', predicate: (h: number) => h >= 12 && h < 17 },
-      { name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 },
-    ];
-
-    assert.deepEqual(indexed[1].activeDays, [true, false, false, false, false, false, false]);
-    assert.deepEqual(indexed[2].activeDays, [false, false, false, false, false, true, false]);
-    assert.deepEqual(indexed[3].activeDays, [false, false, false, false, false, false, false]);
-
-    const dec1Res = filterAndCountEvents(
-      indexed,
-      0,
-      DEFAULT_USD_PRICE_CONFIG.maxPrice,
-      DEFAULT_USD_PRICE_CONFIG,
-      [],
-      [],
-      [],
-      [],
-      '',
-      timeGroups
-    );
-    assert.deepEqual(dec1Res.currentList.map((e) => e.title), ['Community Potluck']);
-    assert.equal(dec1Res.dayCounts[0], 1);
-    assert.equal(dec1Res.dayCounts[3], 1);
-    assert.equal(dec1Res.dayCounts[5], 1);
-    assert.equal(dec1Res.allCount, 4);
-
-    const searchOnDec1 = filterAndCountEvents(
-      indexed,
-      0,
-      DEFAULT_USD_PRICE_CONFIG.maxPrice,
-      DEFAULT_USD_PRICE_CONFIG,
-      [],
-      [],
-      [],
-      [],
-      'artsy',
-      timeGroups
-    );
-    assert.equal(searchOnDec1.currentList.length, 0);
-    assert.equal(searchOnDec1.dayCounts[5], 1);
-    assert.equal(searchOnDec1.allCount, 1);
-
-    const allEventsTab = filterAndCountEvents(
-      indexed,
-      7,
-      DEFAULT_USD_PRICE_CONFIG.maxPrice,
-      DEFAULT_USD_PRICE_CONFIG,
-      [],
-      [],
-      [],
-      [],
-      '',
-      timeGroups
-    );
-    assert.equal(allEventsTab.currentList.length, 4);
-    assert.equal(allEventsTab.currentList[3].title, 'Stale Irregular');
-  });
-
-  it('excludes blank startTime events from Time-of-day filter while keeping them unfiltered', () => {
-    const rollingWeek = [
-      new Date(2026, 11, 12),
-      new Date(2026, 11, 13),
-      new Date(2026, 11, 14),
-      new Date(2026, 11, 15),
-      new Date(2026, 11, 16),
-      new Date(2026, 11, 17),
-      new Date(2026, 11, 18),
-    ];
-    const events = [
-      makeEvent({
-        id: 'MDE0231',
-        title: 'Artists Club',
-        dayOfWeek: 'Varies',
-        frequency: 'Monthly',
-        frequencyNotes: 'Irregular — Next: 2026-12-12',
-        startTime: '',
-        endTime: '',
-      }),
-    ];
-    const indexed = indexEvents(events, rollingWeek, 'COP');
-    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
-
-    const noTimeFilter = filterAndCountEvents(
-      indexed,
-      0,
-      100,
-      CITIES['medellin-colombia'].priceConfig!,
-      [],
-      [],
-      [],
-      [],
-      '',
-      timeGroups
-    );
-    assert.equal(noTimeFilter.currentList.length, 1);
-
-    const eveningFilter = filterAndCountEvents(
-      indexed,
-      0,
-      100,
-      CITIES['medellin-colombia'].priceConfig!,
-      [],
-      ['Evening'],
-      [],
-      [],
-      '',
-      timeGroups
-    );
-    assert.equal(eveningFilter.currentList.length, 0);
-  });
-
-  it('filters by selectedAges and includes age in searchCorpus', () => {
-    const rollingWeek = [
-      new Date(2026, 0, 2),
-      new Date(2026, 0, 3),
-      new Date(2026, 0, 4),
-      new Date(2026, 0, 5),
-      new Date(2026, 0, 6),
-      new Date(2026, 0, 7),
-      new Date(2026, 0, 8),
-    ];
-    const events = [
-      makeEvent({ id: '1', title: 'Brewery Trivia', dayOfWeek: 'Fri', age: '21+', ages: ['21+'] }),
-      makeEvent({ id: '2', title: 'Park Storytime', dayOfWeek: 'Fri', age: 'All ages', ages: ['All ages'] }),
-      makeEvent({ id: '3', title: 'Board Game Cafe', dayOfWeek: 'Fri', age: 'Teens, Adults', ages: ['Teens', 'Adults'] }),
-    ];
-    const indexed = indexEvents(events, rollingWeek, 'USD');
-    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
-
-    const age21Plus = filterAndCountEvents(
-      indexed,
-      0,
-      DEFAULT_USD_PRICE_CONFIG.maxPrice,
-      DEFAULT_USD_PRICE_CONFIG,
-      ['21+'],
-      [],
-      [],
-      [],
-      '',
-      timeGroups
-    );
-    assert.deepEqual(age21Plus.currentList.map((e) => e.title), ['Brewery Trivia']);
-    assert.equal(age21Plus.dayCounts[0], 1);
-
-    const multiAge = filterAndCountEvents(
-      indexed,
-      0,
-      DEFAULT_USD_PRICE_CONFIG.maxPrice,
-      DEFAULT_USD_PRICE_CONFIG,
-      ['all ages', 'teens'],
-      [],
-      [],
-      [],
-      '',
-      timeGroups
-    );
-    assert.deepEqual(
-      multiAge.currentList.map((e) => e.title),
-      ['Park Storytime', 'Board Game Cafe']
-    );
-
-    const searchByAge = filterAndCountEvents(
-      indexed,
-      0,
-      DEFAULT_USD_PRICE_CONFIG.maxPrice,
-      DEFAULT_USD_PRICE_CONFIG,
-      [],
-      [],
-      [],
-      [],
-      '21+',
-      timeGroups
-    );
-    assert.deepEqual(searchByAge.currentList.map((e) => e.title), ['Brewery Trivia']);
-  });
-
-  it('filters sliding-scale USD events and lower-tier parenthetical COP prices by lowest general entry', () => {
-    const rollingWeek = [
-      new Date(2026, 0, 1),
-      new Date(2026, 0, 2),
-      new Date(2026, 0, 3),
-      new Date(2026, 0, 4),
-      new Date(2026, 0, 5),
-      new Date(2026, 0, 6),
-      new Date(2026, 0, 7),
-    ];
-    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
-
-    const usdEvents = [
-      makeEvent({ id: 'FOCO0411', title: 'Contra Dance', dayOfWeek: 'Thu', price: '$10-$20 Sliding Scale' }),
-      makeEvent({ id: 'FOCO0107', title: 'Nerd Nite', dayOfWeek: 'Thu', price: '$8 ($4 Students)' }),
-    ];
-    const usdIndexed = indexEvents(usdEvents, rollingWeek, 'USD');
-
-    assert.equal(
-      filterAndCountEvents(usdIndexed, 0, 0, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.length,
-      0
-    );
-    assert.deepEqual(
-      filterAndCountEvents(usdIndexed, 0, 5, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
-      []
-    );
-    assert.deepEqual(
-      filterAndCountEvents(usdIndexed, 0, 8, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
-      ['FOCO0107']
-    );
-    assert.deepEqual(
-      filterAndCountEvents(usdIndexed, 0, 10, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
-      ['FOCO0411', 'FOCO0107']
-    );
-
-    const copConfig = CITIES['medellin-colombia'].priceConfig!;
-    const copEvents = [
-      makeEvent({ id: 'MDE0025', title: 'Dancefree', dayOfWeek: 'Thu', price: '17k COP (7k COP before 7:30p)' }),
-      makeEvent({ id: 'MDE0142', title: 'Bachata Social', dayOfWeek: 'Thu', price: '22k COP (18k COP Social Only)' }),
-      makeEvent({ id: 'MDE0056', title: 'Member Salsa', dayOfWeek: 'Thu', price: '20k COP (Free for Members)' }),
-    ];
-    const copIndexed = indexEvents(copEvents, rollingWeek, 'COP');
-
-    assert.deepEqual(
-      filterAndCountEvents(copIndexed, 0, 10, copConfig, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
-      ['MDE0025']
-    );
-    assert.deepEqual(
-      filterAndCountEvents(copIndexed, 0, 20, copConfig, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
-      ['MDE0025', 'MDE0142', 'MDE0056']
-    );
-  });
-});
-
-================
 File: app/events/event-filter.ts
 ================
 import type { Event } from '../lib/google-sheets';
@@ -3742,236 +3512,6 @@ describe('monthly, date-of-month, irregular, and seasonal recurrence', () => {
     assert.equal(isMonthActive('Odd Months Only', new Date(2026, 1, 1)), false);
   });
 });
-
-================
-File: app/events/price-utils.test.ts
-================
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
-import {
-  formatPriceReadout,
-  getEffectivePriceConfig,
-  isFreeOrDonation,
-  parseEventPrice,
-} from './price-utils';
-
-describe('price parsing: ranges, sliding scale, lower tiers, Pay What You Can and USD in COP', () => {
-  it('treats Pay What You Can as free/donation and does not parse $7 USD as 7k COP', () => {
-    assert.equal(isFreeOrDonation('Pay What You Can'), true);
-    assert.equal(parseEventPrice('Pay What You Can', 'USD'), 0);
-    assert.equal(parseEventPrice('$7 USD', 'COP'), null);
-    assert.equal(parseEventPrice('$7 USD', 'USD'), 7);
-    assert.equal(parseEventPrice('30k COP', 'COP'), 30);
-    assert.equal(parseEventPrice('25k-40k COP', 'COP'), 25);
-    assert.equal(parseEventPrice('25-30k COP', 'COP'), 25);
-  });
-
-  it('picks the lowest general-admission price while keeping member/student discounts separate', () => {
-    assert.equal(parseEventPrice('17k COP (7k COP before 7:30p)', 'COP'), 7);
-    assert.equal(parseEventPrice('18k COP (13k COP Social Only)', 'COP'), 13);
-    assert.equal(parseEventPrice('22k COP (18k COP Social Only)', 'COP'), 18);
-    assert.equal(parseEventPrice('35k COP (40k COP without LiLO sticker)', 'COP'), 35);
-    assert.equal(parseEventPrice('20k COP (Free for Members)', 'COP'), 20);
-    assert.equal(parseEventPrice('$8 ($4 Students)', 'USD'), 8);
-    assert.equal(parseEventPrice('$10-$20 Sliding Scale', 'USD'), 10);
-    assert.equal(parseEventPrice('$12.75-$15.50', 'USD'), 12.75);
-    assert.equal(parseEventPrice('$15 ($10 early)', 'USD'), 10);
-    assert.equal(parseEventPrice('Price not confirmed', 'COP'), null);
-  });
-});
-
-describe('getEffectivePriceConfig & formatPriceReadout', () => {
-  it('caps maxPrice to the most expensive event on the list and updates step and midLabel', () => {
-    const usdEffective = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
-      { parsedPrice: 0 },
-      { parsedPrice: 10 },
-      { parsedPrice: 20 },
-    ]);
-    assert.equal(usdEffective.maxPrice, 20);
-    assert.equal(usdEffective.step, 5);
-    assert.equal(usdEffective.midLabel, '$10');
-    assert.equal(formatPriceReadout(20, usdEffective), 'Any price');
-    assert.equal(formatPriceReadout(10, usdEffective), 'Under $10');
-
-    const copConfig = CITIES['medellin-colombia'].priceConfig!;
-    const copEffective = getEffectivePriceConfig(copConfig, [
-      { parsedPrice: 0 },
-      { parsedPrice: 35 },
-      { parsedPrice: 60 },
-    ]);
-    assert.equal(copEffective.maxPrice, 60);
-    assert.equal(copEffective.step, 5);
-    assert.equal(copEffective.midLabel, '30k');
-  });
-
-  it('adjusts step to 1 when the highest price is not divisible by default step or is small', () => {
-    const oddMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
-      { parsedPrice: 0 },
-      { parsedPrice: 18 },
-    ]);
-    assert.equal(oddMax.maxPrice, 18);
-    assert.equal(oddMax.step, 1);
-    assert.equal(oddMax.midLabel, '$9');
-
-    const smallMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
-      { parsedPrice: 5 },
-    ]);
-    assert.equal(smallMax.maxPrice, 5);
-    assert.equal(smallMax.step, 1);
-    assert.equal(smallMax.midLabel, '$3');
-  });
-
-  it('never exceeds baseConfig maxPrice or highest decimal price, and handles all-free lists', () => {
-    const aboveBase = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
-      { parsedPrice: 75 },
-    ]);
-    assert.equal(aboveBase.maxPrice, 50);
-
-    const decimalMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
-      { parsedPrice: 15.5 },
-    ]);
-    assert.equal(decimalMax.maxPrice, 15);
-    assert.equal(decimalMax.maxPrice <= 15.5, true);
-
-    const allFree = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
-      { parsedPrice: 0 },
-      { parsedPrice: null },
-    ]);
-    assert.equal(allFree.maxPrice, 0);
-    assert.equal(formatPriceReadout(0, allFree), 'Free / donation');
-
-    const maxEqualsUnder = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
-      { parsedPrice: 10 },
-    ]);
-    assert.equal(formatPriceReadout(10, maxEqualsUnder), 'Any price');
-  });
-});
-
-================
-File: app/events/price-utils.ts
-================
-import type { CityPriceConfig } from '../lib/cities';
-
-export function isFreePrice(price: string): boolean {
-  if (!price) return true;
-  const p = price.trim().toLowerCase();
-  return p.startsWith('free') || p.startsWith('gratis') || p === '0' || p === '$0';
-}
-
-export function isFreeOrDonation(price: string): boolean {
-  if (!price) return true;
-  const p = price.trim().toLowerCase();
-  return (
-    isFreePrice(p) ||
-    p.includes('donation') ||
-    p.includes('pay what you can') ||
-    p.includes('aporte') ||
-    p.includes('voluntari') ||
-    p === '0k'
-  );
-}
-
-export function parseEventPrice(
-  priceStr: string,
-  currencyCode: string = 'USD'
-): number | null {
-  if (!priceStr) return 0;
-  const cleaned = priceStr.trim().toLowerCase();
-  if (isFreeOrDonation(cleaned)) return 0;
-
-  const withoutRestricted = cleaned.replace(
-    /\([^)]*\b(?:members?|students?|enrolled)\b[^)]*\)/gi,
-    ' '
-  );
-  const withoutTimes = withoutRestricted.replace(
-    /\b\d{1,2}(?::\d{2})\s*(?:a\.?m\.?|p\.?m\.?|a|p)?\b|\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?|a|p)\b/gi,
-    ' '
-  );
-
-  if (currencyCode === 'COP') {
-    if (/\busd\b/i.test(cleaned)) {
-      return null;
-    }
-    const copValues: number[] = [];
-    for (const m of withoutTimes.matchAll(
-      /(\d+(?:\.\d+)?)\s*(?:[-–—]\s*\d+(?:\.\d+)?)?\s*k\b/gi
-    )) {
-      copValues.push(parseFloat(m[1]));
-    }
-    for (const m of withoutTimes.matchAll(/(\d{1,3})[.,](\d{3})/g)) {
-      copValues.push(parseInt(m[1], 10) + parseInt(m[2], 10) / 1000);
-    }
-    for (const m of withoutTimes.matchAll(/\b(\d{4,6})\b/g)) {
-      copValues.push(parseInt(m[1], 10) / 1000);
-    }
-    if (copValues.length > 0) {
-      return Math.min(...copValues);
-    }
-    const smallNums: number[] = [];
-    for (const m of withoutTimes.matchAll(/\b(\d{1,3})\b/g)) {
-      smallNums.push(parseInt(m[1], 10));
-    }
-    return smallNums.length > 0 ? Math.min(...smallNums) : null;
-  }
-
-  const usdValues: number[] = [];
-  if (withoutTimes.includes('$')) {
-    for (const m of withoutTimes.matchAll(/\$\s*(\d+(?:\.\d+)?)/g)) {
-      usdValues.push(parseFloat(m[1]));
-    }
-  } else {
-    for (const m of withoutTimes.matchAll(/\b(\d+(?:\.\d+)?)\b/g)) {
-      usdValues.push(parseFloat(m[1]));
-    }
-  }
-  return usdValues.length > 0 ? Math.min(...usdValues) : null;
-}
-
-export function formatPriceValue(val: number, config: CityPriceConfig): string {
-  if (val === 0) return 'Free';
-  return config.unitSuffix ? `${val}${config.unitSuffix}` : `${config.currencySymbol}${val}`;
-}
-
-export function formatPriceReadout(val: number, config: CityPriceConfig): string {
-  if (val === 0) return 'Free / donation';
-  if (val >= config.maxPrice) return 'Any price';
-  if (val === config.underValue) return config.underLabel;
-  return `Up to ${formatPriceValue(val, config)}`;
-}
-
-export function getEffectivePriceConfig(
-  baseConfig: CityPriceConfig,
-  events: { parsedPrice: number | null }[]
-): CityPriceConfig {
-  if (events.length === 0) {
-    return baseConfig;
-  }
-  let highestEventPrice = 0;
-  for (const ev of events) {
-    if (ev.parsedPrice !== null && ev.parsedPrice > highestEventPrice) {
-      highestEventPrice = ev.parsedPrice;
-    }
-  }
-  const rawCap = Math.min(baseConfig.maxPrice, highestEventPrice);
-  const maxPrice = rawCap > 0 && rawCap < 1 ? rawCap : Math.floor(rawCap);
-  const step =
-    maxPrice === 0
-      ? baseConfig.step
-      : maxPrice < 1
-      ? maxPrice
-      : maxPrice % baseConfig.step === 0 && maxPrice >= baseConfig.step * 2
-      ? baseConfig.step
-      : 1;
-  const midVal =
-    maxPrice < 1 ? Number((maxPrice / 2).toFixed(2)) : Math.round(maxPrice / 2);
-  return {
-    ...baseConfig,
-    maxPrice,
-    step,
-    midLabel: formatPriceValue(midVal, baseConfig),
-  };
-}
 
 ================
 File: app/events/recurrence-utils.test.ts
@@ -7011,6 +6551,560 @@ export default function FilterDropdownGroup({
 }
 
 ================
+File: app/events/event-filter.test.ts
+================
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
+import { filterAndCountEvents, indexEvents } from './event-filter';
+import { makeEvent } from './test-fixtures';
+
+describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time filters', () => {
+  it('places Monthly 1st and Irregular Next events on their exact active date in the 7-day rolling week', () => {
+    const rollingWeek = [
+      new Date(2026, 11, 1),
+      new Date(2026, 11, 2),
+      new Date(2026, 11, 3),
+      new Date(2026, 11, 4),
+      new Date(2026, 11, 5),
+      new Date(2026, 11, 6),
+      new Date(2026, 11, 7),
+    ];
+    const events = [
+      makeEvent({ id: '1', title: 'Friday Jam', dayOfWeek: 'Fri', startTime: '7:00 PM', price: 'Free' }),
+      makeEvent({ id: '2', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM', price: 'Free' }),
+      makeEvent({
+        id: '3',
+        title: 'Artsy Fartsy',
+        dayOfWeek: 'Sun',
+        frequency: 'Monthly',
+        frequencyNotes: 'Irregular — Next: 2026-12-06',
+        startTime: '1p',
+        price: 'Free',
+      }),
+      makeEvent({
+        id: '4',
+        title: 'Stale Irregular',
+        dayOfWeek: 'Varies',
+        frequency: 'Monthly',
+        frequencyNotes: 'Irregular — Next: 2026-11-15',
+        startTime: '',
+        price: 'Free',
+      }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'USD');
+    const timeGroups = [
+      { name: 'Morning', predicate: (h: number) => h < 12 },
+      { name: 'Afternoon', predicate: (h: number) => h >= 12 && h < 17 },
+      { name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 },
+    ];
+
+    assert.deepEqual(indexed[1].activeDays, [true, false, false, false, false, false, false]);
+    assert.deepEqual(indexed[2].activeDays, [false, false, false, false, false, true, false]);
+    assert.deepEqual(indexed[3].activeDays, [false, false, false, false, false, false, false]);
+
+    const dec1Res = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      [],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.deepEqual(dec1Res.currentList.map((e) => e.title), ['Community Potluck']);
+    assert.equal(dec1Res.dayCounts[0], 1);
+    assert.equal(dec1Res.dayCounts[3], 1);
+    assert.equal(dec1Res.dayCounts[5], 1);
+    assert.equal(dec1Res.allCount, 4);
+
+    const searchOnDec1 = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      [],
+      [],
+      [],
+      [],
+      'artsy',
+      timeGroups
+    );
+    assert.equal(searchOnDec1.currentList.length, 0);
+    assert.equal(searchOnDec1.dayCounts[5], 1);
+    assert.equal(searchOnDec1.allCount, 1);
+
+    const allEventsTab = filterAndCountEvents(
+      indexed,
+      7,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      [],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.equal(allEventsTab.currentList.length, 4);
+    assert.equal(allEventsTab.currentList[3].title, 'Stale Irregular');
+  });
+
+  it('excludes blank startTime events from Time-of-day filter while keeping them unfiltered', () => {
+    const rollingWeek = [
+      new Date(2026, 11, 12),
+      new Date(2026, 11, 13),
+      new Date(2026, 11, 14),
+      new Date(2026, 11, 15),
+      new Date(2026, 11, 16),
+      new Date(2026, 11, 17),
+      new Date(2026, 11, 18),
+    ];
+    const events = [
+      makeEvent({
+        id: 'MDE0231',
+        title: 'Artists Club',
+        dayOfWeek: 'Varies',
+        frequency: 'Monthly',
+        frequencyNotes: 'Irregular — Next: 2026-12-12',
+        startTime: '',
+        endTime: '',
+      }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'COP');
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+
+    const noTimeFilter = filterAndCountEvents(
+      indexed,
+      0,
+      100,
+      CITIES['medellin-colombia'].priceConfig!,
+      [],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.equal(noTimeFilter.currentList.length, 1);
+
+    const eveningFilter = filterAndCountEvents(
+      indexed,
+      0,
+      100,
+      CITIES['medellin-colombia'].priceConfig!,
+      [],
+      ['Evening'],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.equal(eveningFilter.currentList.length, 0);
+  });
+
+  it('filters by selectedAges and includes age in searchCorpus', () => {
+    const rollingWeek = [
+      new Date(2026, 0, 2),
+      new Date(2026, 0, 3),
+      new Date(2026, 0, 4),
+      new Date(2026, 0, 5),
+      new Date(2026, 0, 6),
+      new Date(2026, 0, 7),
+      new Date(2026, 0, 8),
+    ];
+    const events = [
+      makeEvent({ id: '1', title: 'Brewery Trivia', dayOfWeek: 'Fri', age: '21+', ages: ['21+'] }),
+      makeEvent({ id: '2', title: 'Park Storytime', dayOfWeek: 'Fri', age: 'All ages', ages: ['All ages'] }),
+      makeEvent({ id: '3', title: 'Board Game Cafe', dayOfWeek: 'Fri', age: 'Teens, Adults', ages: ['Teens', 'Adults'] }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'USD');
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+
+    const age21Plus = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      ['21+'],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.deepEqual(age21Plus.currentList.map((e) => e.title), ['Brewery Trivia']);
+    assert.equal(age21Plus.dayCounts[0], 1);
+
+    const multiAge = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      ['all ages', 'teens'],
+      [],
+      [],
+      [],
+      '',
+      timeGroups
+    );
+    assert.deepEqual(
+      multiAge.currentList.map((e) => e.title),
+      ['Park Storytime', 'Board Game Cafe']
+    );
+
+    const searchByAge = filterAndCountEvents(
+      indexed,
+      0,
+      DEFAULT_USD_PRICE_CONFIG.maxPrice,
+      DEFAULT_USD_PRICE_CONFIG,
+      [],
+      [],
+      [],
+      [],
+      '21+',
+      timeGroups
+    );
+    assert.deepEqual(searchByAge.currentList.map((e) => e.title), ['Brewery Trivia']);
+  });
+
+  it('filters sliding-scale USD events and lower-tier parenthetical COP prices by lowest general entry', () => {
+    const rollingWeek = [
+      new Date(2026, 0, 1),
+      new Date(2026, 0, 2),
+      new Date(2026, 0, 3),
+      new Date(2026, 0, 4),
+      new Date(2026, 0, 5),
+      new Date(2026, 0, 6),
+      new Date(2026, 0, 7),
+    ];
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+
+    const usdEvents = [
+      makeEvent({ id: 'FOCO0411', title: 'Contra Dance', dayOfWeek: 'Thu', price: '$10-$20 Sliding Scale' }),
+      makeEvent({ id: 'FOCO0107', title: 'Nerd Nite', dayOfWeek: 'Thu', price: '$8 ($4 Students)' }),
+    ];
+    const usdIndexed = indexEvents(usdEvents, rollingWeek, 'USD');
+
+    assert.equal(
+      filterAndCountEvents(usdIndexed, 0, 0, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.length,
+      0
+    );
+    assert.deepEqual(
+      filterAndCountEvents(usdIndexed, 0, 5, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      []
+    );
+    assert.deepEqual(
+      filterAndCountEvents(usdIndexed, 0, 8, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['FOCO0107']
+    );
+    assert.deepEqual(
+      filterAndCountEvents(usdIndexed, 0, 10, DEFAULT_USD_PRICE_CONFIG, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['FOCO0411', 'FOCO0107']
+    );
+
+    const copConfig = CITIES['medellin-colombia'].priceConfig!;
+    const copEvents = [
+      makeEvent({ id: 'MDE0025', title: 'Dancefree', dayOfWeek: 'Thu', price: '17k COP (7k COP before 7:30p)' }),
+      makeEvent({ id: 'MDE0142', title: 'Bachata Social', dayOfWeek: 'Thu', price: '22k COP (18k COP Social Only)' }),
+      makeEvent({ id: 'MDE0056', title: 'Member Salsa', dayOfWeek: 'Thu', price: '20k COP (Free for Members)' }),
+    ];
+    const copIndexed = indexEvents(copEvents, rollingWeek, 'COP');
+
+    assert.deepEqual(
+      filterAndCountEvents(copIndexed, 0, 10, copConfig, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['MDE0025']
+    );
+    assert.deepEqual(
+      filterAndCountEvents(copIndexed, 0, 20, copConfig, [], [], [], [], '', timeGroups).currentList.map((e) => e.id),
+      ['MDE0025', 'MDE0142', 'MDE0056']
+    );
+  });
+
+  it('filters by selectedAreas strictly on event.area and preserves area on matching events', () => {
+    const rollingWeek = [
+      new Date(2026, 0, 5),
+      new Date(2026, 0, 6),
+      new Date(2026, 0, 7),
+      new Date(2026, 0, 8),
+      new Date(2026, 0, 9),
+      new Date(2026, 0, 10),
+      new Date(2026, 0, 11),
+    ];
+    const copConfig = CITIES['medellin-colombia'].priceConfig!;
+    const timeGroups = [{ name: 'Evening', predicate: (h: number) => h >= 17 && h < 20 }];
+    const events = [
+      makeEvent({ id: 'MDE1-mon', title: 'Muévete Salsa', dayOfWeek: 'Mon', area: 'Buenos Aires' }),
+      makeEvent({ id: 'MDE1-wed', title: 'Muévete Salsa', dayOfWeek: 'Wed', area: 'Buenos Aires' }),
+      makeEvent({
+        id: 'MDE2-mon',
+        title: 'Muévete Salsa Unlabeled',
+        dayOfWeek: 'Mon',
+        area: '',
+        location: 'Parque de Buenos Aires',
+      }),
+    ];
+    const indexed = indexEvents(events, rollingWeek, 'COP');
+
+    const byArea = filterAndCountEvents(
+      indexed,
+      7,
+      copConfig.maxPrice,
+      copConfig,
+      [],
+      [],
+      [],
+      ['Buenos Aires'],
+      '',
+      timeGroups
+    );
+    assert.deepEqual(
+      byArea.currentList.map((e) => ({ id: e.id, area: e.area })),
+      [
+        { id: 'MDE1-mon', area: 'Buenos Aires' },
+        { id: 'MDE1-wed', area: 'Buenos Aires' },
+      ]
+    );
+  });
+});
+
+================
+File: app/events/price-utils.test.ts
+================
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
+import {
+  formatPriceReadout,
+  getEffectivePriceConfig,
+  isFreeOrDonation,
+  parseEventPrice,
+} from './price-utils';
+
+describe('price parsing: ranges, sliding scale, lower tiers, Pay What You Can and USD in COP', () => {
+  it('treats Pay What You Can as free/donation and does not parse $7 USD as 7k COP', () => {
+    assert.equal(isFreeOrDonation('Pay What You Can'), true);
+    assert.equal(parseEventPrice('Pay What You Can', 'USD'), 0);
+    assert.equal(parseEventPrice('$7 USD', 'COP'), null);
+    assert.equal(parseEventPrice('$7 USD', 'USD'), 7);
+    assert.equal(parseEventPrice('30k COP', 'COP'), 30);
+    assert.equal(parseEventPrice('25k-40k COP', 'COP'), 25);
+    assert.equal(parseEventPrice('25-30k COP', 'COP'), 25);
+  });
+
+  it('picks the lowest general-admission price while keeping member/student discounts separate', () => {
+    assert.equal(parseEventPrice('17k COP (7k COP before 7:30p)', 'COP'), 7);
+    assert.equal(parseEventPrice('18k COP (13k COP Social Only)', 'COP'), 13);
+    assert.equal(parseEventPrice('22k COP (18k COP Social Only)', 'COP'), 18);
+    assert.equal(parseEventPrice('35k COP (40k COP without LiLO sticker)', 'COP'), 35);
+    assert.equal(parseEventPrice('20k COP (Free for Members)', 'COP'), 20);
+    assert.equal(parseEventPrice('$8 ($4 Students)', 'USD'), 8);
+    assert.equal(parseEventPrice('$10-$20 Sliding Scale', 'USD'), 10);
+    assert.equal(parseEventPrice('$12.75-$15.50', 'USD'), 12.75);
+    assert.equal(parseEventPrice('$15 ($10 early)', 'USD'), 10);
+    assert.equal(parseEventPrice('Price not confirmed', 'COP'), null);
+  });
+});
+
+describe('getEffectivePriceConfig & formatPriceReadout', () => {
+  it('caps maxPrice to the most expensive event on the list and updates step and midLabel', () => {
+    const usdEffective = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: 10 },
+      { parsedPrice: 20 },
+    ]);
+    assert.equal(usdEffective.maxPrice, 20);
+    assert.equal(usdEffective.step, 5);
+    assert.equal(usdEffective.midLabel, '$10');
+    assert.equal(formatPriceReadout(20, usdEffective), 'Up to $20');
+    assert.equal(formatPriceReadout(10, usdEffective), 'Up to $10');
+
+    const copConfig = CITIES['medellin-colombia'].priceConfig!;
+    const copEffective = getEffectivePriceConfig(copConfig, [
+      { parsedPrice: 0 },
+      { parsedPrice: 35 },
+      { parsedPrice: 60 },
+    ]);
+    assert.equal(copEffective.maxPrice, 60);
+    assert.equal(copEffective.step, 5);
+    assert.equal(copEffective.midLabel, '30k');
+    assert.equal(formatPriceReadout(60, copEffective), 'Up to 60k');
+    assert.equal(formatPriceReadout(20, copEffective), 'Up to 20k');
+  });
+
+  it('adjusts step to 1 when the highest price is not divisible by default step or is small', () => {
+    const oddMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: 18 },
+    ]);
+    assert.equal(oddMax.maxPrice, 18);
+    assert.equal(oddMax.step, 1);
+    assert.equal(oddMax.midLabel, '$9');
+
+    const smallMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 5 },
+    ]);
+    assert.equal(smallMax.maxPrice, 5);
+    assert.equal(smallMax.step, 1);
+    assert.equal(smallMax.midLabel, '$3');
+  });
+
+  it('never exceeds baseConfig maxPrice or highest decimal price, and handles all-free lists', () => {
+    const aboveBase = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 75 },
+    ]);
+    assert.equal(aboveBase.maxPrice, 50);
+
+    const decimalMax = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 15.5 },
+    ]);
+    assert.equal(decimalMax.maxPrice, 15);
+    assert.equal(decimalMax.maxPrice <= 15.5, true);
+    assert.equal(formatPriceReadout(15, decimalMax), 'Up to $15');
+
+    const allFree = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 0 },
+      { parsedPrice: null },
+    ]);
+    assert.equal(allFree.maxPrice, 0);
+    assert.equal(formatPriceReadout(0, allFree), 'Free / donation');
+
+    const maxEqualsUnder = getEffectivePriceConfig(DEFAULT_USD_PRICE_CONFIG, [
+      { parsedPrice: 10 },
+    ]);
+    assert.equal(formatPriceReadout(10, maxEqualsUnder), 'Up to $10');
+  });
+});
+
+================
+File: app/events/price-utils.ts
+================
+import type { CityPriceConfig } from '../lib/cities';
+
+export function isFreePrice(price: string): boolean {
+  if (!price) return true;
+  const p = price.trim().toLowerCase();
+  return p.startsWith('free') || p.startsWith('gratis') || p === '0' || p === '$0';
+}
+
+export function isFreeOrDonation(price: string): boolean {
+  if (!price) return true;
+  const p = price.trim().toLowerCase();
+  return (
+    isFreePrice(p) ||
+    p.includes('donation') ||
+    p.includes('pay what you can') ||
+    p.includes('aporte') ||
+    p.includes('voluntari') ||
+    p === '0k'
+  );
+}
+
+export function parseEventPrice(
+  priceStr: string,
+  currencyCode: string = 'USD'
+): number | null {
+  if (!priceStr) return 0;
+  const cleaned = priceStr.trim().toLowerCase();
+  if (isFreeOrDonation(cleaned)) return 0;
+
+  const withoutRestricted = cleaned.replace(
+    /\([^)]*\b(?:members?|students?|enrolled)\b[^)]*\)/gi,
+    ' '
+  );
+  const withoutTimes = withoutRestricted.replace(
+    /\b\d{1,2}(?::\d{2})\s*(?:a\.?m\.?|p\.?m\.?|a|p)?\b|\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?|a|p)\b/gi,
+    ' '
+  );
+
+  if (currencyCode === 'COP') {
+    if (/\busd\b/i.test(cleaned)) {
+      return null;
+    }
+    const copValues: number[] = [];
+    for (const m of withoutTimes.matchAll(
+      /(\d+(?:\.\d+)?)\s*(?:[-–—]\s*\d+(?:\.\d+)?)?\s*k\b/gi
+    )) {
+      copValues.push(parseFloat(m[1]));
+    }
+    for (const m of withoutTimes.matchAll(/(\d{1,3})[.,](\d{3})/g)) {
+      copValues.push(parseInt(m[1], 10) + parseInt(m[2], 10) / 1000);
+    }
+    for (const m of withoutTimes.matchAll(/\b(\d{4,6})\b/g)) {
+      copValues.push(parseInt(m[1], 10) / 1000);
+    }
+    if (copValues.length > 0) {
+      return Math.min(...copValues);
+    }
+    const smallNums: number[] = [];
+    for (const m of withoutTimes.matchAll(/\b(\d{1,3})\b/g)) {
+      smallNums.push(parseInt(m[1], 10));
+    }
+    return smallNums.length > 0 ? Math.min(...smallNums) : null;
+  }
+
+  const usdValues: number[] = [];
+  if (withoutTimes.includes('$')) {
+    for (const m of withoutTimes.matchAll(/\$\s*(\d+(?:\.\d+)?)/g)) {
+      usdValues.push(parseFloat(m[1]));
+    }
+  } else {
+    for (const m of withoutTimes.matchAll(/\b(\d+(?:\.\d+)?)\b/g)) {
+      usdValues.push(parseFloat(m[1]));
+    }
+  }
+  return usdValues.length > 0 ? Math.min(...usdValues) : null;
+}
+
+export function formatPriceValue(val: number, config: CityPriceConfig): string {
+  if (val === 0) return 'Free';
+  return config.unitSuffix ? `${val}${config.unitSuffix}` : `${config.currencySymbol}${val}`;
+}
+
+export function formatPriceReadout(val: number, config: CityPriceConfig): string {
+  if (val <= 0 || config.maxPrice <= 0) return 'Free / donation';
+  const capped = Math.min(val, config.maxPrice);
+  if (capped === config.underValue) return config.underLabel;
+  return `Up to ${formatPriceValue(capped, config)}`;
+}
+
+export function getEffectivePriceConfig(
+  baseConfig: CityPriceConfig,
+  events: { parsedPrice: number | null }[]
+): CityPriceConfig {
+  if (events.length === 0) {
+    return baseConfig;
+  }
+  let highestEventPrice = 0;
+  for (const ev of events) {
+    if (ev.parsedPrice !== null && ev.parsedPrice > highestEventPrice) {
+      highestEventPrice = ev.parsedPrice;
+    }
+  }
+  const rawCap = Math.min(baseConfig.maxPrice, highestEventPrice);
+  const maxPrice = rawCap > 0 && rawCap < 1 ? rawCap : Math.floor(rawCap);
+  const step =
+    maxPrice === 0
+      ? baseConfig.step
+      : maxPrice < 1
+      ? maxPrice
+      : maxPrice % baseConfig.step === 0 && maxPrice >= baseConfig.step * 2
+      ? baseConfig.step
+      : 1;
+  const midVal =
+    maxPrice < 1 ? Number((maxPrice / 2).toFixed(2)) : Math.round(maxPrice / 2);
+  return {
+    ...baseConfig,
+    maxPrice,
+    step,
+    midLabel: formatPriceValue(midVal, baseConfig),
+  };
+}
+
+================
 File: app/[city]/about/page.tsx
 ================
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -7437,126 +7531,6 @@ export default function SimpleEventSubmissionForm({
     </form>
   );
 }
-
-================
-File: app/events/components/DayPicker.tsx
-================
-'use client';
-import { memo } from 'react';
-import styles from './DayPicker.module.css';
-
-const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-interface DayPickerProps {
-  rollingWeek: Date[];
-  activeDayIdx: number;
-  onSelectDay: (idx: number) => void;
-  dayCounts?: number[];
-  allEventsCount?: number;
-  citySlug?: string;
-}
-
-function DayPicker({
-  rollingWeek,
-  activeDayIdx,
-  onSelectDay,
-  dayCounts,
-  allEventsCount,
-  citySlug,
-}: DayPickerProps) {
-  const allEventsIdx = rollingWeek.length;
-  const getCount = (idx: number) =>
-    idx === allEventsIdx
-      ? allEventsCount ?? dayCounts?.[allEventsIdx] ?? 0
-      : dayCounts?.[idx] ?? 0;
-
-  const isAllEventsSelected = activeDayIdx === allEventsIdx;
-  const allCount = getCount(allEventsIdx);
-  const allEventsHref = citySlug ? `/${citySlug}/events?tab=all` : '?tab=all';
-
-  return (
-    <>
-      <div className={styles.dayListVertical} role="group" aria-label="Day list">
-        {rollingWeek.map((day, idx) => {
-          const label =
-            idx === 0
-              ? 'Today'
-              : `${DAY_NAMES_SHORT[day.getDay()]} ${day.getDate()}`;
-          const isSelected = idx === activeDayIdx;
-          return (
-            <button
-              key={idx}
-              type="button"
-              className={`${styles.dayBtnVertical} ${
-                isSelected ? styles.dayBtnVerticalActive : ''
-              }`}
-              aria-pressed={isSelected}
-              onClick={() => onSelectDay(idx)}
-            >
-              <span>{label}</span>
-              <span className={styles.dayCountText}>{getCount(idx)} events</span>
-            </button>
-          );
-        })}
-        <a
-          href={allEventsHref}
-          className={`${styles.dayBtnVertical} ${
-            isAllEventsSelected ? styles.dayBtnVerticalActive : ''
-          }`}
-          aria-current={isAllEventsSelected ? 'page' : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            onSelectDay(allEventsIdx);
-          }}
-        >
-          <span>All Events</span>
-          <span className={styles.dayCountText}>{allCount} events</span>
-        </a>
-      </div>
-
-      <div className={styles.mobileDaysGrid} role="group" aria-label="Pick day">
-        {rollingWeek.map((day, idx) => {
-          const dayShort = idx === 0 ? 'Today' : DAY_NAMES_SHORT[day.getDay()];
-          const isSelected = idx === activeDayIdx;
-          return (
-            <button
-              key={idx}
-              type="button"
-              className={`${styles.mobileDayBtn} ${
-                isSelected ? styles.mobileDayBtnActive : ''
-              }`}
-              aria-pressed={isSelected}
-              onClick={() => onSelectDay(idx)}
-            >
-              <span className={styles.mobileDayLabel}>{dayShort}</span>
-              <span className={styles.mobileDayNum}>{day.getDate()}</span>
-              <span className={styles.mobileDayCount}>{getCount(idx)}</span>
-            </button>
-          );
-        })}
-        <a
-          href={allEventsHref}
-          className={`${styles.mobileDayBtn} ${
-            isAllEventsSelected ? styles.mobileDayBtnActive : ''
-          }`}
-          aria-current={isAllEventsSelected ? 'page' : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            onSelectDay(allEventsIdx);
-          }}
-        >
-          <span className={styles.mobileDayLabel}>All</span>
-          <span className={`${styles.mobileDayNum} ${styles.mobileDayNumAll}`}>
-            Events
-          </span>
-          <span className={styles.mobileDayCount}>{allCount}</span>
-        </a>
-      </div>
-    </>
-  );
-}
-
-export default memo(DayPicker);
 
 ================
 File: app/events/components/EventMeta.module.css
@@ -8568,6 +8542,132 @@ export default function ActionPopover({
     </div>
   );
 }
+
+================
+File: app/events/components/DayPicker.tsx
+================
+'use client';
+import { memo } from 'react';
+import styles from './DayPicker.module.css';
+
+const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function formatEventCount(count: number): string {
+  return `${count} ${count === 1 ? 'event' : 'events'}`;
+}
+
+interface DayPickerProps {
+  rollingWeek: Date[];
+  activeDayIdx: number;
+  onSelectDay: (idx: number) => void;
+  dayCounts?: number[];
+  allEventsCount?: number;
+  citySlug?: string;
+}
+
+function DayPicker({
+  rollingWeek,
+  activeDayIdx,
+  onSelectDay,
+  dayCounts,
+  allEventsCount,
+  citySlug,
+}: DayPickerProps) {
+  const allEventsIdx = rollingWeek.length;
+  const getCount = (idx: number) =>
+    idx === allEventsIdx
+      ? allEventsCount ?? dayCounts?.[allEventsIdx] ?? 0
+      : dayCounts?.[idx] ?? 0;
+
+  const isAllEventsSelected = activeDayIdx === allEventsIdx;
+  const allCount = getCount(allEventsIdx);
+  const allEventsHref = citySlug ? `/${citySlug}/events?tab=all` : '?tab=all';
+
+  return (
+    <>
+      <div className={styles.dayListVertical} role="group" aria-label="Day list">
+        {rollingWeek.map((day, idx) => {
+          const label =
+            idx === 0
+              ? 'Today'
+              : `${DAY_NAMES_SHORT[day.getDay()]} ${day.getDate()}`;
+          const isSelected = idx === activeDayIdx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              className={`${styles.dayBtnVertical} ${
+                isSelected ? styles.dayBtnVerticalActive : ''
+              }`}
+              aria-pressed={isSelected}
+              onClick={() => onSelectDay(idx)}
+            >
+              <span>{label}</span>
+              <span className={styles.dayCountText}>
+                {formatEventCount(getCount(idx))}
+              </span>
+            </button>
+          );
+        })}
+        <a
+          href={allEventsHref}
+          className={`${styles.dayBtnVertical} ${
+            isAllEventsSelected ? styles.dayBtnVerticalActive : ''
+          }`}
+          aria-current={isAllEventsSelected ? 'page' : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelectDay(allEventsIdx);
+          }}
+        >
+          <span>All Events</span>
+          <span className={styles.dayCountText}>{formatEventCount(allCount)}</span>
+        </a>
+      </div>
+
+      <div className={styles.mobileDaysGrid} role="group" aria-label="Pick day">
+        {rollingWeek.map((day, idx) => {
+          const dayShort = idx === 0 ? 'Today' : DAY_NAMES_SHORT[day.getDay()];
+          const isSelected = idx === activeDayIdx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              className={`${styles.mobileDayBtn} ${
+                isSelected ? styles.mobileDayBtnActive : ''
+              }`}
+              aria-pressed={isSelected}
+              onClick={() => onSelectDay(idx)}
+            >
+              <span className={styles.mobileDayLabel}>{dayShort}</span>
+              <span className={styles.mobileDayNum}>{day.getDate()}</span>
+              <span className={styles.mobileDayCount}>{getCount(idx)}</span>
+            </button>
+          );
+        })}
+        <a
+          href={allEventsHref}
+          className={`${styles.mobileDayBtn} ${
+            isAllEventsSelected ? styles.mobileDayBtnActive : ''
+          }`}
+          aria-current={isAllEventsSelected ? 'page' : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelectDay(allEventsIdx);
+          }}
+        >
+          <span className={styles.mobileDayLabel}>All</span>
+          <span className={`${styles.mobileDayNum} ${styles.mobileDayNumAll}`}>
+            Events
+          </span>
+          <span className={styles.mobileDayCount}>{allCount}</span>
+        </a>
+      </div>
+    </>
+  );
+}
+
+export default memo(DayPicker);
 
 ================
 File: app/events/components/EventMeta.tsx
@@ -9858,809 +9958,6 @@ export default function EventActions({
 }
 
 ================
-File: app/events/components/PriceFilterDropdown.tsx
-================
-'use client';
-import { useMemo, useRef, type Ref } from 'react';
-import type { CityPriceConfig } from '../../lib/cities';
-import { formatPriceReadout, formatPriceValue } from '../price-utils';
-import { ChevronDownIcon, TagIcon } from './EventIcons';
-import { useDropdownPosition } from './useDropdownPosition';
-import dropdownStyles from './FilterDropdown.module.css';
-import styles from './PriceFilterDropdown.module.css';
-
-interface PriceFilterDropdownProps {
-  priceConfig: CityPriceConfig;
-  maxPrice: number;
-  onPriceChange: (val: number) => void;
-  isOpen: boolean;
-  onToggleOpen: () => void;
-  containerRef?: Ref<HTMLDivElement>;
-  isMobile?: boolean;
-}
-
-export default function PriceFilterDropdown({
-  priceConfig,
-  maxPrice,
-  onPriceChange,
-  isOpen,
-  onToggleOpen,
-  containerRef,
-  isMobile = false,
-}: PriceFilterDropdownProps) {
-  const menuRef = useRef<HTMLDivElement>(null);
-  useDropdownPosition(isOpen, menuRef);
-
-  const hasPaidEvents = priceConfig.maxPrice > 0;
-  const isFreeActive = maxPrice === 0;
-  const showUnderChip =
-    priceConfig.underValue > 0 && priceConfig.underValue < priceConfig.maxPrice;
-  const isUnderActive = showUnderChip && maxPrice === priceConfig.underValue;
-  const isFiltered = hasPaidEvents && maxPrice < priceConfig.maxPrice;
-
-  const priceValue = useMemo(() => {
-    if (!hasPaidEvents || maxPrice >= priceConfig.maxPrice) return 'All';
-    if (maxPrice === 0) return 'Free';
-    if (showUnderChip && maxPrice === priceConfig.underValue) {
-      return priceConfig.underLabel;
-    }
-    return `Up to ${formatPriceValue(maxPrice, priceConfig)}`;
-  }, [hasPaidEvents, maxPrice, priceConfig, showUnderChip]);
-
-  const readoutText = useMemo(
-    () => formatPriceReadout(maxPrice, priceConfig),
-    [maxPrice, priceConfig]
-  );
-
-  const readoutColor = isFreeActive ? 'var(--free)' : 'var(--ink)';
-  const trackFill = isFreeActive ? 'var(--free)' : 'var(--ink)';
-  const trackPercent = hasPaidEvents
-    ? (maxPrice / priceConfig.maxPrice) * 100
-    : 100;
-
-  return (
-    <div className={dropdownStyles.multiSelectWrapper} ref={containerRef}>
-      <button
-        type="button"
-        className={`${dropdownStyles.multiSelectTrigger} ${
-          isFiltered ? dropdownStyles.multiSelectTriggerActive : ''
-        }`}
-        aria-expanded={isOpen}
-        onClick={onToggleOpen}
-      >
-        <span className={dropdownStyles.filterTriggerLeft}>
-          <span className={dropdownStyles.filterTriggerIcon}>
-            <TagIcon size={16} strokeWidth={2.2} />
-          </span>
-          <span className={dropdownStyles.filterTriggerText}>
-            <span className={dropdownStyles.filterCategory}>Price</span>
-            <span className={dropdownStyles.filterValue}>{priceValue}</span>
-          </span>
-        </span>
-        <ChevronDownIcon
-          className={dropdownStyles.filterChevron}
-          size={14}
-          strokeWidth={2.4}
-          style={isOpen ? { transform: 'rotate(180deg)' } : undefined}
-        />
-      </button>
-      {isOpen && (
-        <div
-          ref={menuRef}
-          className={`${styles.priceMenu} ${isMobile ? styles.mobilePriceMenu : ''}`}
-        >
-          <div className={styles.priceHeaderRow}>
-            <span className={styles.priceHeaderTitle}>Price</span>
-            <span
-              className={styles.priceHeaderReadout}
-              style={{ color: readoutColor }}
-            >
-              {readoutText}
-            </span>
-          </div>
-          {hasPaidEvents ? (
-            <>
-              <div
-                className={styles.priceChipsRow}
-                role="group"
-                aria-label="Price quick filters"
-              >
-                <button
-                  type="button"
-                  className={`${styles.priceChip} ${
-                    isFreeActive ? styles.priceChipFreeActive : ''
-                  }`}
-                  onClick={() =>
-                    onPriceChange(isFreeActive ? priceConfig.maxPrice : 0)
-                  }
-                  aria-pressed={isFreeActive}
-                >
-                  <TagIcon size={15} strokeWidth={2} />
-                  Free / donation
-                </button>
-                {showUnderChip && (
-                  <button
-                    type="button"
-                    className={`${styles.priceChip} ${
-                      isUnderActive ? styles.priceChipUnderActive : ''
-                    }`}
-                    onClick={() =>
-                      onPriceChange(
-                        isUnderActive ? priceConfig.maxPrice : priceConfig.underValue
-                      )
-                    }
-                    aria-pressed={isUnderActive}
-                  >
-                    {priceConfig.underLabel}
-                  </button>
-                )}
-              </div>
-              <div className={styles.sliderSection}>
-                <input
-                  type="range"
-                  min={0}
-                  max={priceConfig.maxPrice}
-                  step={priceConfig.step}
-                  value={maxPrice}
-                  onChange={(e) => onPriceChange(Number(e.target.value))}
-                  className={styles.rangeSlider}
-                  aria-label="Maximum price"
-                  style={{
-                    background: `linear-gradient(to right, ${trackFill} 0%, ${trackFill} ${trackPercent}%, var(--slider-track) ${trackPercent}%, var(--slider-track) 100%)`,
-                  }}
-                />
-                <div className={styles.sliderLabelsRow} aria-hidden="true">
-                  <span>Free</span>
-                  {priceConfig.maxPrice >= 2 && <span>{priceConfig.midLabel}</span>}
-                  <span>Any</span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className={styles.priceEmptyNote}>
-              All listed events are free or by donation.
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-================
-File: app/events/components/SuggestEditModal.tsx
-================
-'use client';
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { FormStatusAlert, HoneypotField } from '../../components/FormHelpers';
-import type { Event } from '../../lib/google-sheets';
-import { submitForm, type FormStatus } from '../../lib/submit-form';
-import SuggestEditFields, {
-  FIELD_LABELS,
-  type EditFormValues,
-} from './SuggestEditFields';
-import styles from './SuggestEditModal.module.css';
-
-interface SuggestEditModalProps {
-  event: Event;
-  cityName: string;
-  onClose: () => void;
-}
-
-export default function SuggestEditModal({
-  event,
-  cityName,
-  onClose,
-}: SuggestEditModalProps) {
-  const initialValues: EditFormValues = useMemo(
-    () => ({
-      title: event.title || '',
-      age: event.age || '',
-      organization: event.organization || '',
-      organizerUrl: event.organizerUrl || '',
-      venue: event.venue || '',
-      venueUrl: event.venueUrl || '',
-      location: event.location || '',
-      area: event.area || '',
-      map: event.map || '',
-      dayOfWeek: event.dayOfWeek || '',
-      startTime: event.startTime || '',
-      endTime: event.endTime || '',
-      frequency: event.frequency || '',
-      frequencyNotes: event.frequencyNotes || '',
-      price: event.price || '',
-      preRegistration: event.preRegistration || '',
-      registrationUrl: event.registrationUrl || '',
-    }),
-    [event]
-  );
-
-  const [values, setValues] = useState<EditFormValues>(initialValues);
-  const [notes, setNotes] = useState('');
-  const [email, setEmail] = useState('');
-  const [hp, setHp] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [status, setStatus] = useState<FormStatus | null>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const originalOverflow = document.body.style.overflow;
-    const originalTouchAction = document.body.style.touchAction;
-    document.body.style.overflow = 'hidden';
-    document.body.style.touchAction = 'none';
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !isSubmitting) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-      document.body.style.overflow = originalOverflow;
-      document.body.style.touchAction = originalTouchAction;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose, isSubmitting]);
-
-  const handleChange = (key: keyof EditFormValues, val: string) => {
-    setValues((prev) => ({ ...prev, [key]: val }));
-  };
-
-  const isFieldChanged = (key: keyof EditFormValues) =>
-    (initialValues[key] || '').trim() !== (values[key] || '').trim();
-
-  const changedFields = useMemo(() => {
-    return (Object.keys(initialValues) as (keyof EditFormValues)[])
-      .map((key) => ({
-        key,
-        label: FIELD_LABELS[key],
-        original: (initialValues[key] || '').trim() || '(empty)',
-        updated: (values[key] || '').trim() || '(cleared)',
-        changed: (initialValues[key] || '').trim() !== (values[key] || '').trim(),
-      }))
-      .filter((item) => item.changed);
-  }, [initialValues, values]);
-
-  const hasChanges = changedFields.length > 0 || notes.trim().length > 0;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!hasChanges) return;
-    setIsSubmitting(true);
-    setStatus(null);
-
-    const messageLines: string[] = [
-      `Event: ${event.title}`,
-      `City: ${cityName}`,
-      `Submitter Email: ${email.trim() || 'Not provided'}`,
-      '',
-    ];
-    if (changedFields.length > 0) {
-      messageLines.push(`EDITED FIELDS (${changedFields.length}):`);
-      messageLines.push('────────────────────────────────────────');
-      changedFields.forEach((diff) => {
-        messageLines.push(`• ${diff.label}:`);
-        messageLines.push(`    Original: ${diff.original}`);
-        messageLines.push(`    Updated:  ${diff.updated}`);
-      });
-      messageLines.push('────────────────────────────────────────');
-    } else {
-      messageLines.push('No individual field changes detected.');
-    }
-    if (notes.trim()) {
-      messageLines.push('', 'Additional Notes / Context:', notes.trim());
-    }
-
-    const result = await submitForm({
-      formType: `Edit a Listing (${cityName})`,
-      message: messageLines.join('\n'),
-      hp,
-      successMessage: 'Thank you! Your suggested edits have been sent for review.',
-      fallbackError: 'Failed to send edit. Please try again.',
-    });
-
-    setStatus(result);
-    if (result.success) {
-      setHp('');
-      closeTimerRef.current = setTimeout(onClose, 1800);
-    }
-    setIsSubmitting(false);
-  };
-
-  return (
-    <div className={styles.modalBackdrop} onClick={onClose}>
-      <div
-        className={styles.modalContent}
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="suggest-edit-title"
-      >
-        <div className={styles.modalHeader}>
-          <div className={styles.modalTitleGroup}>
-            <h2 id="suggest-edit-title" className={styles.modalTitle}>
-              Suggest Edit
-            </h2>
-            <div className={styles.modalSubtitle}>
-              {event.title} · {cityName}
-            </div>
-          </div>
-          <button
-            type="button"
-            className={styles.modalCloseBtn}
-            onClick={onClose}
-            aria-label="Close modal"
-            disabled={isSubmitting}
-          >
-            ✕
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className={styles.modalForm}>
-          <HoneypotField id="edit-contact-ref" value={hp} onChange={setHp} />
-          <div className={styles.modalScrollArea}>
-            <SuggestEditFields
-              values={values}
-              isFieldChanged={isFieldChanged}
-              onChange={handleChange}
-              notes={notes}
-              onNotesChange={setNotes}
-              email={email}
-              onEmailChange={setEmail}
-            />
-            <FormStatusAlert status={status} />
-          </div>
-          <div className={styles.modalFooter}>
-            <div
-              className={`${styles.changeSummary} ${
-                changedFields.length > 0 ? styles.changeSummaryActive : ''
-              }`}
-            >
-              {changedFields.length === 0
-                ? notes.trim()
-                  ? 'Note only'
-                  : 'No changes made yet'
-                : `${changedFields.length} field${changedFields.length === 1 ? '' : 's'} modified`}
-            </div>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.modalCancelBtn}
-                onClick={onClose}
-                disabled={isSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className={styles.modalSubmitBtn}
-                disabled={isSubmitting || !hasChanges}
-              >
-                {isSubmitting
-                  ? 'Sending...'
-                  : changedFields.length > 0
-                  ? `Send ${changedFields.length} Edit${changedFields.length === 1 ? '' : 's'}`
-                  : 'Send Edit'}
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-================
-File: package.json
-================
-{
-  "name": "someplace-social",
-  "version": "0.1.0",
-  "private": true,
-  "packageManager": "pnpm@9.15.0",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "test": "tsx --test app/events/recurrence-utils.test.ts app/events/monthly-recurrence.test.ts app/events/schedule-splitter.test.ts app/events/price-utils.test.ts app/events/event-filter.test.ts app/events/url-utils.test.ts app/events/slug-utils.test.ts app/events/linkify.test.ts app/events/event-helpers.test.ts app/events/calendar-helpers.test.ts",
-    "db": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1",
-    "db:map": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 map",
-    "db:skeleton": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 skeleton",
-    "db:full": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 full",
-    "repomix": "repomix"
-  },
-  "dependencies": {
-    "@vercel/analytics": "^1.6.1",
-    "next": "^16.4.6",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "resend": "^6.39.0"
-  },
-  "devDependencies": {
-    "@types/node": "^20.19.43",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "^16.4.6",
-    "repomix": "^0.2.43",
-    "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
-  }
-}
-
-================
-File: app/components/AboutView.tsx
-================
-import Image from 'next/image';
-import Link from 'next/link';
-import { CityConfig, getAllCities } from '../lib/cities';
-import Header from './Header';
-import Footer from './Footer';
-import styles from '../about/About.module.css';
-
-const CRITERIA_ITEMS = [
-  {
-    number: '01',
-    title: 'Regularly Occurring',
-    description: 'Must happen weekly, bi-weekly, or monthly on a predictable schedule.',
-  },
-  {
-    number: '02',
-    title: 'Group Event',
-    description: 'Must be open to multiple people. No private or one-on-one sessions.',
-  },
-  {
-    number: '03',
-    title: 'Open & Inclusive',
-    description: 'Must be welcoming and open to anyone who wishes to attend.',
-  },
-  {
-    number: '04',
-    title: 'Affordable',
-    description: 'Must be free, donation-based, or reasonably priced for the community.',
-  },
-  {
-    number: '05',
-    title: 'In-Person Only',
-    description: 'Must take place at a physical venue. No virtual, online, or webinar gatherings.',
-  },
-] as const;
-
-interface AboutViewProps {
-  city?: CityConfig;
-}
-
-export default function AboutView({ city }: AboutViewProps) {
-  const cities = getAllCities();
-
-  return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Header city={city} />
-      <main className={styles.page} style={{ flex: 1 }}>
-        <section className={styles.heroSection}>
-          <div className={styles.heroText}>
-            <p className={styles.eyebrow}>ABOUT</p>
-            <h1 className={styles.heroTitle}>About Someplace Social</h1>
-            <p className={styles.heroDescription}>
-              We are social creatures. However, modern life can sometimes lead to isolation and be a bummer. The solution is actually quite fun: more clubs, classes, music, games, and art.
-            </p>
-            <div className={styles.heroCityLinks}>
-              {cities.map((c) => (
-                <Link
-                  key={c.slug}
-                  href={`/${c.slug}/events`}
-                  className={styles.cityPill}
-                >
-                  {c.name} Events →
-                </Link>
-              ))}
-            </div>
-          </div>
-          <div className={styles.illustrationContainer}>
-            <Image
-              src="/images/hero-guides.png"
-              alt="Illustration of capybaras sitting around a table"
-              width={400}
-              height={300}
-              priority
-              className={styles.heroImage}
-            />
-          </div>
-        </section>
-
-        <section className={styles.sectionBlock} aria-labelledby="criteria-heading">
-          <div className={styles.sectionHeader}>
-            <h2 id="criteria-heading" className={styles.sectionHeaderTitle}>
-              Event Listings Criteria
-            </h2>
-            <div className={styles.sectionHeaderLine} aria-hidden="true" />
-          </div>
-          <ol className={styles.criteriaList}>
-            {CRITERIA_ITEMS.map((item) => (
-              <li key={item.number} className={styles.criteriaListItem}>
-                <span className={styles.criteriaListNumber} aria-hidden="true">
-                  {item.number}
-                </span>
-                <div className={styles.criteriaListContent}>
-                  <h3 className={styles.criteriaListTitle}>{item.title}</h3>
-                  <p className={styles.criteriaListDescription}>{item.description}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </main>
-      <Footer city={city} />
-    </div>
-  );
-}
-
-================
-File: app/events/calendar-helpers.ts
-================
-import { type CityConfig, getCityTimeZone } from '../lib/cities';
-import type { Event } from '../lib/google-sheets';
-import { getEventDisplayDetails, getNextEventOccurrence } from './event-helpers';
-import { normalizeContactText, parseContactWithLinks } from './linkify';
-import { getEventAbsoluteUrl, slugifyText } from './slug-utils';
-import { formatTimeRange, parseHour } from './time-utils';
-import { ensureExternalUrl } from './url-utils';
-
-export type LocalDateTimeParts = {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-};
-
-export type CalendarEventDetails = {
-  title: string;
-  location: string;
-  description: string;
-  url: string;
-  uid: string;
-  timeZone: string;
-  isAllDay: boolean;
-  startLocal: LocalDateTimeParts;
-  endLocal: LocalDateTimeParts;
-  copySummary: string;
-};
-
-type CalendarCityInput = Pick<
-  CityConfig,
-  'slug' | 'name' | 'heroLocation' | 'timeZone'
->;
-
-export function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-function normalizeForMatch(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
-
-function addCalendarDays(date: Date, days: number): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-}
-
-function dateToParts(date: Date, hour: number, minute: number): LocalDateTimeParts {
-  return {
-    year: date.getFullYear(),
-    month: date.getMonth() + 1,
-    day: date.getDate(),
-    hour,
-    minute,
-  };
-}
-
-export function formatCompactDate(parts: LocalDateTimeParts): string {
-  return `${parts.year}${pad2(parts.month)}${pad2(parts.day)}`;
-}
-
-function formatCompactLocalDateTime(parts: LocalDateTimeParts): string {
-  return `${formatCompactDate(parts)}T${pad2(parts.hour)}${pad2(parts.minute)}00`;
-}
-
-function buildCalendarLocation(event: Event, city: CalendarCityInput): string {
-  const { displayVenue, showDistinctAddress } = getEventDisplayDetails(
-    event,
-    city.name
-  );
-  const parts: string[] = [];
-  if (displayVenue) parts.push(displayVenue);
-  if (showDistinctAddress) {
-    parts.push(event.location.trim());
-  } else if (!displayVenue && event.area.trim()) {
-    parts.push(event.area.trim());
-  }
-  if (parts.length === 0) return '';
-
-  const combined = normalizeForMatch(parts.join(', '));
-  if (!combined.includes(normalizeForMatch(city.name))) {
-    parts.push(city.heroLocation || city.name);
-  }
-  return parts.join(', ');
-}
-
-function buildCalendarDescription(
-  event: Event,
-  city: CalendarCityInput,
-  canonicalUrl: string
-): string {
-  const {
-    organizerName,
-    showOrganizer,
-    recurrenceText,
-    preRegistrationText,
-    registrationUrl,
-  } = getEventDisplayDetails(event, city.name);
-
-  const aboutText = (event.about || event.notes || '').trim();
-  const detailLines: string[] = [];
-
-  if (event.price?.trim()) detailLines.push(`Price: ${event.price.trim()}`);
-  if (event.age?.trim()) detailLines.push(`Age: ${event.age.trim()}`);
-
-  if (preRegistrationText && registrationUrl) {
-    detailLines.push(
-      preRegistrationText.toLowerCase() === 'registration'
-        ? `RSVP: ${registrationUrl}`
-        : `RSVP: ${preRegistrationText} (${registrationUrl})`
-    );
-  } else if (registrationUrl) {
-    detailLines.push(`RSVP: ${registrationUrl}`);
-  } else if (preRegistrationText) {
-    detailLines.push(`RSVP: ${preRegistrationText}`);
-  }
-
-  if (recurrenceText) detailLines.push(`Schedule: ${recurrenceText}`);
-  if (showOrganizer) detailLines.push(`Hosted by: ${organizerName}`);
-
-  const rawContact = normalizeContactText(event.contact);
-  if (rawContact) {
-    const formattedContact = parseContactWithLinks(rawContact)
-      .map((seg) =>
-        seg.type === 'link' && /^https?:\/\//i.test(seg.href) ? seg.href : seg.text
-      )
-      .join('');
-    detailLines.push(`Contact: ${formattedContact || rawContact}`);
-  }
-
-  const mapUrl = event.map?.trim() ? ensureExternalUrl(event.map.trim()) : '';
-  if (mapUrl) detailLines.push(`Map: ${mapUrl}`);
-
-  detailLines.push(`Event info: ${canonicalUrl}`);
-  return [aboutText, detailLines.join('\n')].filter(Boolean).join('\n\n');
-}
-
-export function resolveCalendarOccurrence(
-  event: Event,
-  city: CalendarCityInput,
-  selectedDate?: Date | null
-): CalendarEventDetails | null {
-  const timeZone = getCityTimeZone(city as CityConfig);
-  const occurrenceDate =
-    selectedDate ?? getNextEventOccurrence(event, timeZone, 90)?.date ?? null;
-  if (!occurrenceDate) return null;
-
-  const dayDate = new Date(
-    occurrenceDate.getFullYear(),
-    occurrenceDate.getMonth(),
-    occurrenceDate.getDate()
-  );
-
-  const rawStart = (event.startTime || '').trim();
-  const rawEnd = (event.endTime || '').trim();
-  const hasStartTime = Boolean(rawStart && /\d/.test(rawStart));
-  const hasEndTime = Boolean(rawEnd && /\d/.test(rawEnd));
-
-  let isAllDay = false;
-  let startLocal: LocalDateTimeParts;
-  let endLocal: LocalDateTimeParts;
-  let timeSummary = '';
-
-  if (!hasStartTime) {
-    isAllDay = true;
-    startLocal = dateToParts(dayDate, 0, 0);
-    endLocal = dateToParts(addCalendarDays(dayDate, 1), 0, 0);
-  } else {
-    const startTotalMins = Math.round(parseHour(rawStart) * 60);
-    startLocal = dateToParts(
-      dayDate,
-      Math.floor(startTotalMins / 60) % 24,
-      startTotalMins % 60
-    );
-
-    const rawEndMins = hasEndTime ? Math.round(parseHour(rawEnd) * 60) : null;
-    if (rawEndMins !== null && rawEndMins !== startTotalMins) {
-      const endDay = rawEndMins < startTotalMins ? addCalendarDays(dayDate, 1) : dayDate;
-      endLocal = dateToParts(
-        endDay,
-        Math.floor(rawEndMins / 60) % 24,
-        rawEndMins % 60
-      );
-    } else {
-      const fallbackTotal = startTotalMins + 60;
-      const wrapped = fallbackTotal % 1440;
-      endLocal = dateToParts(
-        addCalendarDays(dayDate, Math.floor(fallbackTotal / 1440)),
-        Math.floor(wrapped / 60),
-        wrapped % 60
-      );
-    }
-
-    const { start, end } = formatTimeRange(rawStart, rawEnd);
-    timeSummary = start && end ? `${start}–${end}` : start;
-  }
-
-  const title = event.title.trim();
-  const { displayVenue } = getEventDisplayDetails(event, city.name);
-  const venueName = displayVenue || event.area.trim();
-  const formattedDay = dayDate.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-  const whenPart = [formattedDay, timeSummary].filter(Boolean).join(' ');
-  const includeVenue =
-    Boolean(venueName) &&
-    !normalizeForMatch(title).includes(normalizeForMatch(venueName));
-  const copySummary = `${whenPart}: ${includeVenue ? `${title} at ${venueName}` : title}`;
-
-  const canonicalUrl = getEventAbsoluteUrl(city.slug, event);
-  const uidBase = slugifyText(event.id || title) || 'event';
-
-  return {
-    title,
-    location: buildCalendarLocation(event, city),
-    description: buildCalendarDescription(event, city, canonicalUrl),
-    url: canonicalUrl,
-    uid: `${uidBase}-${formatCompactDate(startLocal)}@someplacesocial.org`,
-    timeZone,
-    isAllDay,
-    startLocal,
-    endLocal,
-    copySummary,
-  };
-}
-
-export function buildGoogleCalendarUrl(details: CalendarEventDetails): string {
-  const params = new URLSearchParams();
-  params.set('action', 'TEMPLATE');
-  params.set('text', details.title);
-
-  if (details.isAllDay) {
-    params.set(
-      'dates',
-      `${formatCompactDate(details.startLocal)}/${formatCompactDate(details.endLocal)}`
-    );
-  } else {
-    params.set(
-      'dates',
-      `${formatCompactLocalDateTime(details.startLocal)}/${formatCompactLocalDateTime(
-        details.endLocal
-      )}`
-    );
-    params.set('ctz', details.timeZone);
-  }
-
-  if (details.location) params.set('location', details.location);
-  if (details.description) {
-    const maxLen = 1500;
-    const safeDesc =
-      details.description.length > maxLen
-        ? `${details.description.slice(0, maxLen - 1).trimEnd()}…`
-        : details.description;
-    params.set('details', safeDesc);
-  }
-
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-================
 File: app/events/components/SuggestEditModal.module.css
 ================
 .modalBackdrop {
@@ -10986,399 +10283,225 @@ File: app/events/components/SuggestEditModal.module.css
 }
 
 ================
-File: app/events/event-helpers.test.ts
+File: app/events/components/SuggestEditModal.tsx
 ================
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-import { CITIES } from '../lib/cities';
-import {
-  formatIsoDateAttribute,
-  getLastUpdatedFromEvents,
-  parseLastUpdatedDate,
-} from './date-utils';
-import {
-  buildEventInviteText,
-  buildProveItSources,
-  buildScheduleLine,
-  getEventDisplayDetails,
-  getNextEventOccurrence,
-  groupEventsForDirectory,
-} from './event-helpers';
-import { buildEventJsonLd } from './event-seo';
-import { ensureExternalUrl } from './url-utils';
-import { makeEvent } from './test-fixtures';
+'use client';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { FormStatusAlert, HoneypotField } from '../../components/FormHelpers';
+import type { Event } from '../../lib/google-sheets';
+import { submitForm, type FormStatus } from '../../lib/submit-form';
+import SuggestEditFields, {
+  FIELD_LABELS,
+  type EditFormValues,
+} from './SuggestEditFields';
+import styles from './SuggestEditModal.module.css';
 
-describe('next occurrence, invite text, and JSON-LD', () => {
-  it('finds next occurrence beyond 7 days for monthly events, date-recurring events, Irregular Next events, and omits stale/paused events', () => {
-    const monthlyEv = makeEvent({
-      frequency: 'Monthly',
-      frequencyNotes: '1st Fri',
-      dayOfWeek: 'Fri',
-    });
-    const occ = getNextEventOccurrence(monthlyEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z'));
-    assert.ok(occ);
-    assert.equal(occ.date.getMonth(), 1);
-    assert.equal(occ.date.getDate(), 6);
-    assert.equal(occ.label.startsWith('Next: '), true);
+interface SuggestEditModalProps {
+  event: Event;
+  cityName: string;
+  onClose: () => void;
+}
 
-    const potluckEv = makeEvent({
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, 1st',
-    });
-    const potluckOcc = getNextEventOccurrence(potluckEv, 'America/Denver', 90, new Date('2026-01-10T15:00:00Z'));
-    assert.ok(potluckOcc);
-    assert.equal(potluckOcc.date.getMonth(), 1);
-    assert.equal(potluckOcc.date.getDate(), 1);
+export default function SuggestEditModal({
+  event,
+  cityName,
+  onClose,
+}: SuggestEditModalProps) {
+  const initialValues: EditFormValues = useMemo(
+    () => ({
+      title: event.title || '',
+      age: event.age || '',
+      organization: event.organization || '',
+      organizerUrl: event.organizerUrl || '',
+      venue: event.venue || '',
+      venueUrl: event.venueUrl || '',
+      location: event.location || '',
+      area: event.area || '',
+      map: event.map || '',
+      dayOfWeek: event.dayOfWeek || '',
+      startTime: event.startTime || '',
+      endTime: event.endTime || '',
+      frequency: event.frequency || '',
+      frequencyNotes: event.frequencyNotes || '',
+      price: event.price || '',
+      preRegistration: event.preRegistration || '',
+      registrationUrl: event.registrationUrl || '',
+    }),
+    [event]
+  );
 
-    const irregularNextEv = makeEvent({
-      id: 'MDE0231',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly',
-      frequencyNotes: 'Irregular — Next: 2026-12-12',
-    });
-    const irrOcc = getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-11-28T15:00:00Z'));
-    assert.ok(irrOcc);
-    assert.equal(irrOcc.date.getMonth(), 11);
-    assert.equal(irrOcc.date.getDate(), 12);
-    assert.equal(
-      getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-12-15T15:00:00Z')),
-      null
-    );
+  const [values, setValues] = useState<EditFormValues>(initialValues);
+  const [notes, setNotes] = useState('');
+  const [email, setEmail] = useState('');
+  const [hp, setHp] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [status, setStatus] = useState<FormStatus | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const pausedEv = makeEvent({ frequency: 'Weekly', frequencyNotes: 'Paused' });
-    assert.equal(
-      getNextEventOccurrence(pausedEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z')),
-      null
-    );
-  });
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    const originalTouchAction = document.body.style.touchAction;
+    document.body.style.overflow = 'hidden';
+    document.body.style.touchAction = 'none';
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !isSubmitting) onClose();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      document.body.style.overflow = originalOverflow;
+      document.body.style.touchAction = originalTouchAction;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose, isSubmitting]);
 
-  it('builds formatted schedule lines using frequency text for Varies and date-of-month rows and omits Anchor metadata', () => {
-    const potluck = makeEvent({
-      title: 'Community Potluck',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, 1st',
-      startTime: '5:00 PM',
-      endTime: '7:00 PM',
-    });
-    assert.equal(buildScheduleLine(potluck), 'Monthly, 1st · 5p – 7p');
+  const handleChange = (key: keyof EditFormValues, val: string) => {
+    setValues((prev) => ({ ...prev, [key]: val }));
+  };
 
-    const midMonth = makeEvent({
-      title: 'Mid-Month Social',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, 15th',
-      startTime: '6:00 PM',
-      endTime: '',
-    });
-    assert.equal(buildScheduleLine(midMonth), 'Monthly, 15th · 6p');
+  const isFieldChanged = (key: keyof EditFormValues) =>
+    (initialValues[key] || '').trim() !== (values[key] || '').trim();
 
-    const lastDay = makeEvent({
-      title: 'End of Month Mixer',
-      dayOfWeek: 'Varies',
-      frequency: 'Monthly, Last day',
-      startTime: '',
-      endTime: '',
-    });
-    assert.equal(buildScheduleLine(lastDay), 'Monthly, Last day');
+  const changedFields = useMemo(() => {
+    return (Object.keys(initialValues) as (keyof EditFormValues)[])
+      .map((key) => ({
+        key,
+        label: FIELD_LABELS[key],
+        original: (initialValues[key] || '').trim() || '(empty)',
+        updated: (values[key] || '').trim() || '(cleared)',
+        changed: (initialValues[key] || '').trim() !== (values[key] || '').trim(),
+      }))
+      .filter((item) => item.changed);
+  }, [initialValues, values]);
 
-    const anchoredBiWeekly = makeEvent({
-      title: 'Silent Book Club',
-      dayOfWeek: 'Fri',
-      frequency: 'Bi-weekly',
-      frequencyNotes: 'Anchor: 2026-01-02',
-      startTime: '7:00 PM',
-      endTime: '9:00 PM',
-    });
-    assert.equal(buildScheduleLine(anchoredBiWeekly), 'Fri (Bi-weekly) · 7p – 9p');
-  });
+  const hasChanges = changedFields.length > 0 || notes.trim().length > 0;
 
-  it('builds formatted invite text skipping missing fields cleanly', () => {
-    const fullEv = makeEvent({
-      id: '14',
-      title: 'Verb & Vibe Game Nite',
-      dayOfWeek: 'Fri',
-      startTime: '7:00 PM',
-      endTime: '9:30 PM',
-      venue: 'Café Revolución',
-      area: 'Laureles',
-      price: 'Free',
-    });
-    assert.equal(
-      buildEventInviteText(fullEv, 'medellin-colombia'),
-      'Verb & Vibe Game Nite\nFri · 7p – 9:30p\nCafé Revolución (Laureles) · Free\nhttps://www.someplacesocial.org/medellin-colombia/events/verb-vibe-game-nite-14'
-    );
-    const sparseEv = makeEvent({
-      id: '2',
-      title: 'Mystery Gathering',
-      dayOfWeek: '',
-      frequency: '',
-      startTime: '',
-      endTime: '',
-      venue: '',
-      location: '',
-      area: '',
-      price: '',
-    });
-    assert.equal(
-      buildEventInviteText(sparseEv, 'fort-collins-colorado'),
-      'Mystery Gathering\nhttps://www.someplacesocial.org/fort-collins-colorado/events/mystery-gathering-2'
-    );
-  });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hasChanges) return;
+    setIsSubmitting(true);
+    setStatus(null);
 
-  it('builds valid schema.org/Event JSON-LD including image, addressCountry, explicit USD in Medellin, venue, organizer, and registration URLs', () => {
-    const ev = makeEvent({
-      id: '14',
-      title: 'Salsa Night',
-      venue: 'Son Havana',
-      venueUrl: 'sonhavana.com',
-      organization: 'Medellín Salsa Collective',
-      organizerUrl: 'instagram.com/medellinsalsa',
-      registrationUrl: 'eventbrite.com/e/salsa-14',
-      location: 'Cra 73 #44-56',
-      price: 'Free',
-      startTime: '8:00 PM',
-      endTime: '11:00 PM',
-    });
-    const canonicalUrl =
-      'https://www.someplacesocial.org/medellin-colombia/events/salsa-night-14';
-    const occ = getNextEventOccurrence(ev, 'America/Bogota', 90, new Date('2026-01-02T15:00:00Z'));
-    const ld = buildEventJsonLd(
-      ev,
-      CITIES['medellin-colombia'],
-      canonicalUrl,
-      occ
-    ) as Record<string, unknown>;
-    assert.ok(ld);
-    assert.equal(ld['@type'], 'Event');
-    assert.equal(ld['image'], `${canonicalUrl}/opengraph-image`);
-    assert.equal(ld['eventAttendanceMode'], 'https://schema.org/OfflineEventAttendanceMode');
-    assert.equal(String(ld['startDate']).startsWith('2026-01-02T20:00:00'), true);
-    const location = ld['location'] as Record<string, unknown>;
-    assert.equal(location['url'], 'https://sonhavana.com');
-    assert.equal((location['address'] as Record<string, unknown>)['addressCountry'], 'CO');
-    assert.equal(
-      (ld['organizer'] as Record<string, unknown>)['url'],
-      'https://instagram.com/medellinsalsa'
-    );
-    assert.equal(
-      (ld['offers'] as Record<string, unknown>)['url'],
-      'https://eventbrite.com/e/salsa-14'
-    );
-
-    const usdInMedellin = makeEvent({
-      id: 'MDE0155',
-      title: 'Bilingual Conversation Club',
-      dayOfWeek: 'Wed',
-      price: '$7 USD',
-    });
-    const usdOcc = getNextEventOccurrence(usdInMedellin, 'America/Bogota', 90, new Date('2026-01-07T15:00:00Z'));
-    const usdLd = buildEventJsonLd(
-      usdInMedellin,
-      CITIES['medellin-colombia'],
-      'https://www.someplacesocial.org/medellin-colombia/events/bilingual-conversation-club-mde0155',
-      usdOcc
-    ) as Record<string, unknown>;
-    const usdOffers = usdLd['offers'] as Record<string, unknown>;
-    assert.equal(usdOffers['price'], 7);
-    assert.equal(usdOffers['priceCurrency'], 'USD');
-
-    const focoOcc = getNextEventOccurrence(ev, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
-    const focoLd = buildEventJsonLd(
-      ev,
-      CITIES['fort-collins-colorado'],
-      'https://www.someplacesocial.org/fort-collins-colorado/events/salsa-night-14',
-      focoOcc
-    ) as Record<string, unknown>;
-    const focoAddress = (focoLd['location'] as Record<string, unknown>)['address'] as Record<string, unknown>;
-    assert.equal(focoAddress['addressCountry'], 'US');
-  });
-});
-
-describe('last updated date parsing & directory grouping', () => {
-  it('parses sheet verification dates cleanly into UTC dates and ISO YYYY-MM-DD attributes', () => {
-    assert.equal(formatIsoDateAttribute('Nov 8, 2026'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('November 8, 2026'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('2026-11-08'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('2026-11-08 04:30:00'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('11/8/2026'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('Date(2026, 10, 8)'), '2026-11-08');
-    assert.equal(formatIsoDateAttribute('8 Nov 2026'), '2026-11-08');
-    assert.equal(parseLastUpdatedDate('Feb 30, 2026'), null);
-    assert.equal(parseLastUpdatedDate('Recently'), null);
-    assert.equal(parseLastUpdatedDate(''), null);
-    assert.equal(parseLastUpdatedDate(null), null);
-  });
-
-  it('computes the newest Last Verified date across city rows and returns null when none exist', () => {
-    const events = [
-      makeEvent({ id: '1', lastVerified: '2026-11-02' }),
-      makeEvent({ id: '2', lastVerified: '' }),
-      makeEvent({ id: '3', lastVerified: '11/28/2026' }),
-      makeEvent({ id: '4', lastVerified: 'Date(2026, 10, 15)' }),
-      makeEvent({ id: '5', lastVerified: 'Nov 20, 2026' }),
-      makeEvent({ id: '6', lastVerified: 'invalid' }),
+    const messageLines: string[] = [
+      `Event: ${event.title}`,
+      `City: ${cityName}`,
+      `Submitter Email: ${email.trim() || 'Not provided'}`,
+      '',
     ];
-    assert.equal(getLastUpdatedFromEvents(events), 'Nov 28, 2026');
-    assert.equal(
-      getLastUpdatedFromEvents([
-        makeEvent({ id: '1', lastVerified: '' }),
-        makeEvent({ id: '2', lastVerified: 'not a date' }),
-      ]),
-      null
-    );
-    assert.equal(getLastUpdatedFromEvents([]), null);
-  });
+    if (changedFields.length > 0) {
+      messageLines.push(`EDITED FIELDS (${changedFields.length}):`);
+      messageLines.push('────────────────────────────────────────');
+      changedFields.forEach((diff) => {
+        messageLines.push(`• ${diff.label}:`);
+        messageLines.push(`    Original: ${diff.original}`);
+        messageLines.push(`    Updated:  ${diff.updated}`);
+      });
+      messageLines.push('────────────────────────────────────────');
+    } else {
+      messageLines.push('No individual field changes detected.');
+    }
+    if (notes.trim()) {
+      messageLines.push('', 'Additional Notes / Context:', notes.trim());
+    }
 
-  it('groups daily, weekly, multi-day, monthly, and date-recurring events chronologically into directory buckets', () => {
-    const events = [
-      makeEvent({ id: '1', title: 'Late Trivia', dayOfWeek: 'Fri', startTime: '8:00 PM' }),
-      makeEvent({ id: '2', title: 'Morning Run', dayOfWeek: 'Fri', startTime: '7:00 AM' }),
-      makeEvent({ id: '3', title: 'Daily Coffee Club', dayOfWeek: 'Daily', startTime: '9:00 AM' }),
-      makeEvent({ id: '4', title: 'Midweek Games', dayOfWeek: 'Tue, Thu', startTime: '6:00 PM' }),
-      makeEvent({ id: '5', title: 'Seasonal Walk', dayOfWeek: '', frequency: 'Seasonal' }),
-      makeEvent({ id: '6', title: 'Weekend Market', dayOfWeek: 'Sat & Sun', startTime: '10:00 AM' }),
-      makeEvent({ id: '7', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM' }),
-    ];
-
-    const groups = groupEventsForDirectory(events);
-    assert.deepEqual(
-      groups.map((g) => ({
-        key: g.key,
-        titles: g.events.map((e) => e.title),
-      })),
-      [
-        { key: 'daily', titles: ['Daily Coffee Club'] },
-        { key: 'tue', titles: ['Midweek Games'] },
-        { key: 'thu', titles: ['Midweek Games'] },
-        { key: 'fri', titles: ['Morning Run', 'Late Trivia'] },
-        { key: 'sat', titles: ['Weekend Market'] },
-        { key: 'sun', titles: ['Weekend Market'] },
-        { key: 'other', titles: ['Community Potluck', 'Seasonal Walk'] },
-      ]
-    );
-  });
-});
-
-describe('getEventDisplayDetails & URL normalization', () => {
-  it('prepends https:// across short-form Organizer, Venue, Registration, Map, and URL1 while preserving query strings', () => {
-    const linked = getEventDisplayDetails(
-      makeEvent({
-        venue: 'Maxline Brewing',
-        venueUrl: 'maxlinebrewing.com',
-        organization: 'Hosted by Geeks Who Drink',
-        organizerUrl: 'instagram.com/geekswhodrink',
-        preRegistration: 'Registration required.',
-        registrationUrl: 'geekswhodrink.com/register?city=foco',
-        map: 'maps.app.goo.gl/abc123',
-        url1: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
-      }),
-      'Fort Collins'
-    );
-    assert.equal(linked.displayVenue, 'Maxline Brewing');
-    assert.equal(linked.venueUrl, 'https://maxlinebrewing.com');
-    assert.equal(linked.organizerName, 'Geeks Who Drink');
-    assert.equal(linked.organizerUrl, 'https://instagram.com/geekswhodrink');
-    assert.equal(linked.showOrganizer, true);
-    assert.equal(linked.preRegistrationText, 'Registration required.');
-    assert.equal(linked.registrationUrl, 'https://geekswhodrink.com/register?city=foco');
-    assert.equal(linked.mapsHref, 'https://maps.app.goo.gl/abc123');
-    assert.equal(linked.moreDetailsUrl, 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2');
-    assert.equal(linked.needsSignupIcon, true);
-
-    const blankAndUnsafe = getEventDisplayDetails(
-      makeEvent({
-        venue: 'City Park',
-        venueUrl: 'javascript:alert(1)',
-        organization: '',
-        organizerUrl: '',
-        preRegistration: 'Drop-in (no RSVP needed)',
-        registrationUrl: '',
-        url1: '',
-      }),
-      'Fort Collins'
-    );
-    assert.equal(blankAndUnsafe.venueUrl, '');
-    assert.equal(blankAndUnsafe.showOrganizer, false);
-    assert.equal(blankAndUnsafe.registrationUrl, '');
-    assert.equal(blankAndUnsafe.moreDetailsUrl, '');
-    assert.equal(blankAndUnsafe.needsSignupIcon, false);
-    assert.equal(ensureExternalUrl('//example.com/events?img_index=3'), 'https://example.com/events?img_index=3');
-    assert.equal(ensureExternalUrl('x'), '');
-  });
-});
-
-describe('buildProveItSources', () => {
-  it('builds Listed at + Also, at entries with https:// hrefs, query strings intact, and notes', () => {
-    const both = buildProveItSources({
-      url1: 'maxlinebrewing.com/whats-happening',
-      url1Notes: 'Click on the "Community Events" tab',
-      url2: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
-      url2Notes: 'Check slide 2 for times',
+    const result = await submitForm({
+      formType: `Edit a Listing (${cityName})`,
+      message: messageLines.join('\n'),
+      hp,
+      successMessage: 'Thank you! Your suggested edits have been sent for review.',
+      fallbackError: 'Failed to send edit. Please try again.',
     });
-    assert.deepEqual(both, [
-      {
-        prefix: 'Listed at ',
-        url: 'maxlinebrewing.com/whats-happening',
-        href: 'https://maxlinebrewing.com/whats-happening',
-        notes: 'Click on the "Community Events" tab',
-      },
-      {
-        prefix: 'Also, at ',
-        url: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
-        href: 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2',
-        notes: 'Check slide 2 for times',
-      },
-    ]);
-  });
 
-  it('shows only the first line when URL2 is blank and ignores stray URL2 Notes', () => {
-    const firstOnly = buildProveItSources({
-      url1: 'comedyfortcollins.com/events/142205?img_index=1',
-      url1Notes: 'Click on "Biography" link',
-      url2: '',
-      url2Notes: 'Ignored note when URL2 is empty',
-    });
-    assert.deepEqual(firstOnly, [
-      {
-        prefix: 'Listed at ',
-        url: 'comedyfortcollins.com/events/142205?img_index=1',
-        href: 'https://comedyfortcollins.com/events/142205?img_index=1',
-        notes: 'Click on "Biography" link',
-      },
-    ]);
-  });
+    setStatus(result);
+    if (result.success) {
+      setHp('');
+      closeTimerRef.current = setTimeout(onClose, 1800);
+    }
+    setIsSubmitting(false);
+  };
 
-  it('returns empty array when both URL1 and URL2 are blank, x, or unsafe', () => {
-    assert.deepEqual(
-      buildProveItSources({ url1: '', url1Notes: 'orphan', url2: '', url2Notes: '' }),
-      []
-    );
-    assert.deepEqual(
-      buildProveItSources({ url1: 'x', url1Notes: '', url2: '  ', url2Notes: '' }),
-      []
-    );
-    assert.deepEqual(
-      buildProveItSources({ url1: 'javascript:alert(1)', url1Notes: '', url2: '', url2Notes: '' }),
-      []
-    );
-  });
+  return (
+    <div className={styles.modalBackdrop} onClick={onClose}>
+      <div
+        className={styles.modalContent}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="suggest-edit-title"
+      >
+        <div className={styles.modalHeader}>
+          <div className={styles.modalTitleGroup}>
+            <h2 id="suggest-edit-title" className={styles.modalTitle}>
+              Suggest Edit
+            </h2>
+            <div className={styles.modalSubtitle}>
+              {event.title} · {cityName}
+            </div>
+          </div>
+          <button
+            type="button"
+            className={styles.modalCloseBtn}
+            onClick={onClose}
+            aria-label="Close modal"
+            disabled={isSubmitting}
+          >
+            ✕
+          </button>
+        </div>
 
-  it('promotes URL2 to Listed at when URL1 is blank and URL2 is filled', () => {
-    const secondOnly = buildProveItSources({
-      url1: '',
-      url1Notes: '',
-      url2: 'instagram.com/p/DfiPohTlspn/?img_index=4',
-      url2Notes: 'Carousel slide 4',
-    });
-    assert.deepEqual(secondOnly, [
-      {
-        prefix: 'Listed at ',
-        url: 'instagram.com/p/DfiPohTlspn/?img_index=4',
-        href: 'https://instagram.com/p/DfiPohTlspn/?img_index=4',
-        notes: 'Carousel slide 4',
-      },
-    ]);
-  });
-});
+        <form onSubmit={handleSubmit} className={styles.modalForm}>
+          <HoneypotField id="edit-contact-ref" value={hp} onChange={setHp} />
+          <div className={styles.modalScrollArea}>
+            <SuggestEditFields
+              values={values}
+              isFieldChanged={isFieldChanged}
+              onChange={handleChange}
+              notes={notes}
+              onNotesChange={setNotes}
+              email={email}
+              onEmailChange={setEmail}
+            />
+            <FormStatusAlert status={status} />
+          </div>
+          <div className={styles.modalFooter}>
+            <div
+              className={`${styles.changeSummary} ${
+                changedFields.length > 0 ? styles.changeSummaryActive : ''
+              }`}
+            >
+              {changedFields.length === 0
+                ? notes.trim()
+                  ? 'Note only'
+                  : 'No changes made yet'
+                : `${changedFields.length} field${changedFields.length === 1 ? '' : 's'} modified`}
+            </div>
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalCancelBtn}
+                onClick={onClose}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={styles.modalSubmitBtn}
+                disabled={isSubmitting || !hasChanges}
+              >
+                {isSubmitting
+                  ? 'Sending...'
+                  : changedFields.length > 0
+                  ? `Send ${changedFields.length} Edit${changedFields.length === 1 ? '' : 's'}`
+                  : 'Send Edit'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
 
 ================
 File: app/globals.css
@@ -11587,216 +10710,148 @@ a:hover {
 }
 
 ================
-File: app/Home.module.css
+File: package.json
 ================
-.page {
-  width: 100%;
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 80px 24px 400px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: 100%;
-}
-
-.tag {
-  font-family: var(--font-karla), system-ui, sans-serif;
-  color: var(--free);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 16px;
-}
-
-.heroTitle {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-size: clamp(38px, 6vw, 60px);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  margin-bottom: 22px;
-  color: var(--ink);
-  max-width: 760px;
-}
-
-.lead {
-  color: var(--text-subtle);
-  font-size: 19.5px;
-  line-height: 1.6;
-  max-width: 680px;
-  margin-bottom: 32px;
-}
-
-.btns {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 13px 26px;
-  border-radius: 10px;
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 15px;
-  text-decoration: none;
-  border: 1.5px solid var(--ink);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
-}
-
-.btnPrimary {
-  background-color: var(--ink);
-  color: var(--bg);
-}
-
-.btnPrimary:hover {
-  opacity: 0.9;
-  color: var(--bg);
-}
-
-.btnSecondary {
-  background-color: transparent;
-  color: var(--ink);
-}
-
-.btnSecondary:hover {
-  background-color: var(--card-hover);
-  border-color: var(--ink);
-}
-
-@media (max-width: 768px) {
-  .page {
-    padding: 48px 16px 320px;
-  }
-
-  .heroTitle {
-    font-size: 36px;
-  }
-
-  .lead {
-    font-size: 17px;
-    margin-bottom: 24px;
-  }
-
-  .btns {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .btn {
-    width: 100%;
+{
+  "name": "someplace-social",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "tsx --test app/events/recurrence-utils.test.ts app/events/monthly-recurrence.test.ts app/events/schedule-splitter.test.ts app/events/price-utils.test.ts app/events/event-filter.test.ts app/events/url-utils.test.ts app/events/slug-utils.test.ts app/events/linkify.test.ts app/events/event-helpers.test.ts app/events/calendar-helpers.test.ts",
+    "db": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1",
+    "db:map": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 map",
+    "db:skeleton": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 skeleton",
+    "db:full": "powershell -ExecutionPolicy Bypass -File scripts/db.ps1 full",
+    "repomix": "repomix"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^1.6.1",
+    "next": "^16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "resend": "^6.39.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "repomix": "^0.2.43",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   }
 }
 
 ================
-File: app/components/Footer.tsx
+File: app/components/AboutView.tsx
 ================
+import Image from 'next/image';
 import Link from 'next/link';
-import { type CityConfig } from '../lib/cities';
-import styles from './Footer.module.css';
+import { CityConfig, getAllCities } from '../lib/cities';
+import Header from './Header';
+import Footer from './Footer';
+import styles from '../about/About.module.css';
 
-interface FooterProps {
+const CRITERIA_ITEMS = [
+  {
+    number: '01',
+    title: 'Regularly Occurring',
+    description: 'Must happen weekly, bi-weekly, or monthly on a predictable schedule.',
+  },
+  {
+    number: '02',
+    title: 'Group Event',
+    description: 'Must be open to multiple people. No private or one-on-one sessions.',
+  },
+  {
+    number: '03',
+    title: 'Open & Inclusive',
+    description: 'Must be welcoming and open to anyone who wishes to attend.',
+  },
+  {
+    number: '04',
+    title: 'Affordable',
+    description: 'Must be free, donation-based, or reasonably priced for the community.',
+  },
+  {
+    number: '05',
+    title: 'In-Person Only',
+    description: 'Must take place at a physical venue. No virtual, online, or webinar gatherings.',
+  },
+] as const;
+
+interface AboutViewProps {
   city?: CityConfig;
 }
 
-export default function Footer({ city }: FooterProps) {
-  const contactHref = city ? `/${city.slug}/contact` : '/contact';
+export default function AboutView({ city }: AboutViewProps) {
+  const cities = getAllCities();
 
   return (
-    <footer className={styles.footer}>
-      <div className={styles.footerInner}>
-        <div className={styles.footerContent}>
-          <div className={styles.footerSupportText}>
-            Free for all, no ads.{' '}
-            <a
-              href="https://buymeacoffee.com/someplacesocial"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.buyDrinkLink}
-            >
-              Buy me a drink.
-            </a>
-          </div>
-          <div className={styles.footerQuoteSection}>
-            <blockquote className={styles.footerQuoteText}>
-              “What should young people do with their lives today? Many things,
-              obviously. But the most daring thing is to create stable
-              communities in which the terrible disease of loneliness can be
-              cured.”
-            </blockquote>
-            <div className={styles.footerAuthor}>- Kurt Vonnegut</div>
-          </div>
-          <div className={styles.footerBottom}>
-            <div className={styles.footerSocialLinks}>
-              <a
-                href="https://www.instagram.com/someplace.social/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.footerIconLink}
-                aria-label="Instagram"
-                title="Instagram"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Header city={city} />
+      <main className={styles.page} style={{ flex: 1 }}>
+        <section className={styles.heroSection}>
+          <div className={styles.heroText}>
+            <p className={styles.eyebrow}>ABOUT</p>
+            <h1 className={styles.heroTitle}>About Someplace Social</h1>
+            <p className={styles.heroDescription}>
+              We are social creatures. However, modern life can sometimes lead to isolation and be a bummer. The solution is actually quite fun: more clubs, classes, music, games, and art.
+            </p>
+            <div className={styles.heroCityLinks}>
+              {cities.map((c) => (
+                <Link
+                  key={c.slug}
+                  href={`/${c.slug}/events`}
+                  className={styles.cityPill}
                 >
-                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                </svg>
-              </a>
-              <Link
-                href={contactHref}
-                className={styles.footerIconLink}
-                aria-label="Contact us"
-                title="Contact us"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="20" height="16" x="2" y="4" rx="2" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-              </Link>
-            </div>
-            <div className={styles.footerCopyright}>
-              © 2026 Someplace Social.
+                  {c.name} Events →
+                </Link>
+              ))}
             </div>
           </div>
-        </div>
-      </div>
-    </footer>
+          <div className={styles.illustrationContainer}>
+            <Image
+              src="/images/hero-guides.png"
+              alt="Illustration of capybaras sitting around a table"
+              width={400}
+              height={300}
+              priority
+              className={styles.heroImage}
+            />
+          </div>
+        </section>
+
+        <section className={styles.sectionBlock} aria-labelledby="criteria-heading">
+          <div className={styles.sectionHeader}>
+            <h2 id="criteria-heading" className={styles.sectionHeaderTitle}>
+              Event Listings Criteria
+            </h2>
+            <div className={styles.sectionHeaderLine} aria-hidden="true" />
+          </div>
+          <ol className={styles.criteriaList}>
+            {CRITERIA_ITEMS.map((item) => (
+              <li key={item.number} className={styles.criteriaListItem}>
+                <span className={styles.criteriaListNumber} aria-hidden="true">
+                  {item.number}
+                </span>
+                <div className={styles.criteriaListContent}>
+                  <h3 className={styles.criteriaListTitle}>{item.title}</h3>
+                  <p className={styles.criteriaListDescription}>{item.description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </main>
+      <Footer city={city} />
+    </div>
   );
 }
 
@@ -12271,6 +11326,272 @@ File: app/contact/Contact.module.css
 }
 
 ================
+File: app/events/calendar-helpers.ts
+================
+import { type CityConfig, getCityTimeZone } from '../lib/cities';
+import type { Event } from '../lib/google-sheets';
+import { getEventDisplayDetails, getNextEventOccurrence } from './event-helpers';
+import { normalizeContactText, parseContactWithLinks } from './linkify';
+import { getEventAbsoluteUrl, slugifyText } from './slug-utils';
+import { formatTimeRange, parseHour } from './time-utils';
+import { ensureExternalUrl } from './url-utils';
+
+export type LocalDateTimeParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+};
+
+export type CalendarEventDetails = {
+  title: string;
+  location: string;
+  description: string;
+  url: string;
+  uid: string;
+  timeZone: string;
+  isAllDay: boolean;
+  startLocal: LocalDateTimeParts;
+  endLocal: LocalDateTimeParts;
+  copySummary: string;
+};
+
+type CalendarCityInput = Pick<
+  CityConfig,
+  'slug' | 'name' | 'heroLocation' | 'timeZone'
+>;
+
+export function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function normalizeForMatch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function addCalendarDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+function dateToParts(date: Date, hour: number, minute: number): LocalDateTimeParts {
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hour,
+    minute,
+  };
+}
+
+export function formatCompactDate(parts: LocalDateTimeParts): string {
+  return `${parts.year}${pad2(parts.month)}${pad2(parts.day)}`;
+}
+
+function formatCompactLocalDateTime(parts: LocalDateTimeParts): string {
+  return `${formatCompactDate(parts)}T${pad2(parts.hour)}${pad2(parts.minute)}00`;
+}
+
+function buildCalendarLocation(event: Event, city: CalendarCityInput): string {
+  const { displayVenue, showDistinctAddress } = getEventDisplayDetails(
+    event,
+    city.name
+  );
+  const parts: string[] = [];
+  if (displayVenue) parts.push(displayVenue);
+  if (showDistinctAddress) {
+    parts.push(event.location.trim());
+  } else if (!displayVenue && event.area.trim()) {
+    parts.push(event.area.trim());
+  }
+  if (parts.length === 0) return '';
+
+  const combined = normalizeForMatch(parts.join(', '));
+  if (!combined.includes(normalizeForMatch(city.name))) {
+    parts.push(city.heroLocation || city.name);
+  }
+  return parts.join(', ');
+}
+
+function buildCalendarDescription(
+  event: Event,
+  city: CalendarCityInput,
+  canonicalUrl: string
+): string {
+  const {
+    organizerName,
+    showOrganizer,
+    recurrenceText,
+    preRegistrationText,
+    registrationUrl,
+  } = getEventDisplayDetails(event, city.name);
+
+  const aboutText = (event.about || event.notes || '').trim();
+  const detailLines: string[] = [];
+
+  if (event.price?.trim()) detailLines.push(`Price: ${event.price.trim()}`);
+  if (event.age?.trim()) detailLines.push(`Age: ${event.age.trim()}`);
+
+  if (preRegistrationText && registrationUrl) {
+    detailLines.push(
+      preRegistrationText.toLowerCase() === 'registration'
+        ? `RSVP: ${registrationUrl}`
+        : `RSVP: ${preRegistrationText} (${registrationUrl})`
+    );
+  } else if (registrationUrl) {
+    detailLines.push(`RSVP: ${registrationUrl}`);
+  } else if (preRegistrationText) {
+    detailLines.push(`RSVP: ${preRegistrationText}`);
+  }
+
+  if (recurrenceText) detailLines.push(`Schedule: ${recurrenceText}`);
+  if (showOrganizer) detailLines.push(`Hosted by: ${organizerName}`);
+
+  const rawContact = normalizeContactText(event.contact);
+  if (rawContact) {
+    const formattedContact = parseContactWithLinks(rawContact)
+      .map((seg) =>
+        seg.type === 'link' && /^https?:\/\//i.test(seg.href) ? seg.href : seg.text
+      )
+      .join('');
+    detailLines.push(`Contact: ${formattedContact || rawContact}`);
+  }
+
+  const mapUrl = event.map?.trim() ? ensureExternalUrl(event.map.trim()) : '';
+  if (mapUrl) detailLines.push(`Map: ${mapUrl}`);
+
+  detailLines.push(`Event info: ${canonicalUrl}`);
+  return [aboutText, detailLines.join('\n')].filter(Boolean).join('\n\n');
+}
+
+export function resolveCalendarOccurrence(
+  event: Event,
+  city: CalendarCityInput,
+  selectedDate?: Date | null
+): CalendarEventDetails | null {
+  const timeZone = getCityTimeZone(city as CityConfig);
+  const occurrenceDate =
+    selectedDate ?? getNextEventOccurrence(event, timeZone, 90)?.date ?? null;
+  if (!occurrenceDate) return null;
+
+  const dayDate = new Date(
+    occurrenceDate.getFullYear(),
+    occurrenceDate.getMonth(),
+    occurrenceDate.getDate()
+  );
+
+  const rawStart = (event.startTime || '').trim();
+  const rawEnd = (event.endTime || '').trim();
+  const hasStartTime = Boolean(rawStart && /\d/.test(rawStart));
+  const hasEndTime = Boolean(rawEnd && /\d/.test(rawEnd));
+
+  let isAllDay = false;
+  let startLocal: LocalDateTimeParts;
+  let endLocal: LocalDateTimeParts;
+  let timeSummary = '';
+
+  if (!hasStartTime) {
+    isAllDay = true;
+    startLocal = dateToParts(dayDate, 0, 0);
+    endLocal = dateToParts(addCalendarDays(dayDate, 1), 0, 0);
+  } else {
+    const startTotalMins = Math.round(parseHour(rawStart) * 60);
+    startLocal = dateToParts(
+      dayDate,
+      Math.floor(startTotalMins / 60) % 24,
+      startTotalMins % 60
+    );
+
+    const rawEndMins = hasEndTime ? Math.round(parseHour(rawEnd) * 60) : null;
+    if (rawEndMins !== null && rawEndMins !== startTotalMins) {
+      const endDay = rawEndMins < startTotalMins ? addCalendarDays(dayDate, 1) : dayDate;
+      endLocal = dateToParts(
+        endDay,
+        Math.floor(rawEndMins / 60) % 24,
+        rawEndMins % 60
+      );
+    } else {
+      const fallbackTotal = startTotalMins + 60;
+      const wrapped = fallbackTotal % 1440;
+      endLocal = dateToParts(
+        addCalendarDays(dayDate, Math.floor(fallbackTotal / 1440)),
+        Math.floor(wrapped / 60),
+        wrapped % 60
+      );
+    }
+
+    const { start, end } = formatTimeRange(rawStart, rawEnd);
+    timeSummary = start && end ? `${start}–${end}` : start;
+  }
+
+  const title = event.title.trim();
+  const { displayVenue } = getEventDisplayDetails(event, city.name);
+  const venueName = displayVenue || event.area.trim();
+  const formattedDay = dayDate.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+  const whenPart = [formattedDay, timeSummary].filter(Boolean).join(' ');
+  const includeVenue =
+    Boolean(venueName) &&
+    !normalizeForMatch(title).includes(normalizeForMatch(venueName));
+  const copySummary = `${whenPart}: ${includeVenue ? `${title} at ${venueName}` : title}`;
+
+  const canonicalUrl = getEventAbsoluteUrl(city.slug, event);
+  const uidBase = slugifyText(event.id || title) || 'event';
+
+  return {
+    title,
+    location: buildCalendarLocation(event, city),
+    description: buildCalendarDescription(event, city, canonicalUrl),
+    url: canonicalUrl,
+    uid: `${uidBase}-${formatCompactDate(startLocal)}@someplacesocial.org`,
+    timeZone,
+    isAllDay,
+    startLocal,
+    endLocal,
+    copySummary,
+  };
+}
+
+export function buildGoogleCalendarUrl(details: CalendarEventDetails): string {
+  const params = new URLSearchParams();
+  params.set('action', 'TEMPLATE');
+  params.set('text', details.title);
+
+  if (details.isAllDay) {
+    params.set(
+      'dates',
+      `${formatCompactDate(details.startLocal)}/${formatCompactDate(details.endLocal)}`
+    );
+  } else {
+    params.set(
+      'dates',
+      `${formatCompactLocalDateTime(details.startLocal)}/${formatCompactLocalDateTime(
+        details.endLocal
+      )}`
+    );
+    params.set('ctz', details.timeZone);
+  }
+
+  if (details.location) params.set('location', details.location);
+  if (details.description) {
+    const maxLen = 1500;
+    const safeDesc =
+      details.description.length > maxLen
+        ? `${details.description.slice(0, maxLen - 1).trimEnd()}…`
+        : details.description;
+    params.set('details', safeDesc);
+  }
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+================
 File: app/events/components/FilterControls.module.css
 ================
 .filterBlockDesktop {
@@ -12711,6 +12032,990 @@ function FilterControls({
 export default memo(FilterControls);
 
 ================
+File: app/events/components/PriceFilterDropdown.tsx
+================
+'use client';
+import { useMemo, useRef, type Ref } from 'react';
+import type { CityPriceConfig } from '../../lib/cities';
+import { formatPriceReadout, formatPriceValue } from '../price-utils';
+import { ChevronDownIcon, TagIcon } from './EventIcons';
+import { useDropdownPosition } from './useDropdownPosition';
+import dropdownStyles from './FilterDropdown.module.css';
+import styles from './PriceFilterDropdown.module.css';
+
+interface PriceFilterDropdownProps {
+  priceConfig: CityPriceConfig;
+  maxPrice: number;
+  onPriceChange: (val: number) => void;
+  isOpen: boolean;
+  onToggleOpen: () => void;
+  containerRef?: Ref<HTMLDivElement>;
+  isMobile?: boolean;
+}
+
+export default function PriceFilterDropdown({
+  priceConfig,
+  maxPrice,
+  onPriceChange,
+  isOpen,
+  onToggleOpen,
+  containerRef,
+  isMobile = false,
+}: PriceFilterDropdownProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDropdownPosition(isOpen, menuRef);
+
+  const hasPaidEvents = priceConfig.maxPrice > 0;
+  const isFreeActive = maxPrice === 0;
+  const showUnderChip =
+    priceConfig.underValue > 0 && priceConfig.underValue < priceConfig.maxPrice;
+  const isUnderActive = showUnderChip && maxPrice === priceConfig.underValue;
+  const isFiltered = hasPaidEvents && maxPrice < priceConfig.maxPrice;
+
+  const priceValue = useMemo(() => {
+    if (!hasPaidEvents || maxPrice >= priceConfig.maxPrice) return 'All';
+    if (maxPrice === 0) return 'Free';
+    if (showUnderChip && maxPrice === priceConfig.underValue) {
+      return priceConfig.underLabel;
+    }
+    return `Up to ${formatPriceValue(maxPrice, priceConfig)}`;
+  }, [hasPaidEvents, maxPrice, priceConfig, showUnderChip]);
+
+  const readoutText = useMemo(
+    () => formatPriceReadout(maxPrice, priceConfig),
+    [maxPrice, priceConfig]
+  );
+
+  const readoutColor = isFreeActive ? 'var(--free)' : 'var(--ink)';
+  const trackFill = isFreeActive ? 'var(--free)' : 'var(--ink)';
+  const trackPercent = hasPaidEvents
+    ? (maxPrice / priceConfig.maxPrice) * 100
+    : 100;
+
+  return (
+    <div className={dropdownStyles.multiSelectWrapper} ref={containerRef}>
+      <button
+        type="button"
+        className={`${dropdownStyles.multiSelectTrigger} ${
+          isFiltered ? dropdownStyles.multiSelectTriggerActive : ''
+        }`}
+        aria-expanded={isOpen}
+        onClick={onToggleOpen}
+      >
+        <span className={dropdownStyles.filterTriggerLeft}>
+          <span className={dropdownStyles.filterTriggerIcon}>
+            <TagIcon size={16} strokeWidth={2.2} />
+          </span>
+          <span className={dropdownStyles.filterTriggerText}>
+            <span className={dropdownStyles.filterCategory}>Price</span>
+            <span className={dropdownStyles.filterValue}>{priceValue}</span>
+          </span>
+        </span>
+        <ChevronDownIcon
+          className={dropdownStyles.filterChevron}
+          size={14}
+          strokeWidth={2.4}
+          style={isOpen ? { transform: 'rotate(180deg)' } : undefined}
+        />
+      </button>
+      {isOpen && (
+        <div
+          ref={menuRef}
+          className={`${styles.priceMenu} ${isMobile ? styles.mobilePriceMenu : ''}`}
+        >
+          <div className={styles.priceHeaderRow}>
+            <span className={styles.priceHeaderTitle}>Price</span>
+            <span
+              className={styles.priceHeaderReadout}
+              style={{ color: readoutColor }}
+            >
+              {readoutText}
+            </span>
+          </div>
+          {hasPaidEvents ? (
+            <>
+              <div
+                className={styles.priceChipsRow}
+                role="group"
+                aria-label="Price quick filters"
+              >
+                <button
+                  type="button"
+                  className={`${styles.priceChip} ${
+                    isFreeActive ? styles.priceChipFreeActive : ''
+                  }`}
+                  onClick={() =>
+                    onPriceChange(isFreeActive ? priceConfig.maxPrice : 0)
+                  }
+                  aria-pressed={isFreeActive}
+                >
+                  <TagIcon size={15} strokeWidth={2} />
+                  Free / donation
+                </button>
+                {showUnderChip && (
+                  <button
+                    type="button"
+                    className={`${styles.priceChip} ${
+                      isUnderActive ? styles.priceChipUnderActive : ''
+                    }`}
+                    onClick={() =>
+                      onPriceChange(
+                        isUnderActive ? priceConfig.maxPrice : priceConfig.underValue
+                      )
+                    }
+                    aria-pressed={isUnderActive}
+                  >
+                    {priceConfig.underLabel}
+                  </button>
+                )}
+              </div>
+              <div className={styles.sliderSection}>
+                <input
+                  type="range"
+                  min={0}
+                  max={priceConfig.maxPrice}
+                  step={priceConfig.step}
+                  value={maxPrice}
+                  onChange={(e) => onPriceChange(Number(e.target.value))}
+                  className={styles.rangeSlider}
+                  aria-label="Maximum price"
+                  style={{
+                    background: `linear-gradient(to right, ${trackFill} 0%, ${trackFill} ${trackPercent}%, var(--slider-track) ${trackPercent}%, var(--slider-track) 100%)`,
+                  }}
+                />
+                <div className={styles.sliderLabelsRow} aria-hidden="true">
+                  <span>Free</span>
+                  {priceConfig.maxPrice >= 2 && <span>{priceConfig.midLabel}</span>}
+                  <span>{formatPriceValue(priceConfig.maxPrice, priceConfig)}</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className={styles.priceEmptyNote}>
+              All listed events are free or by donation.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+================
+File: app/events/event-helpers.test.ts
+================
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CITIES } from '../lib/cities';
+import {
+  formatIsoDateAttribute,
+  getLastUpdatedFromEvents,
+  parseLastUpdatedDate,
+} from './date-utils';
+import {
+  buildEventInviteText,
+  buildProveItSources,
+  buildScheduleLine,
+  getEventDisplayDetails,
+  getNextEventOccurrence,
+  groupEventsForDirectory,
+} from './event-helpers';
+import { buildEventJsonLd } from './event-seo';
+import { ensureExternalUrl } from './url-utils';
+import { makeEvent } from './test-fixtures';
+
+describe('next occurrence, invite text, and JSON-LD', () => {
+  it('finds next occurrence beyond 7 days for monthly events, date-recurring events, Irregular Next events, and omits stale/paused events', () => {
+    const monthlyEv = makeEvent({
+      frequency: 'Monthly',
+      frequencyNotes: '1st Fri',
+      dayOfWeek: 'Fri',
+    });
+    const occ = getNextEventOccurrence(monthlyEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z'));
+    assert.ok(occ);
+    assert.equal(occ.date.getMonth(), 1);
+    assert.equal(occ.date.getDate(), 6);
+    assert.equal(occ.label.startsWith('Next: '), true);
+
+    const potluckEv = makeEvent({
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, 1st',
+    });
+    const potluckOcc = getNextEventOccurrence(potluckEv, 'America/Denver', 90, new Date('2026-01-10T15:00:00Z'));
+    assert.ok(potluckOcc);
+    assert.equal(potluckOcc.date.getMonth(), 1);
+    assert.equal(potluckOcc.date.getDate(), 1);
+
+    const irregularNextEv = makeEvent({
+      id: 'MDE0231',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly',
+      frequencyNotes: 'Irregular — Next: 2026-12-12',
+    });
+    const irrOcc = getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-11-28T15:00:00Z'));
+    assert.ok(irrOcc);
+    assert.equal(irrOcc.date.getMonth(), 11);
+    assert.equal(irrOcc.date.getDate(), 12);
+    assert.equal(
+      getNextEventOccurrence(irregularNextEv, 'America/Bogota', 90, new Date('2026-12-15T15:00:00Z')),
+      null
+    );
+
+    const pausedEv = makeEvent({ frequency: 'Weekly', frequencyNotes: 'Paused' });
+    assert.equal(
+      getNextEventOccurrence(pausedEv, 'America/Bogota', 90, new Date('2026-01-10T15:00:00Z')),
+      null
+    );
+  });
+
+  it('builds formatted schedule lines using frequency text for Varies and date-of-month rows and omits Anchor metadata', () => {
+    const potluck = makeEvent({
+      title: 'Community Potluck',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, 1st',
+      startTime: '5:00 PM',
+      endTime: '7:00 PM',
+    });
+    assert.equal(buildScheduleLine(potluck), 'Monthly, 1st · 5p – 7p');
+
+    const midMonth = makeEvent({
+      title: 'Mid-Month Social',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, 15th',
+      startTime: '6:00 PM',
+      endTime: '',
+    });
+    assert.equal(buildScheduleLine(midMonth), 'Monthly, 15th · 6p');
+
+    const lastDay = makeEvent({
+      title: 'End of Month Mixer',
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly, Last day',
+      startTime: '',
+      endTime: '',
+    });
+    assert.equal(buildScheduleLine(lastDay), 'Monthly, Last day');
+
+    const anchoredBiWeekly = makeEvent({
+      title: 'Silent Book Club',
+      dayOfWeek: 'Fri',
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-01-02',
+      startTime: '7:00 PM',
+      endTime: '9:00 PM',
+    });
+    assert.equal(buildScheduleLine(anchoredBiWeekly), 'Fri (Bi-weekly) · 7p – 9p');
+  });
+
+  it('builds formatted invite text skipping missing fields cleanly', () => {
+    const fullEv = makeEvent({
+      id: '14',
+      title: 'Verb & Vibe Game Nite',
+      dayOfWeek: 'Fri',
+      startTime: '7:00 PM',
+      endTime: '9:30 PM',
+      venue: 'Café Revolución',
+      area: 'Laureles',
+      price: 'Free',
+    });
+    assert.equal(
+      buildEventInviteText(fullEv, 'medellin-colombia'),
+      'Verb & Vibe Game Nite\nFri · 7p – 9:30p\nCafé Revolución (Laureles) · Free\nhttps://www.someplacesocial.org/medellin-colombia/events/verb-vibe-game-nite-14'
+    );
+    const sparseEv = makeEvent({
+      id: '2',
+      title: 'Mystery Gathering',
+      dayOfWeek: '',
+      frequency: '',
+      startTime: '',
+      endTime: '',
+      venue: '',
+      location: '',
+      area: '',
+      price: '',
+    });
+    assert.equal(
+      buildEventInviteText(sparseEv, 'fort-collins-colorado'),
+      'Mystery Gathering\nhttps://www.someplacesocial.org/fort-collins-colorado/events/mystery-gathering-2'
+    );
+  });
+
+  it('builds valid schema.org/Event JSON-LD including image, addressCountry, explicit USD in Medellin, venue, organizer, and registration URLs', () => {
+    const ev = makeEvent({
+      id: '14',
+      title: 'Salsa Night',
+      venue: 'Son Havana',
+      venueUrl: 'sonhavana.com',
+      organization: 'Medellín Salsa Collective',
+      organizerUrl: 'instagram.com/medellinsalsa',
+      registrationUrl: 'eventbrite.com/e/salsa-14',
+      location: 'Cra 73 #44-56',
+      price: 'Free',
+      startTime: '8:00 PM',
+      endTime: '11:00 PM',
+    });
+    const canonicalUrl =
+      'https://www.someplacesocial.org/medellin-colombia/events/salsa-night-14';
+    const occ = getNextEventOccurrence(ev, 'America/Bogota', 90, new Date('2026-01-02T15:00:00Z'));
+    const ld = buildEventJsonLd(
+      ev,
+      CITIES['medellin-colombia'],
+      canonicalUrl,
+      occ
+    ) as Record<string, unknown>;
+    assert.ok(ld);
+    assert.equal(ld['@type'], 'Event');
+    assert.equal(ld['image'], `${canonicalUrl}/opengraph-image`);
+    assert.equal(ld['eventAttendanceMode'], 'https://schema.org/OfflineEventAttendanceMode');
+    assert.equal(String(ld['startDate']).startsWith('2026-01-02T20:00:00'), true);
+    const location = ld['location'] as Record<string, unknown>;
+    assert.equal(location['url'], 'https://sonhavana.com');
+    assert.equal((location['address'] as Record<string, unknown>)['addressCountry'], 'CO');
+    assert.equal(
+      (ld['organizer'] as Record<string, unknown>)['url'],
+      'https://instagram.com/medellinsalsa'
+    );
+    assert.equal(
+      (ld['offers'] as Record<string, unknown>)['url'],
+      'https://eventbrite.com/e/salsa-14'
+    );
+
+    const usdInMedellin = makeEvent({
+      id: 'MDE0155',
+      title: 'Bilingual Conversation Club',
+      dayOfWeek: 'Wed',
+      price: '$7 USD',
+    });
+    const usdOcc = getNextEventOccurrence(usdInMedellin, 'America/Bogota', 90, new Date('2026-01-07T15:00:00Z'));
+    const usdLd = buildEventJsonLd(
+      usdInMedellin,
+      CITIES['medellin-colombia'],
+      'https://www.someplacesocial.org/medellin-colombia/events/bilingual-conversation-club-mde0155',
+      usdOcc
+    ) as Record<string, unknown>;
+    const usdOffers = usdLd['offers'] as Record<string, unknown>;
+    assert.equal(usdOffers['price'], 7);
+    assert.equal(usdOffers['priceCurrency'], 'USD');
+
+    const focoOcc = getNextEventOccurrence(ev, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
+    const focoLd = buildEventJsonLd(
+      ev,
+      CITIES['fort-collins-colorado'],
+      'https://www.someplacesocial.org/fort-collins-colorado/events/salsa-night-14',
+      focoOcc
+    ) as Record<string, unknown>;
+    const focoAddress = (focoLd['location'] as Record<string, unknown>)['address'] as Record<string, unknown>;
+    assert.equal(focoAddress['addressCountry'], 'US');
+  });
+});
+
+describe('last updated date parsing & directory grouping', () => {
+  it('parses sheet verification dates cleanly into UTC dates and ISO YYYY-MM-DD attributes', () => {
+    assert.equal(formatIsoDateAttribute('Nov 8, 2026'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('November 8, 2026'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('2026-11-08'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('2026-11-08 04:30:00'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('11/8/2026'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('Date(2026, 10, 8)'), '2026-11-08');
+    assert.equal(formatIsoDateAttribute('8 Nov 2026'), '2026-11-08');
+    assert.equal(parseLastUpdatedDate('Feb 30, 2026'), null);
+    assert.equal(parseLastUpdatedDate('Recently'), null);
+    assert.equal(parseLastUpdatedDate(''), null);
+    assert.equal(parseLastUpdatedDate(null), null);
+  });
+
+  it('computes the newest Last Verified date across city rows and returns null when none exist', () => {
+    const events = [
+      makeEvent({ id: '1', lastVerified: '2026-11-02' }),
+      makeEvent({ id: '2', lastVerified: '' }),
+      makeEvent({ id: '3', lastVerified: '11/28/2026' }),
+      makeEvent({ id: '4', lastVerified: 'Date(2026, 10, 15)' }),
+      makeEvent({ id: '5', lastVerified: 'Nov 20, 2026' }),
+      makeEvent({ id: '6', lastVerified: 'invalid' }),
+    ];
+    assert.equal(getLastUpdatedFromEvents(events), 'Nov 28, 2026');
+    assert.equal(
+      getLastUpdatedFromEvents([
+        makeEvent({ id: '1', lastVerified: '' }),
+        makeEvent({ id: '2', lastVerified: 'not a date' }),
+      ]),
+      null
+    );
+    assert.equal(getLastUpdatedFromEvents([]), null);
+  });
+
+  it('groups daily, weekly, multi-day, monthly, and date-recurring events chronologically into directory buckets', () => {
+    const events = [
+      makeEvent({ id: '1', title: 'Late Trivia', dayOfWeek: 'Fri', startTime: '8:00 PM' }),
+      makeEvent({ id: '2', title: 'Morning Run', dayOfWeek: 'Fri', startTime: '7:00 AM' }),
+      makeEvent({ id: '3', title: 'Daily Coffee Club', dayOfWeek: 'Daily', startTime: '9:00 AM' }),
+      makeEvent({ id: '4', title: 'Midweek Games', dayOfWeek: 'Tue, Thu', startTime: '6:00 PM' }),
+      makeEvent({ id: '5', title: 'Seasonal Walk', dayOfWeek: '', frequency: 'Seasonal' }),
+      makeEvent({ id: '6', title: 'Weekend Market', dayOfWeek: 'Sat & Sun', startTime: '10:00 AM' }),
+      makeEvent({ id: '7', title: 'Community Potluck', dayOfWeek: 'Varies', frequency: 'Monthly, 1st', startTime: '5:00 PM' }),
+    ];
+
+    const groups = groupEventsForDirectory(events);
+    assert.deepEqual(
+      groups.map((g) => ({
+        key: g.key,
+        titles: g.events.map((e) => e.title),
+      })),
+      [
+        { key: 'daily', titles: ['Daily Coffee Club'] },
+        { key: 'tue', titles: ['Midweek Games'] },
+        { key: 'thu', titles: ['Midweek Games'] },
+        { key: 'fri', titles: ['Morning Run', 'Late Trivia'] },
+        { key: 'sat', titles: ['Weekend Market'] },
+        { key: 'sun', titles: ['Weekend Market'] },
+        { key: 'other', titles: ['Community Potluck', 'Seasonal Walk'] },
+      ]
+    );
+  });
+});
+
+describe('getEventDisplayDetails & URL normalization', () => {
+  it('prepends https:// across short-form Organizer, Venue, Registration, Map, and URL1 while preserving query strings', () => {
+    const linked = getEventDisplayDetails(
+      makeEvent({
+        venue: 'Maxline Brewing',
+        venueUrl: 'maxlinebrewing.com',
+        organization: 'Hosted by Geeks Who Drink',
+        organizerUrl: 'instagram.com/geekswhodrink',
+        preRegistration: 'Registration required.',
+        registrationUrl: 'geekswhodrink.com/register?city=foco',
+        map: 'maps.app.goo.gl/abc123',
+        url1: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
+      }),
+      'Fort Collins'
+    );
+    assert.equal(linked.displayVenue, 'Maxline Brewing');
+    assert.equal(linked.venueUrl, 'https://maxlinebrewing.com');
+    assert.equal(linked.organizerName, 'Geeks Who Drink');
+    assert.equal(linked.organizerUrl, 'https://instagram.com/geekswhodrink');
+    assert.equal(linked.showOrganizer, true);
+    assert.equal(linked.preRegistrationText, 'Registration required.');
+    assert.equal(linked.registrationUrl, 'https://geekswhodrink.com/register?city=foco');
+    assert.equal(linked.mapsHref, 'https://maps.app.goo.gl/abc123');
+    assert.equal(linked.moreDetailsUrl, 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2');
+    assert.equal(linked.needsSignupIcon, true);
+
+    const blankAndUnsafe = getEventDisplayDetails(
+      makeEvent({
+        venue: 'City Park',
+        venueUrl: 'javascript:alert(1)',
+        organization: '',
+        organizerUrl: '',
+        preRegistration: 'Drop-in (no RSVP needed)',
+        registrationUrl: '',
+        url1: '',
+      }),
+      'Fort Collins'
+    );
+    assert.equal(blankAndUnsafe.venueUrl, '');
+    assert.equal(blankAndUnsafe.showOrganizer, false);
+    assert.equal(blankAndUnsafe.registrationUrl, '');
+    assert.equal(blankAndUnsafe.moreDetailsUrl, '');
+    assert.equal(blankAndUnsafe.needsSignupIcon, false);
+    assert.equal(ensureExternalUrl('//example.com/events?img_index=3'), 'https://example.com/events?img_index=3');
+    assert.equal(ensureExternalUrl('x'), '');
+  });
+});
+
+describe('buildProveItSources', () => {
+  it('builds Listed at + Also, at entries with https:// hrefs, query strings intact, and notes', () => {
+    const both = buildProveItSources({
+      url1: 'maxlinebrewing.com/whats-happening',
+      url1Notes: 'Click on the "Community Events" tab',
+      url2: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
+      url2Notes: 'Check slide 2 for times',
+    });
+    assert.deepEqual(both, [
+      {
+        prefix: 'Listed at ',
+        url: 'maxlinebrewing.com/whats-happening',
+        href: 'https://maxlinebrewing.com/whats-happening',
+        notes: 'Click on the "Community Events" tab',
+      },
+      {
+        prefix: 'Also, at ',
+        url: 'instagram.com/p/DfV0gzJjq-e/?img_index=2',
+        href: 'https://instagram.com/p/DfV0gzJjq-e/?img_index=2',
+        notes: 'Check slide 2 for times',
+      },
+    ]);
+  });
+
+  it('shows only the first line when URL2 is blank and ignores stray URL2 Notes', () => {
+    const firstOnly = buildProveItSources({
+      url1: 'comedyfortcollins.com/events/142205?img_index=1',
+      url1Notes: 'Click on "Biography" link',
+      url2: '',
+      url2Notes: 'Ignored note when URL2 is empty',
+    });
+    assert.deepEqual(firstOnly, [
+      {
+        prefix: 'Listed at ',
+        url: 'comedyfortcollins.com/events/142205?img_index=1',
+        href: 'https://comedyfortcollins.com/events/142205?img_index=1',
+        notes: 'Click on "Biography" link',
+      },
+    ]);
+  });
+
+  it('returns empty array when both URL1 and URL2 are blank, x, or unsafe', () => {
+    assert.deepEqual(
+      buildProveItSources({ url1: '', url1Notes: 'orphan', url2: '', url2Notes: '' }),
+      []
+    );
+    assert.deepEqual(
+      buildProveItSources({ url1: 'x', url1Notes: '', url2: '  ', url2Notes: '' }),
+      []
+    );
+    assert.deepEqual(
+      buildProveItSources({ url1: 'javascript:alert(1)', url1Notes: '', url2: '', url2Notes: '' }),
+      []
+    );
+  });
+
+  it('promotes URL2 to Listed at when URL1 is blank and URL2 is filled', () => {
+    const secondOnly = buildProveItSources({
+      url1: '',
+      url1Notes: '',
+      url2: 'instagram.com/p/DfiPohTlspn/?img_index=4',
+      url2Notes: 'Carousel slide 4',
+    });
+    assert.deepEqual(secondOnly, [
+      {
+        prefix: 'Listed at ',
+        url: 'instagram.com/p/DfiPohTlspn/?img_index=4',
+        href: 'https://instagram.com/p/DfiPohTlspn/?img_index=4',
+        notes: 'Carousel slide 4',
+      },
+    ]);
+  });
+});
+
+================
+File: app/Home.module.css
+================
+.page {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 80px 24px 400px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+.tag {
+  font-family: var(--font-karla), system-ui, sans-serif;
+  color: var(--free);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.heroTitle {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: clamp(38px, 6vw, 60px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin-bottom: 22px;
+  color: var(--ink);
+  max-width: 760px;
+}
+
+.lead {
+  color: var(--text-subtle);
+  font-size: 19.5px;
+  line-height: 1.6;
+  max-width: 680px;
+  margin-bottom: 32px;
+}
+
+.btns {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 26px;
+  border-radius: 10px;
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  border: 1.5px solid var(--ink);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.btnPrimary {
+  background-color: var(--ink);
+  color: var(--bg);
+}
+
+.btnPrimary:hover {
+  opacity: 0.9;
+  color: var(--bg);
+}
+
+.btnSecondary {
+  background-color: transparent;
+  color: var(--ink);
+}
+
+.btnSecondary:hover {
+  background-color: var(--card-hover);
+  border-color: var(--ink);
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 48px 16px 320px;
+  }
+
+  .heroTitle {
+    font-size: 36px;
+  }
+
+  .lead {
+    font-size: 17px;
+    margin-bottom: 24px;
+  }
+
+  .btns {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .btn {
+    width: 100%;
+  }
+}
+
+================
+File: app/layout.tsx
+================
+import type { Metadata, Viewport } from 'next';
+import { Bricolage_Grotesque, Karla } from 'next/font/google';
+import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
+import ThemeScript from './components/ThemeScript';
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  weight: ['500', '700', '800'],
+  variable: '--font-bricolage',
+  display: 'swap',
+});
+
+const karla = Karla({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-karla',
+  display: 'swap',
+});
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://www.someplacesocial.org'),
+  title: {
+    default: 'Someplace Social | Regular Things to Do, All in One Place',
+    template: '%s | Someplace Social',
+  },
+  description:
+    'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
+  icons: {
+    icon: '/icon.png',
+    apple: '/apple-icon.png',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  openGraph: {
+    title: 'Someplace Social | Regular Things to Do, All in One Place',
+    description:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
+    url: 'https://www.someplacesocial.org',
+    siteName: 'Someplace Social',
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Someplace Social | Regular Things to Do, All in One Place',
+    description:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" className={`${bricolage.variable} ${karla.variable}`} suppressHydrationWarning>
+      <body>
+        <ThemeScript />
+        {children}
+        <Analytics />
+      </body>
+    </html>
+  );
+}
+
+================
+File: app/components/Footer.tsx
+================
+import Link from 'next/link';
+import { type CityConfig } from '../lib/cities';
+import styles from './Footer.module.css';
+
+interface FooterProps {
+  city?: CityConfig;
+}
+
+export default function Footer({ city }: FooterProps) {
+  const contactHref = city ? `/${city.slug}/contact` : '/contact';
+
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.footerInner}>
+        <div className={styles.footerContent}>
+          <div className={styles.footerSupportText}>
+            Free for all, no ads.{' '}
+            <a
+              href="https://buymeacoffee.com/someplacesocial"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.buyDrinkLink}
+            >
+              Buy me a drink.
+            </a>
+          </div>
+          <div className={styles.footerQuoteSection}>
+            <blockquote className={styles.footerQuoteText}>
+              “What should young people do with their lives today? Many things,
+              obviously. But the most daring thing is to create stable
+              communities in which the terrible disease of loneliness can be
+              cured.”
+            </blockquote>
+            <div className={styles.footerAuthor}>- Kurt Vonnegut</div>
+          </div>
+          <div className={styles.footerBottom}>
+            <div className={styles.footerSocialLinks}>
+              <a
+                href="https://www.instagram.com/someplace.social/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.footerIconLink}
+                aria-label="Instagram"
+                title="Instagram"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+              </a>
+              <Link
+                href={contactHref}
+                className={styles.footerIconLink}
+                aria-label="Contact us"
+                title="Contact us"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="16" x="2" y="4" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </Link>
+            </div>
+            <div className={styles.footerCopyright}>
+              © 2026 Someplace Social.
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+================
+File: app/events/components/CityHeroCard.module.css
+================
+.heroCard {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 16px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr);
+  gap: 16px 48px;
+  align-items: start;
+}
+.titleCol {
+  display: flex;
+  flex-direction: column;
+}
+.descCol {
+  display: flex;
+  flex-direction: column;
+  padding-top: 24px;
+}
+.eyebrow {
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--free);
+  margin: 0 0 12px;
+}
+.title {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 44px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  margin: 0;
+  color: var(--ink);
+}
+.metaRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+.lastUpdatedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background-color: var(--free-bg);
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.lastUpdatedIcon {
+  color: var(--free);
+  flex-shrink: 0;
+}
+.lastUpdatedLabel {
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+.lastUpdatedDate {
+  font-weight: 700;
+  color: var(--ink);
+}
+.metaSubtitle {
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.lead {
+  margin: 0;
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+@media (max-width: 899px) {
+  .heroCard {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 8px 0 0;
+  }
+  .descCol {
+    padding-top: 0;
+  }
+  .title {
+    font-size: 32px;
+  }
+  .metaRow {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  .lastUpdatedBadge {
+    font-size: 12.5px;
+    padding: 4px 9px;
+  }
+  .metaSubtitle {
+    font-size: 13.5px;
+  }
+  .lead {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+}
+@media (max-width: 480px) {
+  .title {
+    font-size: 28px;
+  }
+}
+
+================
 File: app/events/components/ProveItButton.tsx
 ================
 'use client';
@@ -12860,91 +13165,6 @@ export default function ProveItButton({
         </div>
       )}
     </ActionPopover>
-  );
-}
-
-================
-File: app/layout.tsx
-================
-import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Karla } from 'next/font/google';
-import './globals.css';
-import { Analytics } from '@vercel/analytics/next';
-import ThemeScript from './components/ThemeScript';
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['500', '700', '800'],
-  variable: '--font-bricolage',
-  display: 'swap',
-});
-
-const karla = Karla({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-karla',
-  display: 'swap',
-});
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 5,
-};
-
-export const metadata: Metadata = {
-  metadataBase: new URL('https://www.someplacesocial.org'),
-  title: {
-    default: 'Someplace Social | Regular Things to Do, All in One Place',
-    template: '%s | Someplace Social',
-  },
-  description:
-    'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
-  icons: {
-    icon: '/icon.png',
-    apple: '/apple-icon.png',
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
-  openGraph: {
-    title: 'Someplace Social | Regular Things to Do, All in One Place',
-    description:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
-    url: 'https://www.someplacesocial.org',
-    siteName: 'Someplace Social',
-    locale: 'en_US',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Someplace Social | Regular Things to Do, All in One Place',
-    description:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including traveler friendly language exchanges, free salsa classes, and more.',
-  },
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" className={`${bricolage.variable} ${karla.variable}`} suppressHydrationWarning>
-      <body>
-        <ThemeScript />
-        {children}
-        <Analytics />
-      </body>
-    </html>
   );
 }
 
@@ -13466,126 +13686,6 @@ export default function ContactView({ city }: ContactViewProps) {
 }
 
 ================
-File: app/events/components/CityHeroCard.module.css
-================
-.heroCard {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 16px 0 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr);
-  gap: 16px 48px;
-  align-items: start;
-}
-.titleCol {
-  display: flex;
-  flex-direction: column;
-}
-.descCol {
-  display: flex;
-  flex-direction: column;
-  padding-top: 24px;
-}
-.eyebrow {
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-size: 12px;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--free);
-  margin: 0 0 12px;
-}
-.title {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-size: 44px;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  font-weight: 800;
-  margin: 0;
-  color: var(--ink);
-}
-.metaRow {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 10px;
-}
-.lastUpdatedBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 8px;
-  background-color: var(--free-bg);
-  border: 1px solid var(--line-strong);
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-size: 13px;
-  line-height: 1.2;
-}
-.lastUpdatedIcon {
-  color: var(--free);
-  flex-shrink: 0;
-}
-.lastUpdatedLabel {
-  font-weight: 600;
-  color: var(--text-subtle);
-}
-.lastUpdatedDate {
-  font-weight: 700;
-  color: var(--ink);
-}
-.metaSubtitle {
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted);
-  line-height: 1.35;
-}
-.lead {
-  margin: 0;
-  font-family: var(--font-karla), system-ui, sans-serif;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--text-subtle);
-}
-@media (max-width: 899px) {
-  .heroCard {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 8px 0 0;
-  }
-  .descCol {
-    padding-top: 0;
-  }
-  .title {
-    font-size: 32px;
-  }
-  .metaRow {
-    margin-top: 6px;
-    gap: 6px;
-  }
-  .lastUpdatedBadge {
-    font-size: 12.5px;
-    padding: 4px 9px;
-  }
-  .metaSubtitle {
-    font-size: 13.5px;
-  }
-  .lead {
-    font-size: 15px;
-    line-height: 1.55;
-  }
-}
-@media (max-width: 480px) {
-  .title {
-    font-size: 28px;
-  }
-}
-
-================
 File: app/sitemap.ts
 ================
 import type { MetadataRoute } from 'next';
@@ -13646,6 +13746,207 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/about` },
     { url: `${baseUrl}/contact` },
   ];
+}
+
+================
+File: app/components/Header.tsx
+================
+'use client';
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { usePathname } from 'next/navigation';
+import { CityConfig } from '../lib/cities';
+import ThemeToggle from './ThemeToggle';
+import styles from './Header.module.css';
+
+interface HeaderProps {
+  city?: CityConfig;
+}
+
+export default function Header({ city }: HeaderProps) {
+  const pathname = usePathname();
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setMobileDrawerOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileDrawerOpen]);
+
+  const eventsHref = city ? `/${city.slug}/events` : '';
+  const aboutHref = city ? `/${city.slug}/about` : '/about';
+  const contactHref = city ? `/${city.slug}/contact` : '/contact';
+
+  const isEventsActive = Boolean(
+    city &&
+      pathname &&
+      (pathname === `/${city.slug}/events` ||
+        pathname.startsWith(`/${city.slug}/events/`))
+  );
+  const isAboutActive = Boolean(
+    pathname &&
+      (city ? pathname === `/${city.slug}/about` : pathname === '/about')
+  );
+  const isContactActive = Boolean(
+    pathname &&
+      (city ? pathname === `/${city.slug}/contact` : pathname === '/contact')
+  );
+
+  return (
+    <>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <div className={styles.brandCol}>
+            <Link href="/" className={styles.brandLogoLink}>
+              <Image
+                src="/images/logo.svg"
+                alt="Someplace Social"
+                width={540}
+                height={150}
+                priority
+                className={styles.logoImage}
+              />
+            </Link>
+            {city && (
+              <div className={styles.brandSubtitle}>{city.heroLocation}</div>
+            )}
+          </div>
+          <nav className={styles.navDesktop} aria-label="Primary">
+            {city && (
+              <Link
+                href={eventsHref}
+                className={`${styles.navLink} ${
+                  isEventsActive ? styles.navLinkActive : ''
+                }`}
+              >
+                Events
+              </Link>
+            )}
+            <Link
+              href={aboutHref}
+              className={`${styles.navLink} ${
+                isAboutActive ? styles.navLinkActive : ''
+              }`}
+            >
+              About
+            </Link>
+            <Link
+              href={contactHref}
+              className={`${styles.navLink} ${
+                isContactActive ? styles.navLinkActive : ''
+              }`}
+            >
+              Contact
+            </Link>
+            <ThemeToggle />
+          </nav>
+          <div className={styles.navMobileActions}>
+            <button
+              type="button"
+              className={styles.hamburgerBtn}
+              aria-label="Open menu"
+              onClick={() => setMobileDrawerOpen(true)}
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+      {mobileDrawerOpen && (
+        <div
+          className={styles.drawerBackdrop}
+          onClick={() => setMobileDrawerOpen(false)}
+        >
+          <div
+            className={styles.drawer}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+          >
+            <div className={styles.drawerHeader}>
+              <div className={styles.drawerTitle}>Someplace Social</div>
+              <button
+                type="button"
+                className={styles.drawerCloseBtn}
+                aria-label="Close menu"
+                onClick={() => setMobileDrawerOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className={styles.drawerSectionTitle}>Navigation</div>
+            <div className={styles.drawerNavLinks}>
+              {city ? (
+                <Link
+                  href={eventsHref}
+                  className={`${styles.drawerNavLink} ${
+                    isEventsActive ? styles.drawerNavLinkActive : ''
+                  }`}
+                  onClick={() => setMobileDrawerOpen(false)}
+                >
+                  Events
+                </Link>
+              ) : (
+                <Link
+                  href="/"
+                  className={`${styles.drawerNavLink} ${
+                    pathname === '/' ? styles.drawerNavLinkActive : ''
+                  }`}
+                  onClick={() => setMobileDrawerOpen(false)}
+                >
+                  Home
+                </Link>
+              )}
+              <Link
+                href={aboutHref}
+                className={`${styles.drawerNavLink} ${
+                  isAboutActive ? styles.drawerNavLinkActive : ''
+                }`}
+                onClick={() => setMobileDrawerOpen(false)}
+              >
+                About
+              </Link>
+              <Link
+                href={contactHref}
+                className={`${styles.drawerNavLink} ${
+                  isContactActive ? styles.drawerNavLinkActive : ''
+                }`}
+                onClick={() => setMobileDrawerOpen(false)}
+              >
+                Contact
+              </Link>
+            </div>
+            <div className={styles.drawerSectionTitle}>Preferences</div>
+            <div className={styles.drawerNavLinks}>
+              <ThemeToggle showLabel />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 
 ================
@@ -13892,207 +14193,6 @@ export default function EventDetailView({
         />
       )}
     </div>
-  );
-}
-
-================
-File: app/components/Header.tsx
-================
-'use client';
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { CityConfig } from '../lib/cities';
-import ThemeToggle from './ThemeToggle';
-import styles from './Header.module.css';
-
-interface HeaderProps {
-  city?: CityConfig;
-}
-
-export default function Header({ city }: HeaderProps) {
-  const pathname = usePathname();
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-
-  useEffect(() => {
-    if (!mobileDrawerOpen) return;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setMobileDrawerOpen(false);
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [mobileDrawerOpen]);
-
-  const eventsHref = city ? `/${city.slug}/events` : '';
-  const aboutHref = city ? `/${city.slug}/about` : '/about';
-  const contactHref = city ? `/${city.slug}/contact` : '/contact';
-
-  const isEventsActive = Boolean(
-    city &&
-      pathname &&
-      (pathname === `/${city.slug}/events` ||
-        pathname.startsWith(`/${city.slug}/events/`))
-  );
-  const isAboutActive = Boolean(
-    pathname &&
-      (city ? pathname === `/${city.slug}/about` : pathname === '/about')
-  );
-  const isContactActive = Boolean(
-    pathname &&
-      (city ? pathname === `/${city.slug}/contact` : pathname === '/contact')
-  );
-
-  return (
-    <>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <div className={styles.brandCol}>
-            <Link href="/" className={styles.brandLogoLink}>
-              <Image
-                src="/images/logo.svg"
-                alt="Someplace Social"
-                width={540}
-                height={150}
-                priority
-                className={styles.logoImage}
-              />
-            </Link>
-            {city && (
-              <div className={styles.brandSubtitle}>{city.heroLocation}</div>
-            )}
-          </div>
-          <nav className={styles.navDesktop} aria-label="Primary">
-            {city && (
-              <Link
-                href={eventsHref}
-                className={`${styles.navLink} ${
-                  isEventsActive ? styles.navLinkActive : ''
-                }`}
-              >
-                Events
-              </Link>
-            )}
-            <Link
-              href={aboutHref}
-              className={`${styles.navLink} ${
-                isAboutActive ? styles.navLinkActive : ''
-              }`}
-            >
-              About
-            </Link>
-            <Link
-              href={contactHref}
-              className={`${styles.navLink} ${
-                isContactActive ? styles.navLinkActive : ''
-              }`}
-            >
-              Contact
-            </Link>
-            <ThemeToggle />
-          </nav>
-          <div className={styles.navMobileActions}>
-            <button
-              type="button"
-              className={styles.hamburgerBtn}
-              aria-label="Open menu"
-              onClick={() => setMobileDrawerOpen(true)}
-            >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              >
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </header>
-      {mobileDrawerOpen && (
-        <div
-          className={styles.drawerBackdrop}
-          onClick={() => setMobileDrawerOpen(false)}
-        >
-          <div
-            className={styles.drawer}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation menu"
-          >
-            <div className={styles.drawerHeader}>
-              <div className={styles.drawerTitle}>Someplace Social</div>
-              <button
-                type="button"
-                className={styles.drawerCloseBtn}
-                aria-label="Close menu"
-                onClick={() => setMobileDrawerOpen(false)}
-              >
-                ✕
-              </button>
-            </div>
-            <div className={styles.drawerSectionTitle}>Navigation</div>
-            <div className={styles.drawerNavLinks}>
-              {city ? (
-                <Link
-                  href={eventsHref}
-                  className={`${styles.drawerNavLink} ${
-                    isEventsActive ? styles.drawerNavLinkActive : ''
-                  }`}
-                  onClick={() => setMobileDrawerOpen(false)}
-                >
-                  Events
-                </Link>
-              ) : (
-                <Link
-                  href="/"
-                  className={`${styles.drawerNavLink} ${
-                    pathname === '/' ? styles.drawerNavLinkActive : ''
-                  }`}
-                  onClick={() => setMobileDrawerOpen(false)}
-                >
-                  Home
-                </Link>
-              )}
-              <Link
-                href={aboutHref}
-                className={`${styles.drawerNavLink} ${
-                  isAboutActive ? styles.drawerNavLinkActive : ''
-                }`}
-                onClick={() => setMobileDrawerOpen(false)}
-              >
-                About
-              </Link>
-              <Link
-                href={contactHref}
-                className={`${styles.drawerNavLink} ${
-                  isContactActive ? styles.drawerNavLinkActive : ''
-                }`}
-                onClick={() => setMobileDrawerOpen(false)}
-              >
-                Contact
-              </Link>
-            </div>
-            <div className={styles.drawerSectionTitle}>Preferences</div>
-            <div className={styles.drawerNavLinks}>
-              <ThemeToggle showLabel />
-            </div>
-          </div>
-        </div>
-      )}
-    </>
   );
 }
 
@@ -14865,9 +14965,9 @@ export const CITIES: Record<string, CityConfig> = {
     sheetTab: 'Medellin',
     sheetGid: '0',
     spreadsheetId: MAIN_SPREADSHEET_ID,
-    introTitle: 'Medellin Community Listings',
+    introTitle: 'Medellín Community Listings',
     introDescription:
-      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellin, Colombia.',
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find traveler friendly language exchanges, free salsa classes, fun parties, and other stuff to do in Medellín, Colombia.',
     priceConfig: {
       currencyCode: 'COP',
       currencySymbol: '$',
@@ -14875,7 +14975,7 @@ export const CITIES: Record<string, CityConfig> = {
       maxPrice: 100,
       step: 5,
       underValue: 20,
-      underLabel: 'Under 20k',
+      underLabel: 'Up to 20k',
       midLabel: '50k',
     },
   },
@@ -14899,7 +14999,7 @@ export const CITIES: Record<string, CityConfig> = {
       maxPrice: 50,
       step: 5,
       underValue: 10,
-      underLabel: 'Under $10',
+      underLabel: 'Up to $10',
       midLabel: '$25',
     },
     alertBanner: {
@@ -14917,7 +15017,7 @@ export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
   maxPrice: 50,
   step: 5,
   underValue: 10,
-  underLabel: 'Under $10',
+  underLabel: 'Up to $10',
   midLabel: '$25',
 };
 
@@ -15082,6 +15182,32 @@ function splitCommaList(value: string): string[] {
   return value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
 }
 
+function normalizeMedellinText(text: string): string {
+  if (!text) return text;
+  return text.replace(
+    /(^|[\s,(["'“‘-])medellin(?=$|[\s,)\]”’"';:!?-]|\.(?:\s|$))/gi,
+    '$1Medellín'
+  );
+}
+
+function normalizeOrganizerName(raw: string): string {
+  if (!raw) return raw;
+  const trimmed = raw.trim();
+  const hostedMatch = trimmed.match(/^(hosted\s+by\s+)(.+)$/i);
+  const prefix = hostedMatch ? hostedMatch[1] : '';
+  const body = (hostedMatch ? hostedMatch[2] : trimmed).trim();
+  if (
+    !body ||
+    body.startsWith('@') ||
+    /\.[a-z]{2,}/i.test(body) ||
+    /^https?:\/\//i.test(body)
+  ) {
+    return trimmed;
+  }
+  const fixedBody = body.replace(/^[a-z\u00e0-\u00ff]/, (ch) => ch.toUpperCase());
+  return prefix ? `${prefix}${fixedBody}` : fixedBody;
+}
+
 function resolveCityConfig(cityOrTab?: CityConfig | string): CityConfig {
   if (typeof cityOrTab === 'string') {
     return (
@@ -15148,6 +15274,11 @@ export async function getEvents(
       return [];
     }
 
+    const isMedellin =
+      cityConfig.slug === 'medellin-colombia' ||
+      cityConfig.countryCode === 'CO' ||
+      cityConfig.sheetTab.toLowerCase() === 'medellin';
+
     const cleanCell = (cell: string): string => {
       const trimmed = (cell || '').trim();
       return trimmed.toLowerCase() === 'x' ? '' : trimmed;
@@ -15163,6 +15294,8 @@ export async function getEvents(
           const colIdx = headerIndexMap[field];
           return colIdx !== undefined && colIdx < row.length ? cleanCell(row[colIdx]) : '';
         };
+        const formatText = (val: string): string =>
+          isMedellin ? normalizeMedellinText(val) : val;
 
         const uniqueAges = dedupeStrings(splitCommaList(getValue('age')));
         const rawActivity = getValue('activity');
@@ -15175,13 +15308,13 @@ export async function getEvents(
 
         return {
           id: getValue('id'),
-          title: getValue('title'),
-          venue: getValue('venue'),
+          title: formatText(getValue('title')),
+          venue: formatText(getValue('venue')),
           venueUrl: getValue('venueUrl'),
-          organization: getValue('organization'),
+          organization: normalizeOrganizerName(formatText(getValue('organization'))),
           organizerUrl: getValue('organizerUrl'),
-          location: getValue('location'),
-          area: getValue('area'),
+          location: formatText(getValue('location')),
+          area: formatText(getValue('area')),
           age: uniqueAges.join(', '),
           ages: uniqueAges,
           activity: uniqueActs.join(', '),
@@ -15200,8 +15333,8 @@ export async function getEvents(
           url1Notes: getValue('url1Notes'),
           url2: getValue('url2'),
           url2Notes: getValue('url2Notes'),
-          about: getValue('about'),
-          notes: getValue('notes'),
+          about: formatText(getValue('about')),
+          notes: formatText(getValue('notes')),
           lastVerified: getValue('lastVerified'),
         };
       })
@@ -15456,6 +15589,123 @@ File: app/events/components/EventCard.module.css
 }
 
 ================
+File: app/events/CityEventsView.tsx
+================
+'use client';
+import { useState } from 'react';
+import type { CityConfig } from '../lib/cities';
+import type { Event } from '../lib/google-sheets';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import AlertBanner from './components/AlertBanner';
+import CityHeroCard from './components/CityHeroCard';
+import DayPicker from './components/DayPicker';
+import EventListSection from './components/EventListSection';
+import FilterControls from './components/FilterControls';
+import SuggestEditModal from './components/SuggestEditModal';
+import { TIME_GROUPS, useCityEventsState } from './useCityEventsState';
+import styles from './EventsView.module.css';
+
+interface CityEventsViewProps {
+  city: CityConfig;
+  initialEvents?: Event[];
+  lastUpdated?: string | null;
+  initialTab?: string;
+}
+
+export default function CityEventsView({
+  city,
+  initialEvents = [],
+  lastUpdated = null,
+  initialTab,
+}: CityEventsViewProps) {
+  const [editModalEvent, setEditModalEvent] = useState<Event | null>(null);
+  const state = useCityEventsState(city, initialEvents, initialTab);
+
+  return (
+    <div className={styles.pageContainer}>
+      <Header city={city} />
+      <AlertBanner banner={city.alertBanner} />
+      <div className={styles.heroWrapper}>
+        <CityHeroCard
+          cityName={city.name}
+          introTitle={city.introTitle}
+          introDescription={city.introDescription}
+          eventCount={initialEvents.length}
+          lastUpdated={lastUpdated}
+        />
+      </div>
+      <main className={styles.mainContent}>
+        <div className={styles.mainLayout}>
+          <aside className={styles.aside}>
+            <h2 className={styles.asideTitle}>{state.dayHeading}</h2>
+            <p className={styles.asideSubtitle}>{state.daySubheading}</p>
+            <DayPicker
+              rollingWeek={state.rollingWeek}
+              activeDayIdx={state.activeDayIdx}
+              onSelectDay={state.handleSelectDay}
+              dayCounts={state.dayCounts}
+              allEventsCount={state.allCount}
+              citySlug={city.slug}
+            />
+            <FilterControls
+              searchQuery={state.searchQuery}
+              onSearchChange={state.setSearchQuery}
+              priceConfig={state.priceConfig}
+              maxPrice={state.maxPrice}
+              onPriceChange={state.handlePriceChange}
+              ages={state.ages}
+              selectedAges={state.selectedAges}
+              onToggleAge={state.toggleAge}
+              onClearAges={state.clearAges}
+              timeSections={TIME_GROUPS.map((g) => g.name)}
+              selectedTimes={state.selectedTimes}
+              onToggleTime={state.toggleTime}
+              onClearTimes={state.clearTimes}
+              activities={state.activities}
+              selectedActivities={state.selectedActivities}
+              onToggleActivity={state.toggleActivity}
+              onClearActivities={state.clearActivities}
+              areas={state.areas}
+              selectedAreas={state.selectedAreas}
+              onToggleArea={state.toggleArea}
+              onClearAreas={state.clearAreas}
+              hasActiveFilters={state.hasActiveFilters}
+              onClearAllFilters={state.clearAllFilters}
+            />
+          </aside>
+          <EventListSection
+            city={city}
+            allEvents={initialEvents}
+            indexedEvents={state.indexedEvents}
+            currentList={state.currentList}
+            isAllEventsTab={state.isAllEventsTab}
+            allEventGroups={state.allEventGroups}
+            untimedDayEvents={state.untimedDayEvents}
+            timeGroups={TIME_GROUPS}
+            activeDate={state.activeDate}
+            openEventId={state.openEventId}
+            nextUpEventId={state.nextUpEventId}
+            hasActiveFilters={state.hasActiveFilters}
+            eventKeyMap={state.eventKeyMap}
+            onToggleEvent={state.handleToggleEvent}
+            onOpenEdit={setEditModalEvent}
+          />
+        </div>
+      </main>
+      <Footer city={city} />
+      {editModalEvent && (
+        <SuggestEditModal
+          event={editModalEvent}
+          cityName={city.name}
+          onClose={() => setEditModalEvent(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+================
 File: app/events/components/EventCard.tsx
 ================
 'use client';
@@ -15692,123 +15942,6 @@ function EventCard({
 }
 
 export default memo(EventCard);
-
-================
-File: app/events/CityEventsView.tsx
-================
-'use client';
-import { useState } from 'react';
-import type { CityConfig } from '../lib/cities';
-import type { Event } from '../lib/google-sheets';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
-import AlertBanner from './components/AlertBanner';
-import CityHeroCard from './components/CityHeroCard';
-import DayPicker from './components/DayPicker';
-import EventListSection from './components/EventListSection';
-import FilterControls from './components/FilterControls';
-import SuggestEditModal from './components/SuggestEditModal';
-import { TIME_GROUPS, useCityEventsState } from './useCityEventsState';
-import styles from './EventsView.module.css';
-
-interface CityEventsViewProps {
-  city: CityConfig;
-  initialEvents?: Event[];
-  lastUpdated?: string | null;
-  initialTab?: string;
-}
-
-export default function CityEventsView({
-  city,
-  initialEvents = [],
-  lastUpdated = null,
-  initialTab,
-}: CityEventsViewProps) {
-  const [editModalEvent, setEditModalEvent] = useState<Event | null>(null);
-  const state = useCityEventsState(city, initialEvents, initialTab);
-
-  return (
-    <div className={styles.pageContainer}>
-      <Header city={city} />
-      <AlertBanner banner={city.alertBanner} />
-      <div className={styles.heroWrapper}>
-        <CityHeroCard
-          cityName={city.name}
-          introTitle={city.introTitle}
-          introDescription={city.introDescription}
-          eventCount={initialEvents.length}
-          lastUpdated={lastUpdated}
-        />
-      </div>
-      <main className={styles.mainContent}>
-        <div className={styles.mainLayout}>
-          <aside className={styles.aside}>
-            <h2 className={styles.asideTitle}>{state.dayHeading}</h2>
-            <p className={styles.asideSubtitle}>{state.daySubheading}</p>
-            <DayPicker
-              rollingWeek={state.rollingWeek}
-              activeDayIdx={state.activeDayIdx}
-              onSelectDay={state.handleSelectDay}
-              dayCounts={state.dayCounts}
-              allEventsCount={state.allCount}
-              citySlug={city.slug}
-            />
-            <FilterControls
-              searchQuery={state.searchQuery}
-              onSearchChange={state.setSearchQuery}
-              priceConfig={state.priceConfig}
-              maxPrice={state.maxPrice}
-              onPriceChange={state.handlePriceChange}
-              ages={state.ages}
-              selectedAges={state.selectedAges}
-              onToggleAge={state.toggleAge}
-              onClearAges={state.clearAges}
-              timeSections={TIME_GROUPS.map((g) => g.name)}
-              selectedTimes={state.selectedTimes}
-              onToggleTime={state.toggleTime}
-              onClearTimes={state.clearTimes}
-              activities={state.activities}
-              selectedActivities={state.selectedActivities}
-              onToggleActivity={state.toggleActivity}
-              onClearActivities={state.clearActivities}
-              areas={state.areas}
-              selectedAreas={state.selectedAreas}
-              onToggleArea={state.toggleArea}
-              onClearAreas={state.clearAreas}
-              hasActiveFilters={state.hasActiveFilters}
-              onClearAllFilters={state.clearAllFilters}
-            />
-          </aside>
-          <EventListSection
-            city={city}
-            allEvents={initialEvents}
-            indexedEvents={state.indexedEvents}
-            currentList={state.currentList}
-            isAllEventsTab={state.isAllEventsTab}
-            allEventGroups={state.allEventGroups}
-            untimedDayEvents={state.untimedDayEvents}
-            timeGroups={TIME_GROUPS}
-            activeDate={state.activeDate}
-            openEventId={state.openEventId}
-            nextUpEventId={state.nextUpEventId}
-            hasActiveFilters={state.hasActiveFilters}
-            eventKeyMap={state.eventKeyMap}
-            onToggleEvent={state.handleToggleEvent}
-            onOpenEdit={setEditModalEvent}
-          />
-        </div>
-      </main>
-      <Footer city={city} />
-      {editModalEvent && (
-        <SuggestEditModal
-          event={editModalEvent}
-          cityName={city.name}
-          onClose={() => setEditModalEvent(null)}
-        />
-      )}
-    </div>
-  );
-}
 
 
 

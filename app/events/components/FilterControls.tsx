@@ -1,11 +1,15 @@
 'use client';
 import { memo, useMemo, useState } from 'react';
 import type { CityPriceConfig } from '../../lib/cities';
+import type { FilterLandingPageSummary } from '../filter-url-utils';
 import { ChevronDownIcon, CloseIcon, RotateCcwIcon } from './EventIcons';
 import FilterDropdownGroup from './FilterDropdownGroup';
 import styles from './FilterControls.module.css';
 
 interface FilterControlsProps {
+  citySlug?: string;
+  landingPages?: FilterLandingPageSummary[];
+  isAllEventsTab?: boolean;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   priceConfig: CityPriceConfig;
@@ -142,7 +146,11 @@ function FilterControls({
         </div>
         <div className={styles.filterListVertical}>
           {searchBox}
-          <FilterDropdownGroup isMobile={false} {...dropdownProps} />
+          <FilterDropdownGroup
+            isMobile={false}
+            hasActiveFilters={hasActiveFilters}
+            {...dropdownProps}
+          />
         </div>
       </div>
 
@@ -181,7 +189,11 @@ function FilterControls({
           <div id="mobile-filters-content" className={styles.mobileAccordionContent}>
             {searchBox}
             <div className={styles.mobileFiltersRow}>
-              <FilterDropdownGroup isMobile {...dropdownProps} />
+              <FilterDropdownGroup
+                isMobile
+                hasActiveFilters={hasActiveFilters}
+                {...dropdownProps}
+              />
               <button
                 type="button"
                 className={`${styles.mobileResetBtn} ${

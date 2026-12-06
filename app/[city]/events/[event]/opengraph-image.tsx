@@ -1,6 +1,10 @@
 import { ImageResponse } from 'next/og';
 import { getCityBySlug } from '../../../lib/cities';
 import { getEvents } from '../../../lib/google-sheets';
+import {
+  getPageDescriptionsForCity,
+  matchPageDescriptionBySlug,
+} from '../../../lib/page-descriptions';
 import { buildScheduleLine } from '../../../events/event-helpers';
 import { isFreePrice } from '../../../events/price-utils';
 import { resolveEventBySlug } from '../../../events/slug-utils';
@@ -26,7 +30,107 @@ export default async function EventOpenGraphImage({
 }) {
   const { city: citySlug, event: eventSlug } = await params;
   const city = getCityBySlug(citySlug);
-  const events = city ? await getEvents(city, 3600) : [];
+  const [pageDescriptions, events] = city
+    ? await Promise.all([
+        getPageDescriptionsForCity(city, 3600),
+        getEvents(city, 3600),
+      ])
+    : [[], []];
+
+  const landingPage = city
+    ? matchPageDescriptionBySlug(pageDescriptions, eventSlug)
+    : null;
+
+  if (city && landingPage) {
+    const headingText = truncateText(landingPage.h1, 70);
+    const introText = truncateText(landingPage.intro, 180);
+
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '60px 68px',
+            backgroundColor: '#fff9ec',
+            color: '#1f1b16',
+            fontFamily: 'sans-serif',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              backgroundColor: '#ffffff',
+              border: '2px solid #eadfc8',
+              borderRadius: '28px',
+              padding: '52px 56px',
+              flex: 1,
+              justifyContent: 'center',
+            }}
+          >
+            <div
+              style={{
+                fontSize: 22,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: '#1f7a4d',
+                marginBottom: 20,
+              }}
+            >
+              {`Someplace Social · ${city.name}`}
+            </div>
+            <div
+              style={{
+                fontSize: headingText.length > 42 ? 52 : 62,
+                fontWeight: 800,
+                lineHeight: 1.1,
+                letterSpacing: '-0.02em',
+                color: '#1f1b16',
+                marginBottom: 22,
+              }}
+            >
+              {headingText}
+            </div>
+            {introText && (
+              <div
+                style={{
+                  fontSize: 26,
+                  fontWeight: 500,
+                  lineHeight: 1.45,
+                  color: '#4f483e',
+                }}
+              >
+                {introText}
+              </div>
+            )}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: '22px',
+              paddingLeft: '8px',
+              paddingRight: '8px',
+              fontSize: 20,
+              fontWeight: 600,
+              color: '#6f675c',
+            }}
+          >
+            <span>someplacesocial.org</span>
+            <span>Recurring local events · Free &amp; ad-free</span>
+          </div>
+        </div>
+      ),
+      { ...size }
+    );
+  }
+
   const resolved = city ? resolveEventBySlug(events, eventSlug) : null;
   if (!city || !resolved) {
     return new ImageResponse(
@@ -64,6 +168,7 @@ export default async function EventOpenGraphImage({
       { ...size }
     );
   }
+
   const { event } = resolved;
   const titleText = truncateText(event.title, 78);
   const scheduleLine = truncateText(buildScheduleLine(event), 48);

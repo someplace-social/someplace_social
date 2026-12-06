@@ -1,24 +1,38 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getCityBySlug, getAllCitySlugs, SITE_URL } from '../../lib/cities';
+import {
+  SITE_URL,
+  getAllCitySlugs,
+  getCityBySlug,
+  getCityPriceConfig,
+} from '../../lib/cities';
 import { getEvents } from '../../lib/google-sheets';
+import { getPageDescriptionsForCity } from '../../lib/page-descriptions';
 import { getLastUpdatedFromEvents } from '../../events/date-utils';
+import {
+  hasAnySearchParams,
+  parseFilterQueryParams,
+} from '../../events/filter-url-utils';
 import CityEventsView from '../../events/CityEventsView';
 
 export const revalidate = 60;
 
 type PageProps = {
   params: Promise<{ city: string }>;
-  searchParams?: Promise<{ tab?: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateStaticParams() {
   return getAllCitySlugs().map((city) => ({ city }));
 }
 
-export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: PageProps): Promise<Metadata> {
   const { city: citySlug } = await params;
   const sParams = searchParams ? await searchParams : undefined;
+  const hasQueryParams = hasAnySearchParams(sParams);
   const isAllTab = sParams?.tab === 'all';
   const city = getCityBySlug(citySlug);
   if (!city) {
@@ -33,19 +47,18 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const description = isAllTab
     ? `Complete directory of all weekly community events, recurring meetups, classes, and social gatherings in ${city.heroLocation}.`
     : `Weekly community events, classes, and social activities in ${city.heroLocation}. Free and affordable group gatherings.`;
-  const canonicalPath = isAllTab
-    ? `/${city.slug}/events?tab=all`
-    : `/${city.slug}/events`;
+  const basePath = `/${city.slug}/events`;
+
   return {
     title,
     description,
     alternates: {
-      canonical: canonicalPath,
+      canonical: basePath,
     },
     openGraph: {
       title: `${title} | Someplace Social`,
       description,
-      url: canonicalPath,
+      url: basePath,
       siteName: 'Someplace Social',
       type: 'website',
     },
@@ -54,14 +67,23 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       title: `${title} | Someplace Social`,
       description,
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-      },
-    },
+    robots: hasQueryParams
+      ? {
+          index: false,
+          follow: true,
+          googleBot: {
+            index: false,
+            follow: true,
+          },
+        }
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+          },
+        },
   };
 }
 
@@ -75,8 +97,17 @@ export default async function CityEventsPage({ params, searchParams }: PageProps
   if (city.slug !== citySlug) {
     permanentRedirect(`/${city.slug}/events`);
   }
-  const events = await getEvents(city);
+
+  const [events, pageDescriptions] = await Promise.all([
+    getEvents(city, 60),
+    getPageDescriptionsForCity(city, 60),
+  ]);
   const lastUpdated = getLastUpdatedFromEvents(events);
+  const initialFilters = parseFilterQueryParams(
+    sParams,
+    getCityPriceConfig(city)
+  );
+  const filterViewKey = `${city.slug}:${JSON.stringify(initialFilters)}`;
 
   const breadcrumbsJsonLd = {
     '@context': 'https://schema.org',
@@ -106,10 +137,13 @@ export default async function CityEventsPage({ params, searchParams }: PageProps
         }}
       />
       <CityEventsView
+        key={filterViewKey}
         city={city}
         initialEvents={events}
         lastUpdated={lastUpdated}
         initialTab={sParams?.tab === 'all' ? 'all' : undefined}
+        initialFilters={initialFilters}
+        landingPages={pageDescriptions}
       />
     </>
   );

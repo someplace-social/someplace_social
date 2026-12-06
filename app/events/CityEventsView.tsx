@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { CityConfig } from '../lib/cities';
 import type { Event } from '../lib/google-sheets';
+import type { PageDescription } from '../lib/page-descriptions';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import AlertBanner from './components/AlertBanner';
@@ -9,7 +10,9 @@ import CityHeroCard from './components/CityHeroCard';
 import DayPicker from './components/DayPicker';
 import EventListSection from './components/EventListSection';
 import FilterControls from './components/FilterControls';
+import PopularLandingChips from './components/PopularLandingChips';
 import SuggestEditModal from './components/SuggestEditModal';
+import type { EventFilterState } from './filter-url-utils';
 import { TIME_GROUPS, useCityEventsState } from './useCityEventsState';
 import styles from './EventsView.module.css';
 
@@ -18,6 +21,9 @@ interface CityEventsViewProps {
   initialEvents?: Event[];
   lastUpdated?: string | null;
   initialTab?: string;
+  initialFilters?: EventFilterState;
+  landingPages?: PageDescription[];
+  activeLandingPage?: PageDescription | null;
 }
 
 export default function CityEventsView({
@@ -25,9 +31,16 @@ export default function CityEventsView({
   initialEvents = [],
   lastUpdated = null,
   initialTab,
+  initialFilters,
+  landingPages = [],
+  activeLandingPage = null,
 }: CityEventsViewProps) {
   const [editModalEvent, setEditModalEvent] = useState<Event | null>(null);
-  const state = useCityEventsState(city, initialEvents, initialTab);
+  const state = useCityEventsState(city, initialEvents, {
+    initialTab,
+    initialFilters,
+    activeLandingPage,
+  });
 
   return (
     <div className={styles.pageContainer}>
@@ -36,10 +49,23 @@ export default function CityEventsView({
       <div className={styles.heroWrapper}>
         <CityHeroCard
           cityName={city.name}
-          introTitle={city.introTitle}
-          introDescription={city.introDescription}
-          eventCount={initialEvents.length}
+          introTitle={
+            activeLandingPage ? activeLandingPage.h1 : city.introTitle
+          }
+          introDescription={
+            activeLandingPage ? activeLandingPage.intro : city.introDescription
+          }
+          eventCount={
+            activeLandingPage ? state.allCount : initialEvents.length
+          }
           lastUpdated={lastUpdated}
+          isLandingPage={Boolean(activeLandingPage)}
+        />
+        <PopularLandingChips
+          citySlug={city.slug}
+          cityName={city.name}
+          landingPages={landingPages}
+          activeSlug={activeLandingPage?.slug ?? null}
         />
       </div>
       <main className={styles.mainContent}>
@@ -56,6 +82,9 @@ export default function CityEventsView({
               citySlug={city.slug}
             />
             <FilterControls
+              citySlug={city.slug}
+              landingPages={landingPages}
+              isAllEventsTab={state.isAllEventsTab}
               searchQuery={state.searchQuery}
               onSearchChange={state.setSearchQuery}
               priceConfig={state.priceConfig}

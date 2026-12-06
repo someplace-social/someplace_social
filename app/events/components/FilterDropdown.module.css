@@ -113,10 +113,12 @@
   cursor: pointer;
   font-size: 14px;
   color: var(--ink);
+  text-decoration: none;
   user-select: none;
 }
 .multiSelectOption:hover {
   background-color: var(--topbar-bg);
+  color: var(--ink);
 }
 .hiddenCheckbox {
   position: absolute;

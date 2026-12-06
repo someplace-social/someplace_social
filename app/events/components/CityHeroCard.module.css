@@ -8,6 +8,11 @@
   gap: 16px 48px;
   align-items: start;
 }
+.heroCardLanding {
+  grid-template-columns: 1fr;
+  gap: 12px;
+  max-width: 780px;
+}
 .titleCol {
   display: flex;
   flex-direction: column;
@@ -42,6 +47,13 @@
   align-items: flex-start;
   gap: 8px;
   margin-top: 10px;
+}
+.metaRowLanding {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
 }
 .lastUpdatedBadge {
   display: inline-flex;
@@ -81,6 +93,9 @@
   line-height: 1.6;
   color: var(--text-subtle);
 }
+.leadUnderTitle {
+  margin-top: 12px;
+}
 @media (max-width: 899px) {
   .heroCard {
     grid-template-columns: 1fr;
@@ -97,6 +112,9 @@
     margin-top: 6px;
     gap: 6px;
   }
+  .metaRowLanding {
+    margin-top: 10px;
+  }
   .lastUpdatedBadge {
     font-size: 12.5px;
     padding: 4px 9px;
@@ -107,6 +125,9 @@
   .lead {
     font-size: 15px;
     line-height: 1.55;
+  }
+  .leadUnderTitle {
+    margin-top: 10px;
   }
 }
 @media (max-width: 480px) {

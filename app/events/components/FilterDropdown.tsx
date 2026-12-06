@@ -1,5 +1,6 @@
 'use client';
 import { useRef, type Ref } from 'react';
+import Link from 'next/link';
 import { CheckIcon, ChevronDownIcon } from './EventIcons';
 import { useDropdownPosition } from './useDropdownPosition';
 import styles from './FilterDropdown.module.css';
@@ -15,6 +16,9 @@ interface FilterDropdownProps {
   onToggleOpen: () => void;
   onToggleOption: (option: string) => void;
   onClear: () => void;
+  onCloseMenu?: () => void;
+  getOptionHref?: (option: string) => string | null;
+  shouldNavigateOnSingleSelect?: boolean;
   containerRef?: Ref<HTMLDivElement>;
 }
 
@@ -29,6 +33,9 @@ export default function FilterDropdown({
   onToggleOpen,
   onToggleOption,
   onClear,
+  onCloseMenu,
+  getOptionHref,
+  shouldNavigateOnSingleSelect = false,
   containerRef,
 }: FilterDropdownProps) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -73,7 +80,48 @@ export default function FilterDropdown({
             )}
           </div>
           {options.map((opt) => {
-            const isChecked = selected.includes(opt);
+            const isChecked = selected.some(
+              (s) => s.toLowerCase() === opt.toLowerCase()
+            );
+            const optionHref = getOptionHref ? getOptionHref(opt) : null;
+
+            if (optionHref) {
+              return (
+                <Link
+                  key={opt}
+                  href={optionHref}
+                  className={styles.multiSelectOption}
+                  aria-current={isChecked ? 'true' : undefined}
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0
+                    ) {
+                      return;
+                    }
+                    if (!shouldNavigateOnSingleSelect || isChecked) {
+                      e.preventDefault();
+                      onToggleOption(opt);
+                    } else {
+                      onCloseMenu?.();
+                    }
+                  }}
+                >
+                  <span
+                    className={`${styles.customCheckbox} ${
+                      isChecked ? styles.customCheckboxChecked : ''
+                    }`}
+                  >
+                    {isChecked && <CheckIcon size={12} strokeWidth={3} />}
+                  </span>
+                  <span>{opt}</span>
+                </Link>
+              );
+            }
+
             return (
               <label key={opt} className={styles.multiSelectOption}>
                 <input

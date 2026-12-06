@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useRef, type Ref } from 'react';
+import Link from 'next/link';
 import type { CityPriceConfig } from '../../lib/cities';
 import { formatPriceReadout, formatPriceValue } from '../price-utils';
 import { ChevronDownIcon, TagIcon } from './EventIcons';
@@ -13,6 +14,9 @@ interface PriceFilterDropdownProps {
   onPriceChange: (val: number) => void;
   isOpen: boolean;
   onToggleOpen: () => void;
+  onCloseMenu?: () => void;
+  freeLandingHref?: string | null;
+  shouldNavigateOnFreeClick?: boolean;
   containerRef?: Ref<HTMLDivElement>;
   isMobile?: boolean;
 }
@@ -23,6 +27,9 @@ export default function PriceFilterDropdown({
   onPriceChange,
   isOpen,
   onToggleOpen,
+  onCloseMenu,
+  freeLandingHref = null,
+  shouldNavigateOnFreeClick = false,
   containerRef,
   isMobile = false,
 }: PriceFilterDropdownProps) {
@@ -55,6 +62,8 @@ export default function PriceFilterDropdown({
   const trackPercent = hasPaidEvents
     ? (maxPrice / priceConfig.maxPrice) * 100
     : 100;
+  const sliderStep =
+    maxPrice % priceConfig.step === 0 ? priceConfig.step : 1;
 
   return (
     <div className={dropdownStyles.multiSelectWrapper} ref={containerRef}>
@@ -103,19 +112,49 @@ export default function PriceFilterDropdown({
                 role="group"
                 aria-label="Price quick filters"
               >
-                <button
-                  type="button"
-                  className={`${styles.priceChip} ${
-                    isFreeActive ? styles.priceChipFreeActive : ''
-                  }`}
-                  onClick={() =>
-                    onPriceChange(isFreeActive ? priceConfig.maxPrice : 0)
-                  }
-                  aria-pressed={isFreeActive}
-                >
-                  <TagIcon size={15} strokeWidth={2} />
-                  Free / donation
-                </button>
+                {freeLandingHref ? (
+                  <Link
+                    href={freeLandingHref}
+                    className={`${styles.priceChip} ${
+                      isFreeActive ? styles.priceChipFreeActive : ''
+                    }`}
+                    aria-current={isFreeActive ? 'page' : undefined}
+                    onClick={(e) => {
+                      if (
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.shiftKey ||
+                        e.altKey ||
+                        e.button !== 0
+                      ) {
+                        return;
+                      }
+                      if (!shouldNavigateOnFreeClick || isFreeActive) {
+                        e.preventDefault();
+                        onPriceChange(isFreeActive ? priceConfig.maxPrice : 0);
+                      } else {
+                        onCloseMenu?.();
+                      }
+                    }}
+                  >
+                    <TagIcon size={15} strokeWidth={2} />
+                    Free / donation
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${styles.priceChip} ${
+                      isFreeActive ? styles.priceChipFreeActive : ''
+                    }`}
+                    onClick={() =>
+                      onPriceChange(isFreeActive ? priceConfig.maxPrice : 0)
+                    }
+                    aria-pressed={isFreeActive}
+                  >
+                    <TagIcon size={15} strokeWidth={2} />
+                    Free / donation
+                  </button>
+                )}
                 {showUnderChip && (
                   <button
                     type="button"
@@ -138,7 +177,7 @@ export default function PriceFilterDropdown({
                   type="range"
                   min={0}
                   max={priceConfig.maxPrice}
-                  step={priceConfig.step}
+                  step={sliderStep}
                   value={maxPrice}
                   onChange={(e) => onPriceChange(Number(e.target.value))}
                   className={styles.rangeSlider}
