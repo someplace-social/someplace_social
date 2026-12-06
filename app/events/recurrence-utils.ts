@@ -27,6 +27,8 @@ const IRREGULAR_NEXT_DATE_REGEX =
 const ANCHOR_DATE_REGEX = /\bAnchor:\s*(\d{4})-(\d{2})-(\d{2})\b/gi;
 const INACTIVE_STATUS_REGEX =
   /\b(?:irregular|hiatus|paused|cancelled|canceled|on hold|inactive|tbd|not on a fixed week)\b/i;
+const UNCERTAIN_CADENCE_REGEX =
+  /\b(?:annual(?:ly)?|yearly|quarterly|occasional(?:ly)?|varies|variable|sporadic|unscheduled)\b/i;
 
 const ORDINAL_TOKEN_PATTERN =
   '(?:1st|first|primer[oa]?|2nd|second|segund[oa]|3rd|third|tercer[oa]?|4th|fourth|cuart[oa]|5th|fifth|quint[oa]|last|final|ultimo|últim[oa])';
@@ -167,6 +169,38 @@ function parseOrdinals(text: string, numericWeeks?: Set<number>): Set<number> {
   return flags;
 }
 
+function extractOrdinalSignals(combinedText: string): {
+  dayRules: Map<string, Set<number>>;
+  globalFlags: Set<number>;
+} {
+  const dayRules = new Map<string, Set<number>>();
+  for (const match of combinedText.matchAll(DAY_PAIRED_ORDINAL_REGEX)) {
+    const dayKey = match[2].slice(0, 3).toLowerCase();
+    const flags = parseOrdinals(match[1]);
+    const existing = dayRules.get(dayKey);
+    if (existing) {
+      for (const flag of flags) existing.add(flag);
+    } else {
+      dayRules.set(dayKey, flags);
+    }
+  }
+
+  const weekNumMatches = new Set<number>();
+  for (const m of combinedText.matchAll(
+    /\b(?:weeks?|wks?|occurrences?)\s+(?:#\s*)?([1-5](?:\s*(?:,\s*(?:and\b|&|y\b)?|&|\/|\band\b|\by\b)\s*[1-5])*)\b/gi
+  )) {
+    for (const d of m[1].match(/[1-5]/g) || []) weekNumMatches.add(Number(d));
+  }
+  for (const m of combinedText.matchAll(
+    /(?:^|[\s,(|])([1-5](?:\s*(?:,\s*(?:and\b|&|y\b)?|&|\/|\band\b|\by\b)\s*[1-5])+)(?![\d:/-])/gi
+  )) {
+    for (const d of m[1].match(/[1-5]/g) || []) weekNumMatches.add(Number(d));
+  }
+
+  const globalFlags = parseOrdinals(combinedText, weekNumMatches);
+  return { dayRules, globalFlags };
+}
+
 function matchesOrdinals(
   flags: Set<number>,
   occurrence: number,
@@ -249,6 +283,60 @@ function getMondayWeekStartEpochDay(d: Date): number {
   return epochDay - ((d.getDay() + 6) % 7);
 }
 
+export function hasCertainOccurrenceSchedule(
+  event: Pick<Event, 'dayOfWeek' | 'frequency' | 'frequencyNotes'>
+): boolean {
+  const { anchorDate, cleanedNotes } = extractAnchorDate(event.frequencyNotes);
+  if (parseIrregularNextDate(cleanedNotes)) {
+    return true;
+  }
+
+  const combinedText = [event.frequency, cleanedNotes]
+    .map((s) => (s || '').trim())
+    .filter(Boolean)
+    .join(' | ');
+
+  if (INACTIVE_STATUS_REGEX.test(combinedText) || UNCERTAIN_CADENCE_REGEX.test(combinedText)) {
+    return false;
+  }
+
+  if (isDateRecurringEvent({ ...event, frequencyNotes: cleanedNotes })) {
+    const pattern = parseDateOfMonthPattern(event.frequency, cleanedNotes);
+    return pattern.days.length > 0 || pattern.isLastDay;
+  }
+
+  const daySpec =
+    (event.dayOfWeek || '').trim() || (event.frequency || '').trim() || cleanedNotes;
+  if (!DAY_NAMES.some((day) => matchesDay(daySpec, day))) {
+    return false;
+  }
+
+  const hasEvenWeeks = /\b(?:even\s*weeks?|weeks?[\s,]+even)\b/i.test(combinedText);
+  const hasOddWeeks = /\b(?:odd\s*weeks?|weeks?[\s,]+odd)\b/i.test(combinedText);
+  if (hasEvenWeeks !== hasOddWeeks) {
+    return true;
+  }
+
+  const { dayRules, globalFlags } = extractOrdinalSignals(combinedText);
+  if (dayRules.size > 0 || globalFlags.size > 0) {
+    return true;
+  }
+
+  if (BIWEEKLY_REGEX.test(combinedText)) {
+    return anchorDate !== null;
+  }
+
+  if (
+    BIMONTHLY_REGEX.test(combinedText) ||
+    /\b(?:twice|semi)[-\s]?monthly\b/i.test(combinedText) ||
+    /\b(?:monthly|once\s+a\s+month|every\s+month|cada\s+mes|mensual)\b/i.test(combinedText)
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
 export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
   const { anchorDate, cleanedNotes } = extractAnchorDate(event.frequencyNotes);
   const nextIrregular = parseIrregularNextDate(cleanedNotes);
@@ -295,34 +383,12 @@ export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
   }
 
   const { occurrence, isLast } = getWeekdayOccurrence(targetDate);
-  const dayRules = new Map<string, Set<number>>();
-  for (const match of combinedText.matchAll(DAY_PAIRED_ORDINAL_REGEX)) {
-    const dayKey = match[2].slice(0, 3).toLowerCase();
-    const flags = parseOrdinals(match[1]);
-    const existing = dayRules.get(dayKey);
-    if (existing) {
-      for (const flag of flags) existing.add(flag);
-    } else {
-      dayRules.set(dayKey, flags);
-    }
-  }
+  const { dayRules, globalFlags } = extractOrdinalSignals(combinedText);
   const pairedRule = dayRules.get(DAY_SHORT_NAMES[dayIdx]);
   if (pairedRule) {
     return matchesOrdinals(pairedRule, occurrence, isLast);
   }
 
-  const weekNumMatches = new Set<number>();
-  for (const m of combinedText.matchAll(
-    /\b(?:weeks?|wks?|occurrences?)\s+(?:#\s*)?([1-5](?:\s*(?:,\s*(?:and\b|&|y\b)?|&|\/|\band\b|\by\b)\s*[1-5])*)\b/gi
-  )) {
-    for (const d of m[1].match(/[1-5]/g) || []) weekNumMatches.add(Number(d));
-  }
-  for (const m of combinedText.matchAll(
-    /(?:^|[\s,(|])([1-5](?:\s*(?:,\s*(?:and\b|&|y\b)?|&|\/|\band\b|\by\b)\s*[1-5])+)(?![\d:/-])/gi
-  )) {
-    for (const d of m[1].match(/[1-5]/g) || []) weekNumMatches.add(Number(d));
-  }
-  const globalFlags = parseOrdinals(combinedText, weekNumMatches);
   if (globalFlags.size > 0) {
     return matchesOrdinals(globalFlags, occurrence, isLast);
   }

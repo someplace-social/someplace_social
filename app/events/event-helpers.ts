@@ -2,6 +2,7 @@ import type { Event } from '../lib/google-sheets';
 import { getCityToday, matchesDay } from './day-utils';
 import {
   extractAnchorDate,
+  hasCertainOccurrenceSchedule,
   isDateRecurringEvent,
   isEventActiveOnDate,
 } from './recurrence-utils';
@@ -239,6 +240,18 @@ export function getNextEventOccurrence(
     }
   }
   return null;
+}
+
+export function getCertainNextEventOccurrence(
+  event: Event,
+  timeZone: string,
+  maxDays: number = 90,
+  now: Date = new Date()
+): NextOccurrenceResult | null {
+  if (!hasCertainOccurrenceSchedule(event)) {
+    return null;
+  }
+  return getNextEventOccurrence(event, timeZone, maxDays, now);
 }
 
 export function buildScheduleLine(event: Event): string {

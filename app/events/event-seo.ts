@@ -11,7 +11,135 @@ import {
   type NextOccurrenceResult,
 } from './event-helpers';
 import { parseEventPrice } from './price-utils';
+import { hasCertainOccurrenceSchedule } from './recurrence-utils';
 import { parseHour } from './time-utils';
+import { ensureExternalUrl } from './url-utils';
+
+export type ParsedMapAddress = {
+  streetAddress: string;
+  postalCode?: string;
+};
+
+function normalizeComparable(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseAddressFromMapUrl(
+  rawMapUrl: string | undefined,
+  venueName: string,
+  city: Pick<CityConfig, 'name' | 'region' | 'sheetTab'>
+): ParsedMapAddress | null {
+  const safeUrl = rawMapUrl ? ensureExternalUrl(rawMapUrl) : '';
+  if (!safeUrl) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(safeUrl);
+  } catch {
+    return null;
+  }
+
+  let rawQuery =
+    parsed.searchParams.get('query') ||
+    parsed.searchParams.get('q') ||
+    parsed.searchParams.get('destination') ||
+    '';
+
+  if (!rawQuery) {
+    const placeMatch = parsed.pathname.match(/\/maps\/place\/([^/]+)/i);
+    if (placeMatch && !placeMatch[1].startsWith('@')) {
+      try {
+        rawQuery = decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
+      } catch {
+        rawQuery = placeMatch[1].replace(/\+/g, ' ');
+      }
+    }
+  }
+
+  const trimmed = rawQuery.replace(/\s+/g, ' ').trim();
+  if (!trimmed || /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(trimmed)) {
+    return null;
+  }
+
+  const parts = trimmed
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return null;
+
+  const normVenue = normalizeComparable(venueName);
+  if (parts.length > 1 && normVenue) {
+    const normFirst = normalizeComparable(parts[0]);
+    if (
+      normFirst === normVenue ||
+      (normVenue.length >= 4 && normFirst.includes(normVenue))
+    ) {
+      parts.shift();
+    }
+  }
+
+  let postalCode: string | undefined;
+
+  if (parts.length > 1) {
+    const lastNorm = normalizeComparable(parts[parts.length - 1]);
+    if (
+      lastNorm === 'colombia' ||
+      lastNorm === 'usa' ||
+      lastNorm === 'us' ||
+      lastNorm === 'united states' ||
+      lastNorm === 'united states of america'
+    ) {
+      parts.pop();
+    }
+  }
+
+  if (parts.length > 1) {
+    const lastPart = parts[parts.length - 1];
+    const stateZipMatch = lastPart.match(
+      /^([A-Za-z]{2}|Colorado|Antioquia)\s+(\d{5}(?:-\d{4})?)$/i
+    );
+    const bareZipMatch = lastPart.match(/^(\d{5}(?:-\d{4})?)$/);
+    const regionNorm = normalizeComparable(city.region);
+    const lastNorm = normalizeComparable(lastPart);
+
+    if (stateZipMatch) {
+      postalCode = stateZipMatch[2];
+      parts.pop();
+    } else if (bareZipMatch) {
+      postalCode = bareZipMatch[1];
+      parts.pop();
+    } else if (
+      lastNorm === 'co' ||
+      lastNorm === 'antioquia' ||
+      (regionNorm && lastNorm === regionNorm)
+    ) {
+      parts.pop();
+    }
+  }
+
+  if (parts.length > 1) {
+    const cityNames = new Set(
+      [city.name, city.sheetTab].map(normalizeComparable).filter(Boolean)
+    );
+    if (cityNames.has(normalizeComparable(parts[parts.length - 1]))) {
+      parts.pop();
+    }
+  }
+
+  const streetAddress = parts.join(', ').trim();
+  if (!streetAddress) return null;
+
+  return {
+    streetAddress,
+    ...(postalCode ? { postalCode } : {}),
+  };
+}
 
 export function buildEventMetaDescription(event: Event, city: CityConfig): string {
   const schedule = buildScheduleLine(event);
@@ -91,6 +219,10 @@ export function buildEventJsonLd(
   canonicalUrl: string,
   occurrence: NextOccurrenceResult | null
 ): Record<string, unknown> | null {
+  if (!hasCertainOccurrenceSchedule(event) || !occurrence) {
+    return null;
+  }
+
   const {
     displayVenue,
     venueUrl,
@@ -98,20 +230,22 @@ export function buildEventJsonLd(
     organizerUrl,
     registrationUrl,
   } = getEventDisplayDetails(event, city.name);
-  if (!occurrence || (!displayVenue && !city.name)) {
+  if (!displayVenue && !city.name) {
     return null;
   }
 
   const timeZone = getCityTimeZone(city);
-  const hasStartTime = Boolean((event.startTime || '').trim());
-  const startHour = parseHour(event.startTime);
+  const rawStart = (event.startTime || '').trim();
+  const rawEnd = (event.endTime || '').trim();
+  const hasStartTime = Boolean(rawStart && /\d/.test(rawStart));
+  const startHour = parseHour(rawStart);
   const startDate = hasStartTime
     ? formatLocalIsoDateTime(occurrence.date, startHour, timeZone)
     : formatLocalIsoDate(occurrence.date);
 
   let endDate: string | undefined;
-  if (hasStartTime && (event.endTime || '').trim()) {
-    const endHour = parseHour(event.endTime);
+  if (hasStartTime && rawEnd && /\d/.test(rawEnd)) {
+    const endHour = parseHour(rawEnd);
     const endDay = new Date(occurrence.date);
     if (endHour < startHour) endDay.setDate(endDay.getDate() + 1);
     endDate = formatLocalIsoDateTime(endDay, endHour, timeZone);
@@ -129,7 +263,14 @@ export function buildEventJsonLd(
         : numericPrice
       : null;
   const description = (event.about || event.notes || '').trim();
-  const streetAddress = (event.location || '').trim();
+  const parsedMapAddress = parseAddressFromMapUrl(
+    event.map,
+    displayVenue,
+    city
+  );
+  const streetAddress =
+    parsedMapAddress?.streetAddress || (event.location || '').trim();
+  const postalCode = parsedMapAddress?.postalCode;
   const countryCode = getCityCountryCode(city);
 
   return {
@@ -151,6 +292,7 @@ export function buildEventJsonLd(
         ...(streetAddress ? { streetAddress } : {}),
         addressLocality: city.name,
         ...(city.region ? { addressRegion: city.region } : {}),
+        ...(postalCode ? { postalCode } : {}),
         ...(countryCode ? { addressCountry: countryCode } : {}),
       },
     },

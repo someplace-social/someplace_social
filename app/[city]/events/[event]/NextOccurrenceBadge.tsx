@@ -1,7 +1,7 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { Event } from '../../../lib/google-sheets';
-import { getNextEventOccurrence } from '../../../events/event-helpers';
+import { getCertainNextEventOccurrence } from '../../../events/event-helpers';
 const emptySubscribe = () => () => {};
 interface NextOccurrenceBadgeProps {
   event: Event;
@@ -19,7 +19,7 @@ export default function NextOccurrenceBadge({
 }: NextOccurrenceBadgeProps) {
   const label = useSyncExternalStore(
     emptySubscribe,
-    () => getNextEventOccurrence(event, timeZone, 90)?.label ?? null,
+    () => getCertainNextEventOccurrence(event, timeZone, 90)?.label ?? null,
     () => initialLabel
   );
   if (!label) return null;
