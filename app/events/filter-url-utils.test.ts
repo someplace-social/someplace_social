@@ -1,0 +1,200 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CITIES, DEFAULT_USD_PRICE_CONFIG } from '../lib/cities';
+import {
+  buildFilterSearchParams,
+  hasAnySearchParams,
+  getSingleFilterLandingHref,
+  matchesLandingPreset,
+  mergeFilterStates,
+  parseFilterQueryParams,
+  parseFiltersSpec,
+  reconcileFilterValues,
+  type FilterLandingPageSummary,
+} from './filter-url-utils';
+
+describe('filter URL serialization and Page Descriptions spec parsing', () => {
+  it('parses Page Descriptions Filters specs including starter Fort Collins patterns', () => {
+    assert.deepEqual(parseFiltersSpec('Price=Free', DEFAULT_USD_PRICE_CONFIG), {
+      ages: [],
+      activities: [],
+      times: [],
+      areas: [],
+      maxPrice: 0,
+      searchQuery: '',
+      tab: null,
+    });
+
+    assert.deepEqual(parseFiltersSpec('Activity=Trivia', DEFAULT_USD_PRICE_CONFIG), {
+      ages: [],
+      activities: ['Trivia'],
+      times: [],
+      areas: [],
+      maxPrice: null,
+      searchQuery: '',
+      tab: null,
+    });
+
+    assert.deepEqual(
+      parseFiltersSpec('Age=Youth; Price=Free', DEFAULT_USD_PRICE_CONFIG),
+      {
+        ages: ['Youth'],
+        activities: [],
+        times: [],
+        areas: [],
+        maxPrice: 0,
+        searchQuery: '',
+        tab: null,
+      }
+    );
+
+    assert.deepEqual(
+      parseFiltersSpec(
+        'Activity=Trivia,Games; Area=Old Town; Time=Evening',
+        DEFAULT_USD_PRICE_CONFIG
+      ),
+      {
+        ages: [],
+        activities: ['Trivia', 'Games'],
+        times: ['Evening'],
+        areas: ['Old Town'],
+        maxPrice: null,
+        searchQuery: '',
+        tab: null,
+      }
+    );
+  });
+
+  it('round-trips query parameter state for multi-filters, free price, and search text', () => {
+    const parsed = parseFilterQueryParams(
+      new URLSearchParams('activity=Trivia,Karaoke&price=5&area=Old+Town&age=Adults&time=Night&q=brewery'),
+      DEFAULT_USD_PRICE_CONFIG
+    );
+    assert.deepEqual(parsed, {
+      ages: ['Adults'],
+      activities: ['Trivia', 'Karaoke'],
+      times: ['Night'],
+      areas: ['Old Town'],
+      maxPrice: 5,
+      searchQuery: 'brewery',
+      tab: null,
+    });
+
+    const built = buildFilterSearchParams(parsed, DEFAULT_USD_PRICE_CONFIG);
+    assert.equal(
+      built.toString(),
+      'activity=Trivia%2CKaraoke&price=5&area=Old+Town&age=Adults&time=Night&q=brewery'
+    );
+
+    const freeParsed = parseFilterQueryParams(
+      { price: 'free', tab: 'all' },
+      CITIES['medellin-colombia'].priceConfig
+    );
+    assert.equal(freeParsed.maxPrice, 0);
+    assert.equal(freeParsed.tab, 'all');
+
+    const zeroPriceParsed = parseFilterQueryParams(
+      { price: '0' },
+      DEFAULT_USD_PRICE_CONFIG
+    );
+    assert.equal(zeroPriceParsed.maxPrice, 0);
+    assert.equal(
+      buildFilterSearchParams(zeroPriceParsed, DEFAULT_USD_PRICE_CONFIG).toString(),
+      'price=free'
+    );
+  });
+
+  it('omits preset filters on landing URLs and detects when user exits the preset', () => {
+    const triviaPreset = parseFiltersSpec('Activity=Trivia', DEFAULT_USD_PRICE_CONFIG);
+
+    const cleanOnLanding = buildFilterSearchParams(
+      { ...triviaPreset, tab: 'all' },
+      DEFAULT_USD_PRICE_CONFIG,
+      { defaultTab: 'all', omitPreset: triviaPreset }
+    );
+    assert.equal(cleanOnLanding.toString(), '');
+
+    const refinedOnLanding = buildFilterSearchParams(
+      { ...triviaPreset, areas: ['Old Town'], searchQuery: 'pizza', tab: 'today' },
+      DEFAULT_USD_PRICE_CONFIG,
+      { defaultTab: 'all', omitPreset: triviaPreset }
+    );
+    assert.equal(
+      refinedOnLanding.toString(),
+      'area=Old+Town&q=pizza&tab=today'
+    );
+
+    assert.equal(
+      matchesLandingPreset(
+        { ages: [], activities: ['Trivia'], times: [], areas: ['Old Town'], maxPrice: null },
+        triviaPreset
+      ),
+      true
+    );
+    assert.equal(
+      matchesLandingPreset(
+        { ages: [], activities: ['Trivia', 'Karaoke'], times: [], areas: [], maxPrice: null },
+        triviaPreset
+      ),
+      false
+    );
+    assert.equal(
+      matchesLandingPreset(
+        { ages: [], activities: [], times: [], areas: [], maxPrice: null },
+        triviaPreset
+      ),
+      false
+    );
+
+    const merged = mergeFilterStates(
+      triviaPreset,
+      parseFilterQueryParams({ area: 'Old Town' }, DEFAULT_USD_PRICE_CONFIG)
+    );
+    assert.deepEqual(merged.activities, ['Trivia']);
+    assert.deepEqual(merged.areas, ['Old Town']);
+  });
+
+  it('matches single-dimension curated landing links without falsely matching multi-filter rows', () => {
+    const landingPages: FilterLandingPageSummary[] = [
+      {
+        slug: 'free',
+        h1: 'Free Events in Fort Collins',
+        filters: parseFiltersSpec('Price=Free', DEFAULT_USD_PRICE_CONFIG),
+      },
+      {
+        slug: 'trivia',
+        h1: 'Trivia Nights in Fort Collins',
+        filters: parseFiltersSpec('Activity=Trivia', DEFAULT_USD_PRICE_CONFIG),
+      },
+      {
+        slug: 'kids-free',
+        h1: 'Free Kids Events in Fort Collins',
+        filters: parseFiltersSpec('Age=Youth; Price=Free', DEFAULT_USD_PRICE_CONFIG),
+      },
+    ];
+
+    assert.equal(
+      getSingleFilterLandingHref('fort-collins-colorado', landingPages, 'price', 'free'),
+      '/fort-collins-colorado/events/free'
+    );
+    assert.equal(
+      getSingleFilterLandingHref('fort-collins-colorado', landingPages, 'activity', 'trivia'),
+      '/fort-collins-colorado/events/trivia'
+    );
+    assert.equal(
+      getSingleFilterLandingHref('fort-collins-colorado', landingPages, 'age', 'Youth'),
+      null
+    );
+  });
+
+  it('reconciles option casing cleanly and detects presence of query parameters', () => {
+    assert.deepEqual(
+      reconcileFilterValues(['trivia', 'open mic', 'Unknown'], ['Trivia', 'Open Mic', 'Music']),
+      ['Trivia', 'Open Mic', 'Unknown']
+    );
+    assert.equal(hasAnySearchParams(undefined), false);
+    assert.equal(hasAnySearchParams({}), false);
+    assert.equal(hasAnySearchParams({ tab: 'all' }), true);
+    assert.equal(hasAnySearchParams(new URLSearchParams('activity=Trivia')), true);
+  });
+});

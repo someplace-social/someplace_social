@@ -10,11 +10,13 @@ import {
   buildEventInviteText,
   buildProveItSources,
   buildScheduleLine,
+  getCertainNextEventOccurrence,
   getEventDisplayDetails,
   getNextEventOccurrence,
   groupEventsForDirectory,
 } from './event-helpers';
-import { buildEventJsonLd } from './event-seo';
+import { buildEventJsonLd, parseAddressFromMapUrl } from './event-seo';
+import { hasCertainOccurrenceSchedule } from './recurrence-utils';
 import { ensureExternalUrl } from './url-utils';
 import { makeEvent } from './test-fixtures';
 
@@ -150,7 +152,7 @@ describe('next occurrence, invite text, and JSON-LD', () => {
     });
     const canonicalUrl =
       'https://www.someplacesocial.org/medellin-colombia/events/salsa-night-14';
-    const occ = getNextEventOccurrence(ev, 'America/Bogota', 90, new Date('2026-01-02T15:00:00Z'));
+    const occ = getCertainNextEventOccurrence(ev, 'America/Bogota', 90, new Date('2026-01-02T15:00:00Z'));
     const ld = buildEventJsonLd(
       ev,
       CITIES['medellin-colombia'],
@@ -180,7 +182,7 @@ describe('next occurrence, invite text, and JSON-LD', () => {
       dayOfWeek: 'Wed',
       price: '$7 USD',
     });
-    const usdOcc = getNextEventOccurrence(usdInMedellin, 'America/Bogota', 90, new Date('2026-01-07T15:00:00Z'));
+    const usdOcc = getCertainNextEventOccurrence(usdInMedellin, 'America/Bogota', 90, new Date('2026-01-07T15:00:00Z'));
     const usdLd = buildEventJsonLd(
       usdInMedellin,
       CITIES['medellin-colombia'],
@@ -191,7 +193,7 @@ describe('next occurrence, invite text, and JSON-LD', () => {
     assert.equal(usdOffers['price'], 7);
     assert.equal(usdOffers['priceCurrency'], 'USD');
 
-    const focoOcc = getNextEventOccurrence(ev, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
+    const focoOcc = getCertainNextEventOccurrence(ev, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
     const focoLd = buildEventJsonLd(
       ev,
       CITIES['fort-collins-colorado'],
@@ -200,6 +202,129 @@ describe('next occurrence, invite text, and JSON-LD', () => {
     ) as Record<string, unknown>;
     const focoAddress = (focoLd['location'] as Record<string, unknown>)['address'] as Record<string, unknown>;
     assert.equal(focoAddress['addressCountry'], 'US');
+  });
+
+  it('only emits Event JSON-LD and next badge when next occurrence is certain (omitting bare Monthly and bare Bi-weekly)', () => {
+    const now = new Date('2026-01-02T15:00:00Z');
+    const canonical = 'https://www.someplacesocial.org/fort-collins-colorado/events/test-1';
+
+    const bareBiWeekly = makeEvent({ frequency: 'Bi-weekly', frequencyNotes: '', dayOfWeek: 'Fri' });
+    assert.equal(hasCertainOccurrenceSchedule(bareBiWeekly), false);
+    assert.equal(getCertainNextEventOccurrence(bareBiWeekly, 'America/Denver', 90, now), null);
+    assert.equal(
+      buildEventJsonLd(
+        bareBiWeekly,
+        CITIES['fort-collins-colorado'],
+        canonical,
+        getNextEventOccurrence(bareBiWeekly, 'America/Denver', 90, now)
+      ),
+      null
+    );
+
+    const bareMonthly = makeEvent({ frequency: 'Monthly', frequencyNotes: '', dayOfWeek: 'Fri' });
+    assert.equal(hasCertainOccurrenceSchedule(bareMonthly), false);
+    assert.equal(getCertainNextEventOccurrence(bareMonthly, 'America/Denver', 90, now), null);
+
+    const bareBiMonthly = makeEvent({ frequency: 'Bi-monthly', frequencyNotes: '', dayOfWeek: 'Fri' });
+    assert.equal(hasCertainOccurrenceSchedule(bareBiMonthly), false);
+    assert.equal(getCertainNextEventOccurrence(bareBiMonthly, 'America/Denver', 90, now), null);
+
+    const anchoredBiWeekly = makeEvent({
+      frequency: 'Bi-weekly',
+      frequencyNotes: 'Anchor: 2026-01-02',
+      dayOfWeek: 'Fri',
+    });
+    assert.equal(hasCertainOccurrenceSchedule(anchoredBiWeekly), true);
+    const anchoredOcc = getCertainNextEventOccurrence(anchoredBiWeekly, 'America/Denver', 90, now);
+    assert.ok(anchoredOcc);
+    const anchoredLd = buildEventJsonLd(
+      anchoredBiWeekly,
+      CITIES['fort-collins-colorado'],
+      canonical,
+      anchoredOcc
+    );
+    assert.ok(anchoredLd);
+
+    const ordinalMonthly = makeEvent({
+      frequency: 'Monthly, 1st & 3rd Tue',
+      dayOfWeek: 'Tue',
+    });
+    assert.equal(hasCertainOccurrenceSchedule(ordinalMonthly), true);
+    assert.ok(getCertainNextEventOccurrence(ordinalMonthly, 'America/Denver', 90, now));
+
+    const irregularNext = makeEvent({
+      dayOfWeek: 'Varies',
+      frequency: 'Monthly',
+      frequencyNotes: 'Irregular — Next: 2026-02-14',
+      startTime: 'Varies',
+      endTime: '',
+    });
+    assert.equal(hasCertainOccurrenceSchedule(irregularNext), true);
+    const irrOcc = getCertainNextEventOccurrence(irregularNext, 'America/Denver', 90, now);
+    assert.ok(irrOcc);
+    const irrLd = buildEventJsonLd(
+      irregularNext,
+      CITIES['fort-collins-colorado'],
+      canonical,
+      irrOcc
+    ) as Record<string, unknown>;
+    assert.equal(irrLd['startDate'], '2026-02-14');
+    assert.equal(irrLd['endDate'], undefined);
+  });
+
+  it('parses street addresses and postal codes from Map link queries for JSON-LD PostalAddress', () => {
+    const foco = CITIES['fort-collins-colorado'];
+    assert.deepEqual(
+      parseAddressFromMapUrl(
+        'https://www.google.com/maps/search/?api=1&query=Maxline+Brewing%2C+2724+McClelland+Dr%2C+Fort+Collins%2C+CO+80525',
+        'Maxline Brewing',
+        foco
+      ),
+      { streetAddress: '2724 McClelland Dr', postalCode: '80525' }
+    );
+
+    const medellin = CITIES['medellin-colombia'];
+    assert.deepEqual(
+      parseAddressFromMapUrl(
+        'maps.google.com/?q=I.E.+Marco+Fidel+Suarez+Sede+Cuarta+Brigada%2C+Cra+70+#49-70%2C+Medellin',
+        'I.E. Marco Fidel Suarez',
+        medellin
+      ),
+      { streetAddress: 'Cra 70 #49-70' }
+    );
+
+    assert.deepEqual(
+      parseAddressFromMapUrl(
+        'https://www.google.com/maps/place/123+Oak+St,+Fort+Collins,+CO/@40.58,-105.08,17z',
+        'Oak Taproom',
+        foco
+      ),
+      { streetAddress: '123 Oak St' }
+    );
+
+    assert.equal(parseAddressFromMapUrl('https://maps.app.goo.gl/abc123', 'Venue', foco), null);
+    assert.equal(
+      parseAddressFromMapUrl('https://maps.google.com/?q=40.5853,-105.0844', 'Venue', foco),
+      null
+    );
+
+    const evWithMap = makeEvent({
+      id: 'FOCO10',
+      title: 'Brewery Trivia',
+      venue: 'Maxline Brewing',
+      location: '',
+      map: 'https://www.google.com/maps/search/?api=1&query=Maxline+Brewing%2C+2724+McClelland+Dr%2C+Fort+Collins%2C+CO+80525',
+    });
+    const occ = getCertainNextEventOccurrence(evWithMap, 'America/Denver', 90, new Date('2026-01-02T15:00:00Z'));
+    const ld = buildEventJsonLd(
+      evWithMap,
+      foco,
+      'https://www.someplacesocial.org/fort-collins-colorado/events/brewery-trivia-foco10',
+      occ
+    ) as Record<string, unknown>;
+    const address = (ld['location'] as Record<string, unknown>)['address'] as Record<string, unknown>;
+    assert.equal(address['streetAddress'], '2724 McClelland Dr');
+    assert.equal(address['postalCode'], '80525');
   });
 });
 

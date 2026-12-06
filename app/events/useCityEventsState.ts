@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   type CityConfig,
   getCityPriceConfig,
@@ -17,6 +18,15 @@ import type { Event } from '../lib/google-sheets';
 import { getCityToday } from './day-utils';
 import { filterAndCountEvents, indexEvents } from './event-filter';
 import { groupEventsForDirectory } from './event-helpers';
+import {
+  buildFilterSearchParams,
+  matchesLandingPreset,
+  mergeFilterStates,
+  parseFilterQueryParams,
+  reconcileFilterValues,
+  type EventFilterState,
+  type FilterLandingPageSummary,
+} from './filter-url-utils';
 import { getEffectivePriceConfig } from './price-utils';
 import { getEventSlug, resolveEventBySlug } from './slug-utils';
 
@@ -53,16 +63,26 @@ export const TIME_GROUPS = [
 const ALL_EVENTS_IDX = 7;
 
 function toggleInArray(prev: string[], value: string): string[] {
-  return prev.includes(value)
-    ? prev.filter((item) => item !== value)
+  const lower = value.trim().toLowerCase();
+  return prev.some((item) => item.trim().toLowerCase() === lower)
+    ? prev.filter((item) => item.trim().toLowerCase() !== lower)
     : [...prev, value];
+}
+
+export interface UseCityEventsStateOptions {
+  initialTab?: string;
+  initialFilters?: EventFilterState;
+  activeLandingPage?: FilterLandingPageSummary | null;
 }
 
 export function useCityEventsState(
   city: CityConfig,
   allEvents: Event[],
-  initialTab?: string
+  options: UseCityEventsStateOptions = {}
 ) {
+  const { initialTab, initialFilters, activeLandingPage = null } = options;
+  const router = useRouter();
+
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -70,22 +90,89 @@ export function useCityEventsState(
   );
   const basePriceConfig = useMemo(() => getCityPriceConfig(city), [city]);
   const timeZone = useMemo(() => getCityTimeZone(city), [city]);
-  const [activeDayIdx, setActiveDayIdx] = useState(() =>
-    initialTab === 'all' ? ALL_EVENTS_IDX : 0
+
+  const ages = useMemo(() => {
+    const map = new Map<string, string>();
+    allEvents.forEach((ev) => {
+      const ageList = ev.ages?.length ? ev.ages : ev.age ? [ev.age] : [];
+      ageList.forEach((ageVal) => {
+        const trimmed = ageVal.trim();
+        if (trimmed && !map.has(trimmed.toLowerCase())) {
+          map.set(trimmed.toLowerCase(), trimmed);
+        }
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const aAll = /^all\s*ages?$/i.test(a);
+      const bAll = /^all\s*ages?$/i.test(b);
+      if (aAll !== bAll) return aAll ? -1 : 1;
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }, [allEvents]);
+
+  const activities = useMemo(() => {
+    const counts = new Map<string, number>();
+    allEvents.forEach((ev) => {
+      ev.activities.forEach((act) => {
+        const trimmed = act.trim();
+        if (trimmed) counts.set(trimmed, (counts.get(trimmed) || 0) + 1);
+      });
+    });
+    return Array.from(counts.keys()).sort((a, b) => {
+      const diff = (counts.get(b) || 0) - (counts.get(a) || 0);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    });
+  }, [allEvents]);
+
+  const areas = useMemo(() => {
+    const set = new Set<string>();
+    allEvents.forEach((ev) => {
+      const trimmed = ev.area?.trim() || '';
+      if (trimmed.length > 0 && trimmed.length < 35) set.add(trimmed);
+    });
+    return Array.from(set).sort();
+  }, [allEvents]);
+
+  const timeOptionNames = useMemo(() => TIME_GROUPS.map((g) => g.name), []);
+  const defaultDayIdx = activeLandingPage ? ALL_EVENTS_IDX : 0;
+
+  const [activeDayIdx, setActiveDayIdx] = useState(() => {
+    if (initialFilters?.tab === 'all' || initialTab === 'all') {
+      return ALL_EVENTS_IDX;
+    }
+    if (initialFilters?.tab === 'today') {
+      return 0;
+    }
+    return defaultDayIdx;
+  });
+  const [searchQuery, setSearchQueryState] = useState(
+    () => initialFilters?.searchQuery || ''
   );
-  const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<{
     citySlug: string;
     value: number;
-  } | null>(null);
-  const [selectedAges, setSelectedAges] = useState<string[]>([]);
-  const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
-  const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
-  const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
+  } | null>(() =>
+    initialFilters?.maxPrice !== null && initialFilters?.maxPrice !== undefined
+      ? { citySlug: city.slug, value: initialFilters.maxPrice }
+      : null
+  );
+  const [selectedAges, setSelectedAges] = useState<string[]>(() =>
+    reconcileFilterValues(initialFilters?.ages || [], ages)
+  );
+  const [selectedTimes, setSelectedTimes] = useState<string[]>(() =>
+    reconcileFilterValues(initialFilters?.times || [], timeOptionNames)
+  );
+  const [selectedActivities, setSelectedActivities] = useState<string[]>(() =>
+    reconcileFilterValues(initialFilters?.activities || [], activities)
+  );
+  const [selectedAreas, setSelectedAreas] = useState<string[]>(() =>
+    reconcileFilterValues(initialFilters?.areas || [], areas)
+  );
   const [openEventId, setOpenEventId] = useState<string | null>(null);
   const pendingScrollIdRef = useRef<string | null>(null);
   const handledInitialHashRef = useRef<string | null>(null);
+  const userMutatedRef = useRef(false);
 
   const eventKeyMap = useMemo(() => {
     const map = new Map<Event, string>();
@@ -123,10 +210,10 @@ export function useCityEventsState(
       ? Math.min(selectedMaxPrice.value, priceConfig.maxPrice)
       : priceConfig.maxPrice;
 
-  const handlePriceChange = useCallback(
-    (val: number) => setSelectedMaxPrice({ citySlug: city.slug, value: val }),
-    [city.slug]
-  );
+  const hasSelectedPriceCap =
+    selectedMaxPrice !== null &&
+    selectedMaxPrice.citySlug === city.slug &&
+    (selectedMaxPrice.value === 0 || maxPrice < priceConfig.maxPrice);
 
   const syncEventHash = useCallback((slug: string | null) => {
     if (typeof window === 'undefined') return;
@@ -188,14 +275,100 @@ export function useCityEventsState(
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const checkTabParam = () => {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('tab') === 'all') setActiveDayIdx(ALL_EVENTS_IDX);
+    const handlePopState = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const parsedQuery = parseFilterQueryParams(urlParams, priceConfig);
+      const effective = activeLandingPage
+        ? mergeFilterStates(activeLandingPage.filters, parsedQuery)
+        : parsedQuery;
+
+      userMutatedRef.current = false;
+      setSelectedAges(reconcileFilterValues(effective.ages, ages));
+      setSelectedTimes(reconcileFilterValues(effective.times, timeOptionNames));
+      setSelectedActivities(
+        reconcileFilterValues(effective.activities, activities)
+      );
+      setSelectedAreas(reconcileFilterValues(effective.areas, areas));
+      setSearchQueryState(effective.searchQuery);
+      setSelectedMaxPrice(
+        effective.maxPrice !== null
+          ? { citySlug: city.slug, value: effective.maxPrice }
+          : null
+      );
+      if (effective.tab === 'all') setActiveDayIdx(ALL_EVENTS_IDX);
+      else if (effective.tab === 'today') setActiveDayIdx(0);
+      else setActiveDayIdx(defaultDayIdx);
     };
-    checkTabParam();
-    window.addEventListener('popstate', checkTabParam);
-    return () => window.removeEventListener('popstate', checkTabParam);
-  }, []);
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [
+    activeLandingPage,
+    activities,
+    ages,
+    areas,
+    city.slug,
+    defaultDayIdx,
+    priceConfig,
+    timeOptionNames,
+  ]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !userMutatedRef.current) return;
+
+    const currentState: EventFilterState = {
+      ages: selectedAges,
+      activities: selectedActivities,
+      times: selectedTimes,
+      areas: selectedAreas,
+      maxPrice: hasSelectedPriceCap ? maxPrice : null,
+      searchQuery,
+      tab:
+        activeDayIdx === ALL_EVENTS_IDX
+          ? 'all'
+          : activeDayIdx === 0
+          ? 'today'
+          : null,
+    };
+
+    if (
+      activeLandingPage &&
+      !matchesLandingPreset(currentState, activeLandingPage.filters)
+    ) {
+      const nextParams = buildFilterSearchParams(currentState, priceConfig, {
+        defaultTab: 'today',
+      });
+      const qs = nextParams.toString();
+      const targetPath = `/${city.slug}/events${qs ? `?${qs}` : ''}`;
+      userMutatedRef.current = false;
+      router.replace(targetPath, { scroll: false });
+      return;
+    }
+
+    const nextParams = buildFilterSearchParams(currentState, priceConfig, {
+      defaultTab: activeLandingPage ? 'all' : 'today',
+      omitPreset: activeLandingPage?.filters,
+    });
+    const nextSearch = nextParams.toString() ? `?${nextParams.toString()}` : '';
+    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
+  }, [
+    activeDayIdx,
+    activeLandingPage,
+    city.slug,
+    hasSelectedPriceCap,
+    maxPrice,
+    priceConfig,
+    router,
+    searchQuery,
+    selectedActivities,
+    selectedAges,
+    selectedAreas,
+    selectedTimes,
+  ]);
 
   useEffect(() => {
     if (!pendingScrollIdRef.current) return;
@@ -213,55 +386,55 @@ export function useCityEventsState(
     ? rollingWeek[0]
     : rollingWeek[activeDayIdx] || rollingWeek[0];
 
-  const ages = useMemo(() => {
-    const map = new Map<string, string>();
-    allEvents.forEach((ev) => {
-      const ageList = ev.ages?.length ? ev.ages : ev.age ? [ev.age] : [];
-      ageList.forEach((ageVal) => {
-        const trimmed = ageVal.trim();
-        if (trimmed && !map.has(trimmed.toLowerCase())) {
-          map.set(trimmed.toLowerCase(), trimmed);
-        }
-      });
-    });
-    return Array.from(map.values()).sort((a, b) => {
-      const aAll = /^all\s*ages?$/i.test(a);
-      const bAll = /^all\s*ages?$/i.test(b);
-      if (aAll !== bAll) return aAll ? -1 : 1;
-      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
-    });
-  }, [allEvents]);
+  const setSearchQuery = useCallback((q: string) => {
+    userMutatedRef.current = true;
+    setSearchQueryState(q);
+  }, []);
 
-  const activities = useMemo(() => {
-    const counts = new Map<string, number>();
-    allEvents.forEach((ev) => {
-      ev.activities.forEach((act) => {
-        const trimmed = act.trim();
-        if (trimmed) counts.set(trimmed, (counts.get(trimmed) || 0) + 1);
-      });
-    });
-    return Array.from(counts.keys()).sort((a, b) => {
-      const diff = (counts.get(b) || 0) - (counts.get(a) || 0);
-      return diff !== 0 ? diff : a.localeCompare(b);
-    });
-  }, [allEvents]);
-
-  const areas = useMemo(() => {
-    const set = new Set<string>();
-    allEvents.forEach((ev) => {
-      const trimmed = ev.area?.trim() || '';
-      if (trimmed.length > 0 && trimmed.length < 35) set.add(trimmed);
-    });
-    return Array.from(set).sort();
-  }, [allEvents]);
-
-  const toggleAge = useCallback((v: string) => setSelectedAges((p) => toggleInArray(p, v)), []);
-  const toggleTime = useCallback((v: string) => setSelectedTimes((p) => toggleInArray(p, v)), []);
-  const toggleActivity = useCallback(
-    (v: string) => setSelectedActivities((p) => toggleInArray(p, v)),
-    []
+  const handlePriceChange = useCallback(
+    (val: number) => {
+      userMutatedRef.current = true;
+      if (val >= priceConfig.maxPrice) {
+        setSelectedMaxPrice(null);
+      } else {
+        setSelectedMaxPrice({ citySlug: city.slug, value: val });
+      }
+    },
+    [city.slug, priceConfig.maxPrice]
   );
-  const toggleArea = useCallback((v: string) => setSelectedAreas((p) => toggleInArray(p, v)), []);
+
+  const toggleAge = useCallback((v: string) => {
+    userMutatedRef.current = true;
+    setSelectedAges((p) => toggleInArray(p, v));
+  }, []);
+  const clearAges = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedAges([]);
+  }, []);
+  const toggleTime = useCallback((v: string) => {
+    userMutatedRef.current = true;
+    setSelectedTimes((p) => toggleInArray(p, v));
+  }, []);
+  const clearTimes = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedTimes([]);
+  }, []);
+  const toggleActivity = useCallback((v: string) => {
+    userMutatedRef.current = true;
+    setSelectedActivities((p) => toggleInArray(p, v));
+  }, []);
+  const clearActivities = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedActivities([]);
+  }, []);
+  const toggleArea = useCallback((v: string) => {
+    userMutatedRef.current = true;
+    setSelectedAreas((p) => toggleInArray(p, v));
+  }, []);
+  const clearAreas = useCallback(() => {
+    userMutatedRef.current = true;
+    setSelectedAreas([]);
+  }, []);
 
   const { currentList, dayCounts, allCount } = useMemo(
     () =>
@@ -332,15 +505,10 @@ export function useCityEventsState(
 
   const handleSelectDay = useCallback(
     (idx: number) => {
+      userMutatedRef.current = true;
       setActiveDayIdx(idx);
       setOpenEventId(null);
       syncEventHash(null);
-      if (typeof window !== 'undefined') {
-        const url = new URL(window.location.href);
-        if (idx === ALL_EVENTS_IDX) url.searchParams.set('tab', 'all');
-        else url.searchParams.delete('tab');
-        window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-      }
     },
     [syncEventHash]
   );
@@ -354,7 +522,8 @@ export function useCityEventsState(
     selectedAreas.length > 0;
 
   const clearAllFilters = useCallback(() => {
-    setSearchQuery('');
+    userMutatedRef.current = true;
+    setSearchQueryState('');
     setSelectedMaxPrice(null);
     setSelectedAges([]);
     setSelectedTimes([]);
@@ -393,18 +562,18 @@ export function useCityEventsState(
     ages,
     selectedAges,
     toggleAge,
-    clearAges: useCallback(() => setSelectedAges([]), []),
+    clearAges,
     selectedTimes,
     toggleTime,
-    clearTimes: useCallback(() => setSelectedTimes([]), []),
+    clearTimes,
     activities,
     selectedActivities,
     toggleActivity,
-    clearActivities: useCallback(() => setSelectedActivities([]), []),
+    clearActivities,
     areas,
     selectedAreas,
     toggleArea,
-    clearAreas: useCallback(() => setSelectedAreas([]), []),
+    clearAreas,
     hasActiveFilters,
     clearAllFilters,
     currentList,
