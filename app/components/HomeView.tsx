@@ -35,6 +35,12 @@ export default function HomeView({ h1, intro }: HomeViewProps) {
             >
               Fort Collins
             </Link>
+            <Link
+              href="/boulder-colorado/events"
+              className={`${styles.btn} ${styles.btnSecondary}`}
+            >
+              Boulder
+            </Link>
           </div>
         </section>
       </main>

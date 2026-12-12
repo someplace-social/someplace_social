@@ -103,7 +103,6 @@ export const CITIES: Record<string, CityConfig> = {
     introTitle: 'Boulder Community Listings',
     introDescription:
       'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, book clubs, board game nights, dance socials, and other stuff to do in Boulder, Colorado.',
-    unlisted: true,
   },
 };
 

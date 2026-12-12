@@ -7,7 +7,7 @@ export const revalidate = 60;
 
 const DEFAULT_HOME_TITLE = 'Someplace Social | Regular Things To Do Near You';
 const DEFAULT_HOME_DESCRIPTION =
-  'Free, ad-free guide to recurring local events: language exchanges, trivia, dance classes, run clubs and more in Medellín and Fort Collins.';
+  'Free, ad-free guide to recurring local events: language exchanges, trivia, dance classes, run clubs and more in Medellín, Fort Collins and Boulder.';
 
 export async function generateMetadata(): Promise<Metadata> {
   const homeCopy = await getHomePageCopy(60);
