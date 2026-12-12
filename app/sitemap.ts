@@ -12,7 +12,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_URL;
-  const cities = getAllCities();
+  const cities = getAllCities().filter((city) => !city.unlisted);
 
   const [allPageDescriptions, cityData] = await Promise.all([
     getAllPageDescriptions(3600),
