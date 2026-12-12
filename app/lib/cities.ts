@@ -104,6 +104,20 @@ export const CITIES: Record<string, CityConfig> = {
     introDescription:
       'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, book clubs, board game nights, dance socials, and other stuff to do in Boulder, Colorado.',
   },
+  'denver-colorado': {
+    slug: 'denver-colorado',
+    name: 'Denver',
+    region: 'Colorado',
+    countryCode: 'US',
+    heroLocation: 'Denver, Colorado',
+    timeZone: 'America/Denver',
+    sheetTab: 'Denver',
+    sheetGid: '1951380585',
+    spreadsheetId: MAIN_SPREADSHEET_ID,
+    introTitle: 'Denver Community Listings',
+    introDescription:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, book clubs, board game nights, dance socials, and other stuff to do in Denver, Colorado.',
+  },
 };
 
 export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
