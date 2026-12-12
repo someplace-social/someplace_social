@@ -30,6 +30,7 @@ export type CityConfig = {
   introDescription?: string;
   priceConfig?: CityPriceConfig;
   alertBanner?: CityAlertBanner;
+  unlisted?: boolean;
 };
 
 export const SITE_URL = 'https://www.someplacesocial.org';
@@ -88,6 +89,21 @@ export const CITIES: Record<string, CityConfig> = {
       linkText: 'Contact.',
       linkHref: '/fort-collins-colorado/contact',
     },
+  },
+  'boulder-colorado': {
+    slug: 'boulder-colorado',
+    name: 'Boulder',
+    region: 'Colorado',
+    countryCode: 'US',
+    heroLocation: 'Boulder, Colorado',
+    timeZone: 'America/Denver',
+    sheetTab: 'Boulder',
+    sheetGid: '1561063447',
+    spreadsheetId: MAIN_SPREADSHEET_ID,
+    introTitle: 'Boulder Community Listings',
+    introDescription:
+      'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, book clubs, board game nights, dance socials, and other stuff to do in Boulder, Colorado.',
+    unlisted: true,
   },
 };
 
