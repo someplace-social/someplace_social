@@ -3,12 +3,20 @@ import Header from './Header';
 import Footer from './Footer';
 import styles from '../Home.module.css';
 
+export interface HomeCity {
+  slug: string;
+  name: string;
+  region: string;
+  eventCount?: number;
+}
+
 interface HomeViewProps {
   h1?: string;
   intro?: string;
+  cities: HomeCity[];
 }
 
-export default function HomeView({ h1, intro }: HomeViewProps) {
+export default function HomeView({ h1, intro, cities }: HomeViewProps) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header />
@@ -22,31 +30,22 @@ export default function HomeView({ h1, intro }: HomeViewProps) {
             {intro ||
               'Find weekly stuff to do happening near you. Trivia, dance lessons, board games, language practice, open mics, book clubs, arts, comedy, karaoke, and more.'}
           </p>
-          <div className={styles.btns}>
-            <Link
-              href="/medellin-colombia/events"
-              className={`${styles.btn} ${styles.btnPrimary}`}
-            >
-              Medellín
-            </Link>
-            <Link
-              href="/fort-collins-colorado/events"
-              className={`${styles.btn} ${styles.btnSecondary}`}
-            >
-              Fort Collins
-            </Link>
-            <Link
-              href="/boulder-colorado/events"
-              className={`${styles.btn} ${styles.btnSecondary}`}
-            >
-              Boulder
-            </Link>
-            <Link
-              href="/denver-colorado/events"
-              className={`${styles.btn} ${styles.btnSecondary}`}
-            >
-              Denver
-            </Link>
+          <div className={styles.cityGrid}>
+            {cities.map((city) => (
+              <Link
+                key={city.slug}
+                href={`/${city.slug}/events`}
+                className={styles.cityCard}
+              >
+                <span className={styles.cityName}>{city.name}</span>
+                <span className={styles.cityMeta}>
+                  {city.region}
+                  {city.eventCount
+                    ? ` · ${city.eventCount} events`
+                    : ''}
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
       </main>

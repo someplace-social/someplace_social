@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { SITE_URL } from './lib/cities';
+import { SITE_URL, getAllCities } from './lib/cities';
+import { getEvents } from './lib/google-sheets';
 import { getHomePageCopy } from './lib/page-descriptions';
 import HomeView from './components/HomeView';
 
@@ -39,6 +40,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const homeCopy = await getHomePageCopy(60);
   const description = homeCopy?.intro || DEFAULT_HOME_DESCRIPTION;
+  const cities = await Promise.all(
+    getAllCities().map(async (city) => ({
+      slug: city.slug,
+      name: city.name,
+      region: city.region,
+      eventCount: (await getEvents(city, 60)).length,
+    }))
+  );
 
   const websiteJsonLd = {
     '@context': 'https://schema.org',
@@ -56,7 +65,7 @@ export default async function Home() {
           __html: JSON.stringify(websiteJsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <HomeView h1={homeCopy?.h1} intro={homeCopy?.intro} />
+      <HomeView h1={homeCopy?.h1} intro={homeCopy?.intro} cities={cities} />
     </>
   );
 }

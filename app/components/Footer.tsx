@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { type CityConfig } from '../lib/cities';
+import { type CityConfig, getAllCities } from '../lib/cities';
 import styles from './Footer.module.css';
 
 interface FooterProps {
@@ -33,6 +33,17 @@ export default function Footer({ city }: FooterProps) {
             </blockquote>
             <div className={styles.footerAuthor}>- Kurt Vonnegut</div>
           </div>
+          <nav className={styles.footerCities} aria-label="Cities">
+            {getAllCities().map((c) => (
+              <Link
+                key={c.slug}
+                href={`/${c.slug}/events`}
+                className={styles.footerCityLink}
+              >
+                {c.name}
+              </Link>
+            ))}
+          </nav>
           <div className={styles.footerBottom}>
             <div className={styles.footerSocialLinks}>
               <a
