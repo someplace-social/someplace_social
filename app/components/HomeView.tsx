@@ -17,6 +17,12 @@ interface HomeViewProps {
 }
 
 export default function HomeView({ h1, intro, cities }: HomeViewProps) {
+  const groups: { region: string; cities: HomeCity[] }[] = [];
+  for (const city of cities) {
+    const group = groups.find((g) => g.region === city.region);
+    if (group) group.cities.push(city);
+    else groups.push({ region: city.region, cities: [city] });
+  }
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header />
@@ -30,21 +36,28 @@ export default function HomeView({ h1, intro, cities }: HomeViewProps) {
             {intro ||
               'Find weekly stuff to do happening near you. Trivia, dance lessons, board games, language practice, open mics, book clubs, arts, comedy, karaoke, and more.'}
           </p>
-          <div className={styles.cityGrid}>
-            {cities.map((city) => (
-              <Link
-                key={city.slug}
-                href={`/${city.slug}/events`}
-                className={styles.cityCard}
-              >
-                <span className={styles.cityName}>{city.name}</span>
-                <span className={styles.cityMeta}>
-                  {city.region}
-                  {city.eventCount
-                    ? ` · ${city.eventCount} events`
-                    : ''}
-                </span>
-              </Link>
+          <div className={styles.cityGroups}>
+            {groups.map((group) => (
+              <div key={group.region} className={styles.cityGroup}>
+                <p className={styles.cityGroupLabel}>{group.region}</p>
+                <ul className={styles.cityList}>
+                  {group.cities.map((city) => (
+                    <li key={city.slug}>
+                      <Link
+                        href={`/${city.slug}/events`}
+                        className={styles.cityRow}
+                      >
+                        <span className={styles.cityName}>{city.name}</span>
+                        {city.eventCount ? (
+                          <span className={styles.cityCount}>
+                            {city.eventCount} events
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
         </section>
