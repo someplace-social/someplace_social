@@ -86,6 +86,21 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: '/fort-collins',
+        destination: '/fort-collins-colorado/events',
+        permanent: true,
+      },
+      {
+        source: '/boulder',
+        destination: '/boulder-colorado/events',
+        permanent: true,
+      },
+      {
+        source: '/denver',
+        destination: '/denver-colorado/events',
+        permanent: true,
+      },
+      {
         source: '/medellin-v2',
         destination: '/medellin-colombia/events',
         permanent: true,
