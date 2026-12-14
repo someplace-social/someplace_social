@@ -10,6 +10,10 @@ import { getEvents } from '../../lib/google-sheets';
 import { getCityPageDescriptions } from '../../lib/page-descriptions';
 import { getLastUpdatedFromEvents } from '../../events/date-utils';
 import {
+  buildEventItemListJsonLd,
+  getEventsMatchingFilterState,
+} from '../../events/event-seo';
+import {
   hasAnySearchParams,
   parseFilterQueryParams,
 } from '../../events/filter-url-utils';
@@ -138,6 +142,11 @@ export default async function CityEventsPage({ params, searchParams }: PageProps
     ],
   };
 
+  const itemListJsonLd = buildEventItemListJsonLd(
+    getEventsMatchingFilterState(events, city, initialFilters),
+    city
+  );
+
   return (
     <>
       <script
@@ -146,6 +155,14 @@ export default async function CityEventsPage({ params, searchParams }: PageProps
           __html: JSON.stringify(breadcrumbsJsonLd).replace(/</g, '\\u003c'),
         }}
       />
+      {itemListJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(itemListJsonLd).replace(/</g, '\\u003c'),
+          }}
+        />
+      )}
       <CityEventsView
         key={filterViewKey}
         city={city}

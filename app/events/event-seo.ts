@@ -10,7 +10,15 @@ import {
   getEventDisplayDetails,
   type NextOccurrenceResult,
 } from './event-helpers';
-import { parseEventPrice } from './price-utils';
+import { getCityToday } from './day-utils';
+import {
+  TIME_GROUPS,
+  filterAndCountEvents,
+  indexEvents,
+} from './event-filter';
+import type { EventFilterState } from './filter-url-utils';
+import { getEffectivePriceConfig, parseEventPrice } from './price-utils';
+import { getEventAbsoluteUrl } from './slug-utils';
 import { hasCertainOccurrenceSchedule } from './recurrence-utils';
 import { parseHour } from './time-utils';
 import { ensureExternalUrl } from './url-utils';
@@ -317,5 +325,55 @@ export function buildEventJsonLd(
           },
         }
       : {}),
+  };
+}
+export function getEventsMatchingFilterState(
+  events: Event[],
+  city: CityConfig,
+  state: EventFilterState
+): Event[] {
+  const today = getCityToday(getCityTimeZone(city));
+  const rollingWeek = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    return d;
+  });
+  const basePriceConfig = getCityPriceConfig(city);
+  const indexed = indexEvents(events, rollingWeek, basePriceConfig.currencyCode);
+  const priceConfig = getEffectivePriceConfig(basePriceConfig, indexed);
+  const maxPrice =
+    state.maxPrice !== null
+      ? Math.min(state.maxPrice, priceConfig.maxPrice)
+      : priceConfig.maxPrice;
+  const { currentList } = filterAndCountEvents(
+    indexed,
+    7,
+    maxPrice,
+    priceConfig,
+    state.ages,
+    state.times,
+    state.activities,
+    state.areas,
+    '',
+    TIME_GROUPS
+  );
+  return currentList;
+}
+
+export function buildEventItemListJsonLd(
+  events: Event[],
+  city: CityConfig
+): Record<string, unknown> | null {
+  if (events.length === 0) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    numberOfItems: events.length,
+    itemListElement: events.map((event, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: (event.title || '').trim(),
+      item: getEventAbsoluteUrl(city.slug, event),
+    })),
   };
 }

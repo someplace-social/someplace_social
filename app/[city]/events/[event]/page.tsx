@@ -15,8 +15,10 @@ import {
 import { getLastUpdatedFromEvents } from '../../../events/date-utils';
 import { getCertainNextEventOccurrence } from '../../../events/event-helpers';
 import {
+  buildEventItemListJsonLd,
   buildEventJsonLd,
   buildEventMetaDescription,
+  getEventsMatchingFilterState,
 } from '../../../events/event-seo';
 import {
   hasAnySearchParams,
@@ -229,6 +231,11 @@ export default async function EventOrLandingPage({
       ],
     };
 
+    const itemListJsonLd = buildEventItemListJsonLd(
+      getEventsMatchingFilterState(events, city, effectiveFilters),
+      city
+    );
+
     return (
       <>
         <script
@@ -237,6 +244,14 @@ export default async function EventOrLandingPage({
             __html: JSON.stringify(breadcrumbsJsonLd).replace(/</g, '\\u003c'),
           }}
         />
+        {itemListJsonLd && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(itemListJsonLd).replace(/</g, '\\u003c'),
+            }}
+          />
+        )}
         <CityEventsView
           key={landingKey}
           city={city}

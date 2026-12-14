@@ -15,7 +15,13 @@ import {
   getNextEventOccurrence,
   groupEventsForDirectory,
 } from './event-helpers';
-import { buildEventJsonLd, parseAddressFromMapUrl } from './event-seo';
+import {
+  buildEventItemListJsonLd,
+  buildEventJsonLd,
+  getEventsMatchingFilterState,
+  parseAddressFromMapUrl,
+} from './event-seo';
+import { createEmptyFilterState } from './filter-url-utils';
 import { hasCertainOccurrenceSchedule } from './recurrence-utils';
 import { ensureExternalUrl } from './url-utils';
 import { makeEvent } from './test-fixtures';
@@ -512,5 +518,59 @@ describe('buildProveItSources', () => {
         notes: 'Carousel slide 4',
       },
     ]);
+  });
+});
+describe('event ItemList JSON-LD for listing pages', () => {
+  it('builds an ItemList with canonical event URLs', () => {
+    const events = [
+      makeEvent({ id: 'DENV0001', title: 'Trivia Night' }),
+      makeEvent({ id: 'DENV0002', title: 'Book Club' }),
+    ];
+    const ld = buildEventItemListJsonLd(
+      events,
+      CITIES['denver-colorado']
+    ) as Record<string, unknown>;
+    assert.ok(ld);
+    assert.equal(ld['@type'], 'ItemList');
+    assert.equal(ld['numberOfItems'], 2);
+    const items = ld['itemListElement'] as Record<string, unknown>[];
+    assert.equal(items[0]['position'], 1);
+    assert.equal(
+      items[0]['item'],
+      'https://www.someplacesocial.org/denver-colorado/events/trivia-night-denv0001'
+    );
+    assert.equal(items[1]['name'], 'Book Club');
+    assert.equal(buildEventItemListJsonLd([], CITIES['denver-colorado']), null);
+  });
+
+  it('filters events by filter state using the site filter pipeline', () => {
+    const trivia = makeEvent({
+      id: '1',
+      title: 'Trivia',
+      activity: 'Trivia',
+      activities: ['Trivia'],
+    });
+    const yoga = makeEvent({
+      id: '2',
+      title: 'Yoga',
+      activity: 'Wellness',
+      activities: ['Wellness'],
+    });
+    const state = { ...createEmptyFilterState(), activities: ['Trivia'] };
+    const matched = getEventsMatchingFilterState(
+      [trivia, yoga],
+      CITIES['denver-colorado'],
+      state
+    );
+    assert.deepEqual(
+      matched.map((e) => e.id),
+      ['1']
+    );
+    const all = getEventsMatchingFilterState(
+      [trivia, yoga],
+      CITIES['denver-colorado'],
+      createEmptyFilterState()
+    );
+    assert.equal(all.length, 2);
   });
 });
