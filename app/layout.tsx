@@ -26,6 +26,9 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.someplacesocial.org'),
+  verification: {
+    google: 'k7xwqHBg4GG2OywQRcjAMjWpeGoTFUnQBrwS8y0RA18',
+  },
   title: {
     default: 'Someplace Social | Regular Things to Do, All in One Place',
     template: '%s | Someplace Social',
