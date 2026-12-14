@@ -14,6 +14,13 @@ import {
   getCityPriceConfig,
   getCityTimeZone,
 } from '../lib/cities';
+import {
+  type Lang,
+  dayNamesLong,
+  eventsBasePath,
+  monthNamesShort,
+  ui,
+} from '../lib/i18n';
 import type { Event } from '../lib/google-sheets';
 import { getCityToday } from './day-utils';
 import {
@@ -39,29 +46,6 @@ import { getEventSlug, resolveEventBySlug } from './slug-utils';
 export { TIME_GROUPS, TIME_RANGE_LABELS };
 
 const emptySubscribe = () => () => {};
-const DAY_NAMES_LONG = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
-const MONTH_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 const ALL_EVENTS_IDX = 7;
 
 function toggleInArray(prev: string[], value: string): string[] {
@@ -75,6 +59,7 @@ export interface UseCityEventsStateOptions {
   initialTab?: string;
   initialFilters?: EventFilterState;
   activeLandingPage?: FilterLandingPageSummary | null;
+  lang?: Lang;
 }
 
 export function useCityEventsState(
@@ -82,7 +67,12 @@ export function useCityEventsState(
   allEvents: Event[],
   options: UseCityEventsStateOptions = {}
 ) {
-  const { initialTab, initialFilters, activeLandingPage = null } = options;
+  const {
+    initialTab,
+    initialFilters,
+    activeLandingPage = null,
+    lang = 'en',
+  } = options;
   const router = useRouter();
 
   const mounted = useSyncExternalStore(
@@ -358,7 +348,7 @@ export function useCityEventsState(
         defaultTab: 'today',
       });
       const qs = nextParams.toString();
-      const targetPath = `/${city.slug}/events${qs ? `?${qs}` : ''}`;
+      const targetPath = `${eventsBasePath(city.slug, lang)}${qs ? `?${qs}` : ''}`;
       userMutatedRef.current = false;
       router.replace(targetPath, { scroll: false });
       return;
@@ -378,6 +368,7 @@ export function useCityEventsState(
     activeDayIdx,
     activeLandingPage,
     city.slug,
+    lang,
     effectiveActivities,
     effectiveAges,
     effectiveAreas,
@@ -566,18 +557,25 @@ export function useCityEventsState(
     setSelectedAreas([]);
   }, []);
 
+  const t = ui(lang);
+  const dayNames = dayNamesLong(lang);
+  const monthNames = monthNamesShort(lang);
   const dayHeading = isAllEventsTab
-    ? 'All Events'
+    ? t.allEventsHeading
     : activeDayIdx === 0
-    ? 'Today'
+    ? t.today
     : activeDayIdx === 1
-    ? 'Tomorrow'
-    : DAY_NAMES_LONG[activeDate.getDay()];
+    ? t.tomorrow
+    : dayNames[activeDate.getDay()];
 
   const daySubheading = isAllEventsTab
-    ? `All ${city.name} events & activities`
-    : `${DAY_NAMES_LONG[activeDate.getDay()]}, ${activeDate.getDate()} ${
-        MONTH_NAMES[activeDate.getMonth()]
+    ? t.allEventsSubheading(city.name)
+    : lang === 'es'
+    ? `${dayNames[activeDate.getDay()]}, ${activeDate.getDate()} de ${
+        monthNames[activeDate.getMonth()]
+      }`
+    : `${dayNames[activeDate.getDay()]}, ${activeDate.getDate()} ${
+        monthNames[activeDate.getMonth()]
       }`;
 
   return {

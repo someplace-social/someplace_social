@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { CityConfig } from '../lib/cities';
+import type { Lang } from '../lib/i18n';
 import type { Event } from '../lib/google-sheets';
 import type { PageDescription } from '../lib/page-descriptions';
 import Header from '../components/Header';
@@ -22,6 +23,7 @@ import styles from './EventsView.module.css';
 
 interface CityEventsViewProps {
   city: CityConfig;
+  lang?: Lang;
   initialEvents?: Event[];
   lastUpdated?: string | null;
   initialTab?: string;
@@ -33,6 +35,7 @@ interface CityEventsViewProps {
 
 export default function CityEventsView({
   city,
+  lang = 'en',
   initialEvents = [],
   lastUpdated = null,
   initialTab,
@@ -46,14 +49,16 @@ export default function CityEventsView({
     initialTab,
     initialFilters,
     activeLandingPage,
+    lang,
   });
 
   return (
     <div className={styles.pageContainer}>
-      <Header city={city} />
+      <Header city={city} lang={lang} />
       <AlertBanner banner={city.alertBanner} />
       <div className={styles.heroWrapper}>
         <CityHeroCard
+          lang={lang}
           cityName={city.name}
           introTitle={
             activeLandingPage
@@ -72,6 +77,7 @@ export default function CityEventsView({
           isLandingPage={Boolean(activeLandingPage)}
         />
         <PopularLandingChips
+          lang={lang}
           citySlug={city.slug}
           cityName={city.name}
           landingPages={landingPages}
@@ -84,6 +90,7 @@ export default function CityEventsView({
             <h2 className={styles.asideTitle}>{state.dayHeading}</h2>
             <p className={styles.asideSubtitle}>{state.daySubheading}</p>
             <DayPicker
+              lang={lang}
               rollingWeek={state.rollingWeek}
               activeDayIdx={state.activeDayIdx}
               onSelectDay={state.handleSelectDay}
@@ -92,6 +99,7 @@ export default function CityEventsView({
               citySlug={city.slug}
             />
             <FilterControls
+              lang={lang}
               citySlug={city.slug}
               landingPages={landingPages}
               isAllEventsTab={state.isAllEventsTab}
@@ -127,6 +135,7 @@ export default function CityEventsView({
           </aside>
           <EventListSection
             city={city}
+            lang={lang}
             allEvents={initialEvents}
             indexedEvents={state.indexedEvents}
             currentList={state.currentList}
@@ -144,7 +153,7 @@ export default function CityEventsView({
           />
         </div>
       </main>
-      <Footer city={city} />
+      <Footer city={city} lang={lang} />
       {editModalEvent && (
         <SuggestEditModal
           event={editModalEvent}

@@ -1,4 +1,10 @@
 'use client';
+import {
+  type Lang,
+  translateActivity,
+  translateAge,
+  translatePriceLabel,
+} from '../../lib/i18n';
 import { getTagStyle } from '../event-filter';
 import { isFreePrice } from '../price-utils';
 import { CompassIcon, TagIcon, UsersIcon } from './EventIcons';
@@ -9,6 +15,7 @@ interface EventMetaProps {
   area?: string;
   age?: string;
   activities?: string[];
+  lang?: Lang;
   variant?: 'compact' | 'detail';
   className?: string;
 }
@@ -18,6 +25,7 @@ export default function EventMeta({
   area,
   age,
   activities = [],
+  lang = 'en',
   variant = 'compact',
   className,
 }: EventMetaProps) {
@@ -39,7 +47,7 @@ export default function EventMeta({
           }`}
         >
           <TagIcon />
-          <span>{price}</span>
+          <span>{translatePriceLabel(price, lang)}</span>
         </span>
       )}
       {price && (area || age) && <span className={styles.dot} aria-hidden="true" />}
@@ -53,7 +61,7 @@ export default function EventMeta({
       {age && (
         <span className={styles.age}>
           <UsersIcon />
-          <span>{age}</span>
+          <span>{translateAge(age, lang)}</span>
         </span>
       )}
       {(price || area || age) && activities.length > 0 && (
@@ -72,7 +80,7 @@ export default function EventMeta({
                   backgroundColor: customStyle.background,
                 }}
               >
-                {tag}
+                {translateActivity(tag, lang)}
               </span>
             );
           })}

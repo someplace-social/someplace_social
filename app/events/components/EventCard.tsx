@@ -1,6 +1,7 @@
 'use client';
 import { memo, useId, useRef } from 'react';
 import type { CityConfig } from '../../lib/cities';
+import { type Lang, localizeHref, ui } from '../../lib/i18n';
 import type { Event } from '../../lib/google-sheets';
 import { getEventDisplayDetails } from '../event-helpers';
 import { getEventPath } from '../slug-utils';
@@ -19,6 +20,7 @@ interface EventCardProps {
   isOpen: boolean;
   isNextUp: boolean;
   city: CityConfig;
+  lang?: Lang;
   selectedDate?: Date | null;
   domId?: string;
   onToggle: () => void;
@@ -30,11 +32,13 @@ function EventCard({
   isOpen,
   isNextUp,
   city,
+  lang = 'en',
   selectedDate,
   domId,
   onToggle,
   onOpenEdit,
 }: EventCardProps) {
+  const t = ui(lang);
   const bodyId = useId();
   const headRef = useRef<HTMLDivElement>(null);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -113,8 +117,8 @@ function EventCard({
     needsSignupIcon,
     mapsHref,
     moreDetailsUrl,
-  } = getEventDisplayDetails(event, city.name);
-  const eventPageHref = getEventPath(city.slug, event);
+  } = getEventDisplayDetails(event, city.name, lang);
+  const eventPageHref = localizeHref(getEventPath(city.slug, event), lang);
   const descriptionText = (event.about || event.notes || '').trim();
 
   return (
@@ -132,10 +136,10 @@ function EventCard({
       >
         <div className={styles.time}>
           <b>{start || '—'}</b>
-          {end && <span>to {end}</span>}
+          {end && <span>{t.timeTo} {end}</span>}
         </div>
         <div className={styles.main}>
-          {isNextUp && <span className={styles.next}>Next up</span>}
+          {isNextUp && <span className={styles.next}>{t.nextUp}</span>}
           <h3 className={styles.title}>{event.title}</h3>
           {displayVenue && (
             <div className={styles.venue}>
@@ -156,7 +160,7 @@ function EventCard({
             <div
               className={`${styles.host} ${!displayVenue ? styles.hostFlush : ''}`}
             >
-              Hosted by{' '}
+              {t.hostedBy}{' '}
               <InlineExternalLink
                 href={organizerUrl}
                 className={organizerUrl ? styles.hostLink : undefined}
@@ -170,6 +174,7 @@ function EventCard({
             area={event.area}
             age={event.age}
             activities={event.activities}
+            lang={lang}
             className={styles.meta}
           />
         </div>
@@ -180,8 +185,8 @@ function EventCard({
           aria-controls={bodyId}
           aria-label={
             isOpen
-              ? `Collapse details for ${event.title}`
-              : `Expand details for ${event.title}`
+              ? t.collapseDetails(event.title)
+              : t.expandDetails(event.title)
           }
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -206,7 +211,7 @@ function EventCard({
                 href={moreDetailsUrl}
                 className={styles.moreDetailsLink}
               >
-                More details
+                {t.moreDetails}
               </InlineExternalLink>
             )}
           </p>
@@ -221,6 +226,7 @@ function EventCard({
         <EventActions
           event={event}
           city={city}
+          lang={lang}
           selectedDate={selectedDate}
           mapsHref={mapsHref}
           eventPageHref={eventPageHref}

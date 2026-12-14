@@ -9,6 +9,7 @@ import {
   getAllCities,
   getCityPriceConfig,
 } from './cities';
+import type { Lang } from './i18n';
 import { fetchSheetTabRows, normalizeHeader } from './sheet-parser';
 
 export const PAGE_DESCRIPTIONS_TAB = 'Page Descriptions';
@@ -22,6 +23,7 @@ export type PageDescription = {
   filtersRaw: string;
   filters: EventFilterState;
   isLandingPage: boolean;
+  lang: Lang;
 };
 
 const HEADER_ALIASES: Record<string, string[]> = {
@@ -60,14 +62,29 @@ function findCityForIdentifier(cityLabel: string): CityConfig | undefined {
   );
 }
 
+/**
+ * Spanish rows carry the city label with an " ES" suffix (e.g. "Medellin ES").
+ * Returns the language a row is written in; unmatched labels default to en.
+ */
+export function langForCityLabel(cityLabel: string): Lang {
+  if (findCityForIdentifier(cityLabel)) return 'en';
+  const key = normalizeCityKey(cityLabel);
+  if (key.endsWith('es') && findCityForIdentifier(key.slice(0, -2))) {
+    return 'es';
+  }
+  return 'en';
+}
+
 export function doesRowMatchCity(rowCity: string, city: CityConfig): boolean {
   const rowKey = normalizeCityKey(rowCity);
   if (!rowKey) return false;
-  return (
-    rowKey === normalizeCityKey(city.sheetTab) ||
-    rowKey === normalizeCityKey(city.name) ||
-    rowKey === normalizeCityKey(city.slug)
-  );
+  const matches = (key: string) =>
+    key === normalizeCityKey(city.sheetTab) ||
+    key === normalizeCityKey(city.name) ||
+    key === normalizeCityKey(city.slug);
+  if (matches(rowKey)) return true;
+  // Spanish rows ("Medellin ES") belong to the same city.
+  return rowKey.endsWith('es') && matches(rowKey.slice(0, -2));
 }
 
 export function parsePageDescriptionRows(rows: string[][]): PageDescription[] {
@@ -116,7 +133,12 @@ export function parsePageDescriptionRows(rows: string[][]): PageDescription[] {
     if (seenKeys.has(dedupeKey)) continue;
     seenKeys.add(dedupeKey);
 
-    const matchedCity = findCityForIdentifier(city);
+    const lang = langForCityLabel(city);
+    const matchedCity =
+      findCityForIdentifier(city) ??
+      (lang === 'es'
+        ? findCityForIdentifier(normalizeCityKey(city).slice(0, -2))
+        : undefined);
     const priceConfig = getCityPriceConfig(matchedCity);
     const isLandingPage = Boolean(filtersRaw);
 
@@ -131,6 +153,7 @@ export function parsePageDescriptionRows(rows: string[][]): PageDescription[] {
         ? parseFiltersSpec(filtersRaw, priceConfig)
         : createEmptyFilterState(),
       isLandingPage,
+      lang,
     });
   }
 
@@ -175,13 +198,16 @@ export async function getHomePageCopy(
 
 export async function getCityPageDescriptions(
   city: CityConfig,
-  revalidateSeconds: number = 60
+  revalidateSeconds: number = 60,
+  lang: Lang = 'en'
 ): Promise<{
   mainCopy: PageDescription | null;
   landingPages: PageDescription[];
 }> {
   const all = await getAllPageDescriptions(revalidateSeconds);
-  const cityRows = all.filter((row) => doesRowMatchCity(row.city, city));
+  const cityRows = all.filter(
+    (row) => row.lang === lang && doesRowMatchCity(row.city, city)
+  );
   const mainCopy =
     cityRows.find((row) => !row.isLandingPage && row.slug === 'main') ??
     cityRows.find((row) => !row.isLandingPage) ??
@@ -192,9 +218,10 @@ export async function getCityPageDescriptions(
 
 export async function getPageDescriptionsForCity(
   city: CityConfig,
-  revalidateSeconds: number = 60
+  revalidateSeconds: number = 60,
+  lang: Lang = 'en'
 ): Promise<PageDescription[]> {
-  const { landingPages } = await getCityPageDescriptions(city, revalidateSeconds);
+  const { landingPages } = await getCityPageDescriptions(city, revalidateSeconds, lang);
   return landingPages;
 }
 

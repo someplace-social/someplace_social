@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL, getAllCities } from './lib/cities';
+import { SPANISH_CITY_SLUG } from './lib/i18n';
 import { getEvents } from './lib/google-sheets';
 import {
   doesRowMatchCity,
@@ -31,15 +32,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const cityUrls: MetadataRoute.Sitemap = cityData.flatMap(
-    ({ citySlug, lastModified }) => [
-      {
-        url: `${baseUrl}/${citySlug}/events`,
-        ...(lastModified ? { lastModified } : {}),
-      },
-      {
-        url: `${baseUrl}/${citySlug}/contact`,
-      },
-    ]
+    ({ citySlug, lastModified }) => {
+      const entries: MetadataRoute.Sitemap = [
+        {
+          url: `${baseUrl}/${citySlug}/events`,
+          ...(lastModified ? { lastModified } : {}),
+        },
+        {
+          url: `${baseUrl}/${citySlug}/contact`,
+        },
+      ];
+      if (citySlug === SPANISH_CITY_SLUG) {
+        const languages = {
+          en: `${baseUrl}/${citySlug}/events`,
+          es: `${baseUrl}/es/${citySlug}/events`,
+        };
+        entries[0] = { ...entries[0], alternates: { languages } };
+        entries.push({
+          url: `${baseUrl}/es/${citySlug}/events`,
+          ...(lastModified ? { lastModified } : {}),
+          alternates: { languages },
+        });
+      }
+      return entries;
+    }
   );
 
   const seenLandingUrls = new Set<string>();
@@ -47,13 +63,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const { city, citySlug, lastModified } of cityData) {
     for (const page of allPageDescriptions) {
       if (!page.isLandingPage || !doesRowMatchCity(page.city, city)) continue;
-      const url = `${baseUrl}/${citySlug}/events/${page.slug}`;
+      const prefix =
+        page.lang === 'es' ? `${baseUrl}/es/${citySlug}` : `${baseUrl}/${citySlug}`;
+      const url = `${prefix}/events/${page.slug}`;
       if (seenLandingUrls.has(url)) continue;
       seenLandingUrls.add(url);
-      landingUrls.push({
+      const entry: MetadataRoute.Sitemap[number] = {
         url,
         ...(lastModified ? { lastModified } : {}),
-      });
+      };
+      if (citySlug === SPANISH_CITY_SLUG) {
+        entry.alternates = {
+          languages: {
+            en: `${baseUrl}/${citySlug}/events/${page.slug}`,
+            es: `${baseUrl}/es/${citySlug}/events/${page.slug}`,
+          },
+        };
+      }
+      landingUrls.push(entry);
     }
   }
 
@@ -61,10 +88,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const eventUrls: MetadataRoute.Sitemap = [];
   for (const { citySlug, events } of cityData) {
     for (const ev of events) {
-      const url = `${baseUrl}/${citySlug}/events/${getEventSlug(ev)}`;
+      const slug = getEventSlug(ev);
+      const url = `${baseUrl}/${citySlug}/events/${slug}`;
       if (seenEventUrls.has(url)) continue;
       seenEventUrls.add(url);
-      eventUrls.push({ url });
+      const entry: MetadataRoute.Sitemap[number] = { url };
+      if (citySlug === SPANISH_CITY_SLUG) {
+        entry.alternates = {
+          languages: {
+            en: url,
+            es: `${baseUrl}/es/${citySlug}/events/${slug}`,
+          },
+        };
+        eventUrls.push(entry);
+        eventUrls.push({
+          url: `${baseUrl}/es/${citySlug}/events/${slug}`,
+          alternates: entry.alternates,
+        });
+      } else {
+        eventUrls.push(entry);
+      }
     }
   }
 

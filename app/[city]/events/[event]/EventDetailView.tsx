@@ -2,6 +2,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { CityConfig, getCityTimeZone } from '../../../lib/cities';
+import {
+  type Lang,
+  localizeHref,
+  ui,
+} from '../../../lib/i18n';
 import { Event } from '../../../lib/google-sheets';
 import {
   buildScheduleLine,
@@ -20,18 +25,21 @@ import styles from './EventDetail.module.css';
 
 interface EventDetailViewProps {
   city: CityConfig;
+  lang?: Lang;
   event: Event;
   initialNextLabel: string | null;
 }
 
 export default function EventDetailView({
   city,
+  lang = 'en',
   event,
   initialNextLabel,
 }: EventDetailViewProps) {
+  const t = ui(lang);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const timeZone = getCityTimeZone(city);
-  const scheduleSummary = buildScheduleLine(event);
+  const scheduleSummary = buildScheduleLine(event, lang);
   const {
     displayVenue,
     venueUrl,
@@ -45,17 +53,20 @@ export default function EventDetailView({
     needsSignupIcon,
     mapsHref,
     moreDetailsUrl,
-  } = getEventDisplayDetails(event, city.name);
+  } = getEventDisplayDetails(event, city.name, lang);
   const descriptionText = (event.about || event.notes || '').trim();
   const eyebrowText = event.area ? `${city.name} · ${event.area}` : city.name;
 
   return (
     <div className={styles.pageContainer}>
-      <Header city={city} />
+      <Header city={city} lang={lang} />
       <main className={styles.main}>
-        <Link href={`/${city.slug}/events`} className={styles.backLink}>
+        <Link
+          href={localizeHref(`/${city.slug}/events`, lang)}
+          className={styles.backLink}
+        >
           <span aria-hidden="true">←</span>
-          <span>All {city.name} events</span>
+          <span>{t.backToAllEvents(city.name)}</span>
         </Link>
         <article className={styles.card}>
           <div className={styles.head}>
@@ -71,6 +82,7 @@ export default function EventDetailView({
                 )}
                 <NextOccurrenceBadge
                   event={event}
+                  lang={lang}
                   timeZone={timeZone}
                   initialLabel={initialNextLabel}
                   className={styles.nextBadge}
@@ -97,7 +109,7 @@ export default function EventDetailView({
                       !displayVenue ? styles.hostFlush : ''
                     }`}
                   >
-                    Hosted by{' '}
+                    {t.hostedBy}{' '}
                     <InlineExternalLink
                       href={organizerUrl}
                       className={organizerUrl ? styles.hostLink : undefined}
@@ -113,6 +125,7 @@ export default function EventDetailView({
               area={event.area}
               age={event.age}
               activities={event.activities}
+              lang={lang}
               variant="detail"
               className={styles.meta}
             />
@@ -127,7 +140,7 @@ export default function EventDetailView({
                     href={moreDetailsUrl}
                     className={styles.moreDetailsLink}
                   >
-                    More details
+                    {t.moreDetails}
                   </InlineExternalLink>
                 )}
               </p>
@@ -142,18 +155,22 @@ export default function EventDetailView({
             <EventActions
               event={event}
               city={city}
+              lang={lang}
               mapsHref={mapsHref}
               onOpenEdit={() => setEditModalOpen(true)}
             />
           </div>
         </article>
         <div className={styles.bottomCtaWrap}>
-          <Link href={`/${city.slug}/events`} className={styles.bottomCta}>
-            Explore all {city.name} events →
+          <Link
+            href={localizeHref(`/${city.slug}/events`, lang)}
+            className={styles.bottomCta}
+          >
+            {t.exploreAllEvents(city.name)}
           </Link>
         </div>
       </main>
-      <Footer city={city} />
+      <Footer city={city} lang={lang} />
       {editModalOpen && (
         <SuggestEditModal
           event={event}

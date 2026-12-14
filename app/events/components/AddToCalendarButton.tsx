@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useCallback } from 'react';
 import type { CityConfig } from '../../lib/cities';
+import { type Lang, ui } from '../../lib/i18n';
 import type { Event } from '../../lib/google-sheets';
 import {
   buildGoogleCalendarUrl,
@@ -16,6 +17,7 @@ import { CalendarIcon, CalendarPlusIcon, DownloadIcon } from './EventIcons';
 import styles from './ActionPopover.module.css';
 
 interface AddToCalendarButtonProps {
+  lang?: Lang;
   event: Event;
   city: CityConfig;
   selectedDate?: Date | null;
@@ -26,6 +28,7 @@ interface AddToCalendarButtonProps {
 }
 
 export default function AddToCalendarButton({
+  lang = 'en',
   event,
   city,
   selectedDate,
@@ -34,6 +37,7 @@ export default function AddToCalendarButton({
   btnDisabledClassName,
   wrapperClassName,
 }: AddToCalendarButtonProps) {
+  const t = ui(lang);
   const details = useMemo(
     () => resolveCalendarOccurrence(event, city, selectedDate),
     [event, city, selectedDate]
@@ -61,30 +65,32 @@ export default function AddToCalendarButton({
         type="button"
         disabled
         className={`${btnClassName} ${btnDisabledClassName} ${wrapperClassName || ''}`}
-        title="No upcoming date available"
+        title={t.noUpcomingDate}
       >
         <CalendarPlusIcon />
-        Add to Calendar
+        {t.addToCalendar}
       </button>
     );
   }
 
   return (
     <ActionPopover
-      triggerLabel="Add to Calendar"
+      lang={lang}
+      triggerLabel={t.addToCalendar}
       triggerIcon={<CalendarPlusIcon />}
       btnClassName={btnClassName}
       btnActiveClassName={btnActiveClassName}
       wrapperClassName={wrapperClassName}
-      dialogLabel="Add event to calendar"
-      headerLabel="Add to Calendar"
+      dialogLabel={t.addEventToCalendar}
+      headerLabel={t.addToCalendar}
       align="right"
     >
       {(close) => (
         <>
           <PopoverCopyRow
             text={details.copySummary}
-            copyLabel="Copy event summary"
+            copyLabel={t.copyEventSummary}
+            lang={lang}
             wrap
           />
           <div className={styles.popoverDivider} />

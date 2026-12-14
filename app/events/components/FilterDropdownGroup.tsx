@@ -2,6 +2,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CityPriceConfig } from '../../lib/cities';
 import {
+  type Lang,
+  localizeHref,
+  translateActivity,
+  translateAge,
+  translateTimeGroup,
+  translateTimeRange,
+  ui,
+  type UiStrings,
+} from '../../lib/i18n';
+import {
   getSingleFilterLandingHref,
   type FilterLandingPageSummary,
 } from '../filter-url-utils';
@@ -12,6 +22,7 @@ import PriceFilterDropdown from './PriceFilterDropdown';
 type MenuKey = 'age' | 'activity' | 'time' | 'area' | 'price';
 
 export interface FilterDropdownGroupProps {
+  lang?: Lang;
   isMobile: boolean;
   citySlug?: string;
   landingPages?: FilterLandingPageSummary[];
@@ -76,18 +87,24 @@ const timeIcon = (
   </svg>
 );
 
-function formatSelectionValue(selected: string[], totalOptions: number): string {
+function formatSelectionValue(
+  selected: string[],
+  totalOptions: number,
+  t: UiStrings,
+  formatLabel: (value: string) => string
+): string {
   if (
     selected.length === 0 ||
     (totalOptions > 1 && selected.length >= totalOptions)
   ) {
-    return 'All';
+    return t.filterAll;
   }
-  if (selected.length === 1) return selected[0];
-  return `${selected.length} selected`;
+  if (selected.length === 1) return formatLabel(selected[0]);
+  return t.selectedCount(selected.length);
 }
 
 export default function FilterDropdownGroup({
+  lang = 'en',
   isMobile,
   citySlug = '',
   landingPages = [],
@@ -118,6 +135,11 @@ export default function FilterDropdownGroup({
   onSelectAllAreas,
   onClearAreas,
 }: FilterDropdownGroupProps) {
+  const t = ui(lang);
+  const localize = useCallback(
+    (href: string | null) => (href ? localizeHref(href, lang) : null),
+    [lang]
+  );
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
   const activeRef = useRef<HTMLDivElement>(null);
 
@@ -166,38 +188,41 @@ export default function FilterDropdownGroup({
 
   const getAgeHref = useCallback(
     (opt: string) =>
-      getSingleFilterLandingHref(citySlug, landingPages, 'age', opt),
-    [citySlug, landingPages]
+      localize(getSingleFilterLandingHref(citySlug, landingPages, 'age', opt)),
+    [citySlug, landingPages, localize]
   );
   const getActivityHref = useCallback(
     (opt: string) =>
-      getSingleFilterLandingHref(citySlug, landingPages, 'activity', opt),
-    [citySlug, landingPages]
+      localize(
+        getSingleFilterLandingHref(citySlug, landingPages, 'activity', opt)
+      ),
+    [citySlug, landingPages, localize]
   );
   const getTimeHref = useCallback(
     (opt: string) =>
-      getSingleFilterLandingHref(citySlug, landingPages, 'time', opt),
-    [citySlug, landingPages]
+      localize(getSingleFilterLandingHref(citySlug, landingPages, 'time', opt)),
+    [citySlug, landingPages, localize]
   );
   const getAreaHref = useCallback(
     (opt: string) =>
-      getSingleFilterLandingHref(citySlug, landingPages, 'area', opt),
-    [citySlug, landingPages]
+      localize(getSingleFilterLandingHref(citySlug, landingPages, 'area', opt)),
+    [citySlug, landingPages, localize]
   );
-  const freeLandingHref = getSingleFilterLandingHref(
-    citySlug,
-    landingPages,
-    'price',
-    'free'
+  const freeLandingHref = localize(
+    getSingleFilterLandingHref(citySlug, landingPages, 'price', 'free')
   );
 
   return (
     <>
       <FilterDropdown
+        lang={lang}
+        formatOptionLabel={(opt) => translateAge(opt, lang)}
         icon={<UsersIcon size={16} strokeWidth={2.2} />}
-        category="Age"
-        value={formatSelectionValue(selectedAges, ages.length)}
-        title={isMobile ? 'Ages' : 'Select ages'}
+        category={t.categoryAge}
+        value={formatSelectionValue(selectedAges, ages.length, t, (v) =>
+          translateAge(v, lang)
+        )}
+        title={isMobile ? t.ages : t.selectAges}
         options={ages}
         selected={selectedAges}
         isOpen={openMenu === 'age'}
@@ -211,10 +236,14 @@ export default function FilterDropdownGroup({
         containerRef={openMenu === 'age' ? activeRef : undefined}
       />
       <FilterDropdown
+        lang={lang}
+        formatOptionLabel={(opt) => translateActivity(opt, lang)}
         icon={activityIcon}
-        category="Activity"
-        value={formatSelectionValue(selectedActivities, activities.length)}
-        title={isMobile ? 'Activities' : 'Select activities'}
+        category={t.categoryActivity}
+        value={formatSelectionValue(selectedActivities, activities.length, t, (v) =>
+          translateActivity(v, lang)
+        )}
+        title={isMobile ? t.activities : t.selectActivities}
         options={activities}
         selected={selectedActivities}
         isOpen={openMenu === 'activity'}
@@ -228,10 +257,15 @@ export default function FilterDropdownGroup({
         containerRef={openMenu === 'activity' ? activeRef : undefined}
       />
       <FilterDropdown
+        lang={lang}
+        formatOptionLabel={(opt) => translateTimeGroup(opt, lang)}
+        formatSubLabel={(opt, sub) => translateTimeRange(opt, sub, lang)}
         icon={timeIcon}
-        category="Time"
-        value={formatSelectionValue(selectedTimes, timeSections.length)}
-        title="Time of day"
+        category={t.categoryTime}
+        value={formatSelectionValue(selectedTimes, timeSections.length, t, (v) =>
+          translateTimeGroup(v, lang)
+        )}
+        title={t.timeOfDay}
         options={timeSections}
         optionSubLabels={timeSubLabels}
         selected={selectedTimes}
@@ -246,10 +280,11 @@ export default function FilterDropdownGroup({
         containerRef={openMenu === 'time' ? activeRef : undefined}
       />
       <FilterDropdown
+        lang={lang}
         icon={<PinIcon strokeWidth={2.2} />}
-        category="Area"
-        value={formatSelectionValue(selectedAreas, areas.length)}
-        title={isMobile ? 'Areas' : 'Select areas'}
+        category={t.categoryArea}
+        value={formatSelectionValue(selectedAreas, areas.length, t, (v) => v)}
+        title={isMobile ? t.areas : t.selectAreas}
         options={areas}
         selected={selectedAreas}
         isOpen={openMenu === 'area'}
@@ -263,6 +298,7 @@ export default function FilterDropdownGroup({
         containerRef={openMenu === 'area' ? activeRef : undefined}
       />
       <PriceFilterDropdown
+        lang={lang}
         priceConfig={priceConfig}
         maxPrice={maxPrice}
         onPriceChange={onPriceChange}

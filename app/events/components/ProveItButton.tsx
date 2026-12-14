@@ -1,6 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import Link from 'next/link';
+import { type Lang, ui } from '../../lib/i18n';
 import { buildProveItSources } from '../event-helpers';
 import {
   normalizeContactText,
@@ -13,6 +14,7 @@ import { ExternalLinkIcon, ShieldCheckIcon } from './EventIcons';
 import styles from './ProveItButton.module.css';
 
 interface ProveItButtonProps {
+  lang?: Lang;
   url1?: string;
   url1Notes?: string;
   url2?: string;
@@ -47,6 +49,7 @@ function renderTextSegments(segments: TextSegment[]) {
 }
 
 export default function ProveItButton({
+  lang = 'en',
   url1,
   url1Notes,
   url2,
@@ -57,15 +60,19 @@ export default function ProveItButton({
   btnActiveClassName,
   btnDisabledClassName,
 }: ProveItButtonProps) {
+  const t = ui(lang);
   const sources = useMemo(
     () =>
-      buildProveItSources({
-        url1: url1 || '',
-        url1Notes: url1Notes || '',
-        url2: url2 || '',
-        url2Notes: url2Notes || '',
-      }),
-    [url1, url1Notes, url2, url2Notes]
+      buildProveItSources(
+        {
+          url1: url1 || '',
+          url1Notes: url1Notes || '',
+          url2: url2 || '',
+          url2Notes: url2Notes || '',
+        },
+        lang
+      ),
+    [url1, url1Notes, url2, url2Notes, lang]
   );
   const cleanContact = useMemo(() => normalizeContactText(contact), [contact]);
   const contactSegments = useMemo(
@@ -79,10 +86,10 @@ export default function ProveItButton({
         type="button"
         disabled
         className={`${btnClassName} ${btnDisabledClassName}`}
-        title="No source details listed yet"
+        title={t.noSourceYet}
       >
         <ShieldCheckIcon />
-        Prove It
+        {t.proveIt}
       </button>
     );
   }
@@ -92,12 +99,13 @@ export default function ProveItButton({
 
   return (
     <ActionPopover
-      triggerLabel="Prove It"
+      lang={lang}
+      triggerLabel={t.proveIt}
       triggerIcon={<ShieldCheckIcon />}
       btnClassName={btnClassName}
       btnActiveClassName={btnActiveClassName}
-      dialogLabel="Event source and verification details"
-      headerLabel="Prove It"
+      dialogLabel={t.proveItDialog}
+      headerLabel={t.proveIt}
       align="left"
     >
       {() => (
@@ -127,7 +135,7 @@ export default function ProveItButton({
             </div>
           ))}
           <p className={`${styles.proveItText} ${styles.proveItContactDivider}`}>
-            <span>Want more proof? Contact </span>
+            <span>{t.wantMoreProof}</span>
             {cleanContact ? (
               <>
                 {renderTextSegments(contactSegments)}
@@ -136,7 +144,7 @@ export default function ProveItButton({
             ) : (
               <>
                 <Link href={contactPageHref} className={styles.proveItLink}>
-                  us
+                  {t.contactUsWord}
                 </Link>
                 .
               </>

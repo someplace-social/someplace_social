@@ -2,13 +2,19 @@
 import { useMemo, useRef, type Ref } from 'react';
 import Link from 'next/link';
 import type { CityPriceConfig } from '../../lib/cities';
-import { formatPriceReadout, formatPriceValue } from '../price-utils';
+import { type Lang, ui } from '../../lib/i18n';
+import {
+  formatPriceReadout,
+  formatPriceValue,
+  translateUpTo,
+} from '../price-utils';
 import { ChevronDownIcon, TagIcon } from './EventIcons';
 import { useDropdownPosition } from './useDropdownPosition';
 import dropdownStyles from './FilterDropdown.module.css';
 import styles from './PriceFilterDropdown.module.css';
 
 interface PriceFilterDropdownProps {
+  lang?: Lang;
   priceConfig: CityPriceConfig;
   maxPrice: number;
   onPriceChange: (val: number) => void;
@@ -22,6 +28,7 @@ interface PriceFilterDropdownProps {
 }
 
 export default function PriceFilterDropdown({
+  lang = 'en',
   priceConfig,
   maxPrice,
   onPriceChange,
@@ -33,6 +40,7 @@ export default function PriceFilterDropdown({
   containerRef,
   isMobile = false,
 }: PriceFilterDropdownProps) {
+  const t = ui(lang);
   const menuRef = useRef<HTMLDivElement>(null);
   useDropdownPosition(isOpen, menuRef);
 
@@ -44,17 +52,17 @@ export default function PriceFilterDropdown({
   const isFiltered = hasPaidEvents && maxPrice < priceConfig.maxPrice;
 
   const priceValue = useMemo(() => {
-    if (!hasPaidEvents || maxPrice >= priceConfig.maxPrice) return 'All';
-    if (maxPrice === 0) return 'Free';
+    if (!hasPaidEvents || maxPrice >= priceConfig.maxPrice) return t.filterAll;
+    if (maxPrice === 0) return t.freeWord;
     if (showUnderChip && maxPrice === priceConfig.underValue) {
-      return priceConfig.underLabel;
+      return translateUpTo(priceConfig.underLabel, lang);
     }
-    return `Up to ${formatPriceValue(maxPrice, priceConfig)}`;
-  }, [hasPaidEvents, maxPrice, priceConfig, showUnderChip]);
+    return `${lang === 'es' ? 'Hasta' : 'Up to'} ${formatPriceValue(maxPrice, priceConfig, lang)}`;
+  }, [hasPaidEvents, maxPrice, priceConfig, showUnderChip, lang, t]);
 
   const readoutText = useMemo(
-    () => formatPriceReadout(maxPrice, priceConfig),
-    [maxPrice, priceConfig]
+    () => formatPriceReadout(maxPrice, priceConfig, lang),
+    [maxPrice, priceConfig, lang]
   );
 
   const readoutColor = isFreeActive ? 'var(--free)' : 'var(--ink)';
@@ -80,7 +88,7 @@ export default function PriceFilterDropdown({
             <TagIcon size={16} strokeWidth={2.2} />
           </span>
           <span className={dropdownStyles.filterTriggerText}>
-            <span className={dropdownStyles.filterCategory}>Price</span>
+            <span className={dropdownStyles.filterCategory}>{t.priceCategory}</span>
             <span className={dropdownStyles.filterValue}>{priceValue}</span>
           </span>
         </span>
@@ -98,7 +106,7 @@ export default function PriceFilterDropdown({
           data-filter-menu="true"
         >
           <div className={styles.priceHeaderRow}>
-            <span className={styles.priceHeaderTitle}>Price</span>
+            <span className={styles.priceHeaderTitle}>{t.priceCategory}</span>
             <span
               className={styles.priceHeaderReadout}
               style={{ color: readoutColor }}
@@ -111,7 +119,7 @@ export default function PriceFilterDropdown({
               <div
                 className={styles.priceChipsRow}
                 role="group"
-                aria-label="Price quick filters"
+                aria-label={t.priceQuickFilters}
               >
                 {freeLandingHref ? (
                   <Link
@@ -139,7 +147,7 @@ export default function PriceFilterDropdown({
                     }}
                   >
                     <TagIcon size={15} strokeWidth={2} />
-                    Free / donation
+                    {t.freeOrDonation}
                   </Link>
                 ) : (
                   <button
@@ -153,7 +161,7 @@ export default function PriceFilterDropdown({
                     aria-pressed={isFreeActive}
                   >
                     <TagIcon size={15} strokeWidth={2} />
-                    Free / donation
+                    {t.freeOrDonation}
                   </button>
                 )}
                 {showUnderChip && (
@@ -169,7 +177,7 @@ export default function PriceFilterDropdown({
                     }
                     aria-pressed={isUnderActive}
                   >
-                    {priceConfig.underLabel}
+                    {translateUpTo(priceConfig.underLabel, lang)}
                   </button>
                 )}
               </div>
@@ -182,13 +190,13 @@ export default function PriceFilterDropdown({
                   value={maxPrice}
                   onChange={(e) => onPriceChange(Number(e.target.value))}
                   className={styles.rangeSlider}
-                  aria-label="Maximum price"
+                  aria-label={t.maxPriceLabel}
                   style={{
                     background: `linear-gradient(to right, ${trackFill} 0%, ${trackFill} ${trackPercent}%, var(--slider-track) ${trackPercent}%, var(--slider-track) 100%)`,
                   }}
                 />
                 <div className={styles.sliderLabelsRow} aria-hidden="true">
-                  <span>Free</span>
+                  <span>{t.freeWord}</span>
                   {priceConfig.maxPrice >= 2 && <span>{priceConfig.midLabel}</span>}
                   <span>{formatPriceValue(priceConfig.maxPrice, priceConfig)}</span>
                 </div>
@@ -196,7 +204,7 @@ export default function PriceFilterDropdown({
             </>
           ) : (
             <p className={styles.priceEmptyNote}>
-              All listed events are free or by donation.
+              {t.allFreeNote}
             </p>
           )}
         </div>

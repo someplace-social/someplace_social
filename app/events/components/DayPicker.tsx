@@ -1,12 +1,12 @@
 'use client';
 import { memo } from 'react';
+import {
+  type Lang,
+  dayNamesShort,
+  localizeHref,
+  ui,
+} from '../../lib/i18n';
 import styles from './DayPicker.module.css';
-
-const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function formatEventCount(count: number): string {
-  return `${count} ${count === 1 ? 'event' : 'events'}`;
-}
 
 interface DayPickerProps {
   rollingWeek: Date[];
@@ -15,6 +15,7 @@ interface DayPickerProps {
   dayCounts?: number[];
   allEventsCount?: number;
   citySlug?: string;
+  lang?: Lang;
 }
 
 function DayPicker({
@@ -24,7 +25,12 @@ function DayPicker({
   dayCounts,
   allEventsCount,
   citySlug,
+  lang = 'en',
 }: DayPickerProps) {
+  const t = ui(lang);
+  const dayShortNames = dayNamesShort(lang);
+  const formatEventCount = (count: number): string =>
+    `${count} ${count === 1 ? t.eventWordSingular : t.eventWordPlural}`;
   const allEventsIdx = rollingWeek.length;
   const getCount = (idx: number) =>
     idx === allEventsIdx
@@ -33,16 +39,18 @@ function DayPicker({
 
   const isAllEventsSelected = activeDayIdx === allEventsIdx;
   const allCount = getCount(allEventsIdx);
-  const allEventsHref = citySlug ? `/${citySlug}/events?tab=all` : '?tab=all';
+  const allEventsHref = citySlug
+    ? `${localizeHref(`/${citySlug}/events`, lang)}?tab=all`
+    : '?tab=all';
 
   return (
     <>
-      <div className={styles.dayListVertical} role="group" aria-label="Day list">
+      <div className={styles.dayListVertical} role="group" aria-label={t.dayListLabel}>
         {rollingWeek.map((day, idx) => {
           const label =
             idx === 0
-              ? 'Today'
-              : `${DAY_NAMES_SHORT[day.getDay()]} ${day.getDate()}`;
+              ? t.today
+              : `${dayShortNames[day.getDay()]} ${day.getDate()}`;
           const isSelected = idx === activeDayIdx;
           return (
             <button
@@ -72,14 +80,14 @@ function DayPicker({
             onSelectDay(allEventsIdx);
           }}
         >
-          <span>All Events</span>
+          <span>{t.allEvents}</span>
           <span className={styles.dayCountText}>{formatEventCount(allCount)}</span>
         </a>
       </div>
 
-      <div className={styles.mobileDaysGrid} role="group" aria-label="Pick day">
+      <div className={styles.mobileDaysGrid} role="group" aria-label={t.pickDayLabel}>
         {rollingWeek.map((day, idx) => {
-          const dayShort = idx === 0 ? 'Today' : DAY_NAMES_SHORT[day.getDay()];
+          const dayShort = idx === 0 ? t.today : dayShortNames[day.getDay()];
           const isSelected = idx === activeDayIdx;
           return (
             <button
@@ -108,9 +116,9 @@ function DayPicker({
             onSelectDay(allEventsIdx);
           }}
         >
-          <span className={styles.mobileDayLabel}>All</span>
+          <span className={styles.mobileDayLabel}>{t.all}</span>
           <span className={`${styles.mobileDayNum} ${styles.mobileDayNumAll}`}>
-            Events
+            {t.mobileAllLine2}
           </span>
           <span className={styles.mobileDayCount}>{allCount}</span>
         </a>

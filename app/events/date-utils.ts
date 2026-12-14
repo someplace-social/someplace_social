@@ -119,7 +119,8 @@ export function parseLastUpdatedDate(value?: string | null): Date | null {
 }
 
 export function getLastUpdatedFromEvents(
-  events: Pick<Event, 'lastVerified'>[]
+  events: Pick<Event, 'lastVerified'>[],
+  lang: 'en' | 'es' = 'en'
 ): string | null {
   let newestDate: Date | null = null;
   for (const ev of events) {
@@ -130,7 +131,7 @@ export function getLastUpdatedFromEvents(
     }
   }
   if (!newestDate) return null;
-  return newestDate.toLocaleDateString('en-US', {
+  return newestDate.toLocaleDateString(lang === 'es' ? 'es' : 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

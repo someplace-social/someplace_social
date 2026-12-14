@@ -1,6 +1,7 @@
 'use client';
 import { useRef, type Ref } from 'react';
 import Link from 'next/link';
+import { type Lang, ui } from '../../lib/i18n';
 import { CheckIcon, ChevronDownIcon } from './EventIcons';
 import { useDropdownPosition } from './useDropdownPosition';
 import styles from './FilterDropdown.module.css';
@@ -10,6 +11,9 @@ interface FilterDropdownProps {
   category: string;
   value: string;
   title: string;
+  lang?: Lang;
+  formatOptionLabel?: (option: string) => string;
+  formatSubLabel?: (option: string, subLabel: string) => string;
   options: string[];
   selected: string[];
   optionSubLabels?: Record<string, string>;
@@ -29,6 +33,9 @@ export default function FilterDropdown({
   category,
   value,
   title,
+  lang = 'en',
+  formatOptionLabel,
+  formatSubLabel,
   options,
   selected,
   optionSubLabels,
@@ -42,6 +49,7 @@ export default function FilterDropdown({
   shouldNavigateOnSingleSelect = false,
   containerRef,
 }: FilterDropdownProps) {
+  const t = ui(lang);
   const menuRef = useRef<HTMLDivElement>(null);
   useDropdownPosition(isOpen, menuRef, 250);
 
@@ -94,7 +102,7 @@ export default function FilterDropdown({
                     className={styles.multiSelectActionLink}
                     onClick={onSelectAll}
                   >
-                    Select all
+                    {t.selectAll}
                   </button>
                 )}
                 {showClear && (
@@ -103,14 +111,14 @@ export default function FilterDropdown({
                     className={styles.multiSelectActionLink}
                     onClick={onClear}
                   >
-                    Clear
+                    {t.clear}
                   </button>
                 )}
               </div>
             )}
           </div>
           {options.length === 0 ? (
-            <p className={styles.emptyOptionsNote}>No options available</p>
+            <p className={styles.emptyOptionsNote}>{t.noOptions}</p>
           ) : (
             options.map((opt) => {
               const isChecked = selectedLower.has(opt.trim().toLowerCase());
@@ -127,9 +135,11 @@ export default function FilterDropdown({
                     {isChecked && <CheckIcon size={12} strokeWidth={3} />}
                   </span>
                   <span className={styles.optionLabelGroup}>
-                    <span>{opt}</span>
+                    <span>{formatOptionLabel ? formatOptionLabel(opt) : opt}</span>
                     {subLabel && (
-                      <span className={styles.optionSubLabel}>{subLabel}</span>
+                      <span className={styles.optionSubLabel}>
+                        {formatSubLabel ? formatSubLabel(opt, subLabel) : subLabel}
+                      </span>
                     )}
                   </span>
                 </>

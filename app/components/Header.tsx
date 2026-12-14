@@ -4,15 +4,23 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { CityConfig } from '../lib/cities';
+import {
+  type Lang,
+  cityHasSpanish,
+  localizeHref,
+  ui,
+} from '../lib/i18n';
 import ThemeToggle from './ThemeToggle';
 import styles from './Header.module.css';
 
 interface HeaderProps {
   city?: CityConfig;
+  lang?: Lang;
 }
 
-export default function Header({ city }: HeaderProps) {
+export default function Header({ city, lang = 'en' }: HeaderProps) {
   const pathname = usePathname();
+  const t = ui(lang);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -31,15 +39,25 @@ export default function Header({ city }: HeaderProps) {
     };
   }, [mobileDrawerOpen]);
 
-  const eventsHref = city ? `/${city.slug}/events` : '';
+  const eventsHref = city ? localizeHref(`/${city.slug}/events`, lang) : '';
   const aboutHref = city ? `/${city.slug}/about` : '/about';
   const contactHref = city ? `/${city.slug}/contact` : '/contact';
+
+  const showLangToggle = Boolean(city && cityHasSpanish(city));
+  const langToggleHref = !city
+    ? ''
+    : lang === 'en'
+    ? pathname && pathname.startsWith(`/${city.slug}/events`)
+      ? `/es${pathname}`
+      : `/es/${city.slug}/events`
+    : pathname && pathname.startsWith(`/es/${city.slug}/events`)
+    ? pathname.slice(3)
+    : `/${city.slug}/events`;
 
   const isEventsActive = Boolean(
     city &&
       pathname &&
-      (pathname === `/${city.slug}/events` ||
-        pathname.startsWith(`/${city.slug}/events/`))
+      (pathname === eventsHref || pathname.startsWith(`${eventsHref}/`))
   );
   const isAboutActive = Boolean(
     pathname &&
@@ -69,7 +87,7 @@ export default function Header({ city }: HeaderProps) {
               <div className={styles.brandSubtitle}>{city.heroLocation}</div>
             )}
           </div>
-          <nav className={styles.navDesktop} aria-label="Primary">
+          <nav className={styles.navDesktop} aria-label={t.primaryLabel}>
             {city && (
               <Link
                 href={eventsHref}
@@ -77,7 +95,7 @@ export default function Header({ city }: HeaderProps) {
                   isEventsActive ? styles.navLinkActive : ''
                 }`}
               >
-                Events
+                {t.navEvents}
               </Link>
             )}
             <Link
@@ -86,7 +104,7 @@ export default function Header({ city }: HeaderProps) {
                 isAboutActive ? styles.navLinkActive : ''
               }`}
             >
-              About
+              {t.navAbout}
             </Link>
             <Link
               href={contactHref}
@@ -94,15 +112,20 @@ export default function Header({ city }: HeaderProps) {
                 isContactActive ? styles.navLinkActive : ''
               }`}
             >
-              Contact
+              {t.navContact}
             </Link>
+            {showLangToggle && (
+              <Link href={langToggleHref} className={styles.navLink}>
+                {t.otherLangLabel}
+              </Link>
+            )}
             <ThemeToggle />
           </nav>
           <div className={styles.navMobileActions}>
             <button
               type="button"
               className={styles.hamburgerBtn}
-              aria-label="Open menu"
+              aria-label={t.openMenu}
               onClick={() => setMobileDrawerOpen(true)}
             >
               <svg
@@ -130,20 +153,20 @@ export default function Header({ city }: HeaderProps) {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Navigation menu"
+            aria-label={t.navMenuLabel}
           >
             <div className={styles.drawerHeader}>
               <div className={styles.drawerTitle}>Someplace Social</div>
               <button
                 type="button"
                 className={styles.drawerCloseBtn}
-                aria-label="Close menu"
+                aria-label={t.closeMenu}
                 onClick={() => setMobileDrawerOpen(false)}
               >
                 ✕
               </button>
             </div>
-            <div className={styles.drawerSectionTitle}>Navigation</div>
+            <div className={styles.drawerSectionTitle}>{t.navigation}</div>
             <div className={styles.drawerNavLinks}>
               {city ? (
                 <Link
@@ -153,7 +176,7 @@ export default function Header({ city }: HeaderProps) {
                   }`}
                   onClick={() => setMobileDrawerOpen(false)}
                 >
-                  Events
+                  {t.navEvents}
                 </Link>
               ) : (
                 <Link
@@ -163,7 +186,7 @@ export default function Header({ city }: HeaderProps) {
                   }`}
                   onClick={() => setMobileDrawerOpen(false)}
                 >
-                  Home
+                  {t.navHome}
                 </Link>
               )}
               <Link
@@ -173,7 +196,7 @@ export default function Header({ city }: HeaderProps) {
                 }`}
                 onClick={() => setMobileDrawerOpen(false)}
               >
-                About
+                {t.navAbout}
               </Link>
               <Link
                 href={contactHref}
@@ -182,10 +205,19 @@ export default function Header({ city }: HeaderProps) {
                 }`}
                 onClick={() => setMobileDrawerOpen(false)}
               >
-                Contact
+                {t.navContact}
               </Link>
+              {showLangToggle && (
+                <Link
+                  href={langToggleHref}
+                  className={styles.drawerNavLink}
+                  onClick={() => setMobileDrawerOpen(false)}
+                >
+                  {t.otherLangLabel}
+                </Link>
+              )}
             </div>
-            <div className={styles.drawerSectionTitle}>Preferences</div>
+            <div className={styles.drawerSectionTitle}>{t.preferences}</div>
             <div className={styles.drawerNavLinks}>
               <ThemeToggle showLabel />
             </div>

@@ -5,6 +5,7 @@ import {
   getCityTimeZone,
 } from '../lib/cities';
 import type { Event } from '../lib/google-sheets';
+import { type Lang, translatePriceLabel } from '../lib/i18n';
 import {
   buildScheduleLine,
   getEventDisplayDetails,
@@ -149,11 +150,15 @@ export function parseAddressFromMapUrl(
   };
 }
 
-export function buildEventMetaDescription(event: Event, city: CityConfig): string {
-  const schedule = buildScheduleLine(event);
+export function buildEventMetaDescription(
+  event: Event,
+  city: CityConfig,
+  lang: Lang = 'en'
+): string {
+  const schedule = buildScheduleLine(event, lang);
   const venue = (event.venue || event.location || '').trim();
   const area = (event.area || '').trim();
-  const price = (event.price || '').trim();
+  const price = translatePriceLabel((event.price || '').trim(), lang);
   const about = (event.about || event.notes || '').replace(/\s+/g, ' ').trim();
   const locationPhrase =
     venue && area && venue.toLowerCase() !== area.toLowerCase()
@@ -162,7 +167,7 @@ export function buildEventMetaDescription(event: Event, city: CityConfig): strin
 
   const headParts: string[] = [];
   if (schedule && locationPhrase) {
-    headParts.push(`${schedule} at ${locationPhrase}`);
+    headParts.push(`${schedule} ${lang === 'es' ? 'en' : 'at'} ${locationPhrase}`);
   } else if (schedule) {
     headParts.push(schedule);
   } else if (locationPhrase) {
@@ -225,7 +230,8 @@ export function buildEventJsonLd(
   event: Event,
   city: CityConfig,
   canonicalUrl: string,
-  occurrence: NextOccurrenceResult | null
+  occurrence: NextOccurrenceResult | null,
+  lang: Lang = 'en'
 ): Record<string, unknown> | null {
   if (!hasCertainOccurrenceSchedule(event) || !occurrence) {
     return null;
@@ -285,6 +291,7 @@ export function buildEventJsonLd(
     '@context': 'https://schema.org',
     '@type': 'Event',
     name: event.title.trim(),
+    ...(lang === 'es' ? { inLanguage: 'es' } : {}),
     startDate,
     ...(endDate ? { endDate } : {}),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
@@ -362,7 +369,8 @@ export function getEventsMatchingFilterState(
 
 export function buildEventItemListJsonLd(
   events: Event[],
-  city: CityConfig
+  city: CityConfig,
+  lang: Lang = 'en'
 ): Record<string, unknown> | null {
   if (events.length === 0) return null;
   return {
@@ -373,7 +381,13 @@ export function buildEventItemListJsonLd(
       '@type': 'ListItem',
       position: i + 1,
       name: (event.title || '').trim(),
-      item: getEventAbsoluteUrl(city.slug, event),
+      item:
+        lang === 'es'
+          ? getEventAbsoluteUrl(city.slug, event).replace(
+              `/${city.slug}/`,
+              `/es/${city.slug}/`
+            )
+          : getEventAbsoluteUrl(city.slug, event),
     })),
   };
 }

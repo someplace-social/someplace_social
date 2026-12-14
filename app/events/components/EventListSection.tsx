@@ -1,6 +1,12 @@
 'use client';
 import Link from 'next/link';
 import type { CityConfig } from '../../lib/cities';
+import {
+  type Lang,
+  translateGroupLabel,
+  translateTimeGroup,
+  ui,
+} from '../../lib/i18n';
 import type { Event } from '../../lib/google-sheets';
 import type { IndexedEvent } from '../event-filter';
 import type { DirectoryGroup } from '../event-helpers';
@@ -10,6 +16,7 @@ import EventCard from './EventCard';
 
 interface EventListSectionProps {
   city: CityConfig;
+  lang?: Lang;
   allEvents: Event[];
   indexedEvents: IndexedEvent[];
   currentList: IndexedEvent[];
@@ -28,6 +35,7 @@ interface EventListSectionProps {
 
 export default function EventListSection({
   city,
+  lang = 'en',
   allEvents,
   indexedEvents,
   currentList,
@@ -43,6 +51,7 @@ export default function EventListSection({
   onToggleEvent,
   onOpenEdit,
 }: EventListSectionProps) {
+  const t = ui(lang);
   const resolveSourceAndKey = (ev: Event) => {
     const idx = indexedEvents.indexOf(ev as IndexedEvent);
     const sourceEvent =
@@ -58,18 +67,19 @@ export default function EventListSection({
       <section className={styles.contentCol}>
         <div className={styles.emptyState}>
           <b className={styles.emptyStateTitle}>
-            Nothing listed{hasActiveFilters ? ' with these filters' : ''}
+            {t.nothingListed}
+            {hasActiveFilters ? t.nothingWithFilters : ''}
           </b>
           {hasActiveFilters ? (
-            'Try clearing your filters to see more events.'
+            t.tryClearing
           ) : (
             <>
-              Know an event or group happening in {city.name}?{' '}
+              {t.knowEvent(city.name)}{' '}
               <Link
                 href={`/${city.slug}/contact?tab=submit`}
                 className={styles.emptyStateLink}
               >
-                Submit an event
+                {t.submitEvent}
               </Link>
               .
             </>
@@ -87,7 +97,7 @@ export default function EventListSection({
           return (
             <div key={group.key}>
               <div className={styles.timeGroupHeader}>
-                {group.label} ({group.events.length})
+                {translateGroupLabel(group.label, lang)} ({group.events.length})
                 <div className={styles.timeGroupLine} />
               </div>
               {group.events.map((ev) => {
@@ -101,6 +111,7 @@ export default function EventListSection({
                     isOpen={openEventId === uniqueId || openEventId === baseKey}
                     isNextUp={false}
                     city={city}
+                    lang={lang}
                     selectedDate={null}
                     onToggle={() => onToggleEvent(sourceEvent, uniqueId)}
                     onOpenEdit={onOpenEdit}
@@ -120,7 +131,7 @@ export default function EventListSection({
             return (
               <div key={group.name}>
                 <div className={styles.timeGroupHeader}>
-                  {group.name}
+                  {translateTimeGroup(group.name, lang)}
                   <div className={styles.timeGroupLine} />
                 </div>
                 {groupEvents.map((ev) => {
@@ -133,6 +144,7 @@ export default function EventListSection({
                       isOpen={openEventId === baseKey}
                       isNextUp={baseKey === nextUpEventId}
                       city={city}
+                      lang={lang}
                       selectedDate={activeDate}
                       onToggle={() => onToggleEvent(sourceEvent, baseKey)}
                       onOpenEdit={onOpenEdit}
@@ -145,7 +157,7 @@ export default function EventListSection({
           {untimedDayEvents.length > 0 && (
             <div key="time-varies">
               <div className={styles.timeGroupHeader}>
-                Time varies
+                {t.timeVaries}
                 <div className={styles.timeGroupLine} />
               </div>
               {untimedDayEvents.map((ev) => {
@@ -158,6 +170,7 @@ export default function EventListSection({
                     isOpen={openEventId === baseKey}
                     isNextUp={false}
                     city={city}
+                    lang={lang}
                     selectedDate={activeDate}
                     onToggle={() => onToggleEvent(sourceEvent, baseKey)}
                     onOpenEdit={onOpenEdit}

@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
+import { type Lang, localizeHref, ui } from '../../lib/i18n';
 import type { FilterLandingPageSummary } from '../filter-url-utils';
 import styles from './PopularLandingChips.module.css';
 
 interface PopularLandingChipsProps {
   citySlug: string;
   cityName: string;
+  lang?: Lang;
   landingPages: FilterLandingPageSummary[];
   activeSlug?: string | null;
 }
@@ -13,24 +15,23 @@ interface PopularLandingChipsProps {
 export default function PopularLandingChips({
   citySlug,
   cityName,
+  lang = 'en',
   landingPages,
   activeSlug = null,
 }: PopularLandingChipsProps) {
   if (landingPages.length === 0) return null;
+  const t = ui(lang);
 
   return (
-    <nav
-      aria-label={`Popular ${cityName} categories`}
-      className={styles.wrapper}
-    >
-      <span className={styles.label}>Popular</span>
+    <nav aria-label={t.chipsLabel(cityName)} className={styles.wrapper}>
+      <span className={styles.label}>{t.chipsPopular}</span>
       <div className={styles.list}>
         {activeSlug && (
           <Link
-            href={`/${citySlug}/events`}
+            href={localizeHref(`/${citySlug}/events`, lang)}
             className={`${styles.chip} ${styles.chipAll}`}
           >
-            All {cityName} Events
+            {t.chipsAllCityEvents(cityName)}
           </Link>
         )}
         {landingPages.map((page) => {
@@ -38,7 +39,7 @@ export default function PopularLandingChips({
           return (
             <Link
               key={page.slug}
-              href={`/${citySlug}/events/${page.slug}`}
+              href={localizeHref(`/${citySlug}/events/${page.slug}`, lang)}
               className={`${styles.chip} ${isActive ? styles.chipActive : ''}`}
               aria-current={isActive ? 'page' : undefined}
             >

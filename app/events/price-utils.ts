@@ -75,16 +75,31 @@ export function parseEventPrice(
   return usdValues.length > 0 ? Math.min(...usdValues) : null;
 }
 
-export function formatPriceValue(val: number, config: CityPriceConfig): string {
-  if (val === 0) return 'Free';
+export function formatPriceValue(
+  val: number,
+  config: CityPriceConfig,
+  lang: 'en' | 'es' = 'en'
+): string {
+  if (val === 0) return lang === 'es' ? 'Gratis' : 'Free';
   return config.unitSuffix ? `${val}${config.unitSuffix}` : `${config.currencySymbol}${val}`;
 }
 
-export function formatPriceReadout(val: number, config: CityPriceConfig): string {
-  if (val <= 0 || config.maxPrice <= 0) return 'Free / donation';
+export function formatPriceReadout(
+  val: number,
+  config: CityPriceConfig,
+  lang: 'en' | 'es' = 'en'
+): string {
+  if (val <= 0 || config.maxPrice <= 0)
+    return lang === 'es' ? 'Gratis / donación' : 'Free / donation';
   const capped = Math.min(val, config.maxPrice);
-  if (capped === config.underValue) return config.underLabel;
-  return `Up to ${formatPriceValue(capped, config)}`;
+  if (capped === config.underValue) return translateUpTo(config.underLabel, lang);
+  return `${lang === 'es' ? 'Hasta' : 'Up to'} ${formatPriceValue(capped, config, lang)}`;
+}
+
+/** Config labels like "Up to 20k" carry English glue; translate for display. */
+export function translateUpTo(label: string, lang: 'en' | 'es'): string {
+  if (lang !== 'es') return label;
+  return label.replace(/^up to /i, 'Hasta ');
 }
 
 export function getEffectivePriceConfig(

@@ -1,9 +1,11 @@
 'use client';
+import { type Lang, ui } from '../../lib/i18n';
 import { formatIsoDateAttribute } from '../date-utils';
 import styles from './CityHeroCard.module.css';
 
 interface CityHeroCardProps {
   cityName: string;
+  lang?: Lang;
   introTitle?: string;
   introDescription?: string;
   eventCount?: number;
@@ -13,16 +15,16 @@ interface CityHeroCardProps {
 
 export default function CityHeroCard({
   cityName,
+  lang = 'en',
   introTitle,
   introDescription,
   eventCount,
   lastUpdated,
   isLandingPage = false,
 }: CityHeroCardProps) {
+  const t = ui(lang);
   const lastUpdatedIso = formatIsoDateAttribute(lastUpdated);
-  const resolvedLead =
-    introDescription ||
-    `Regular community events, weekly activities, and recurring meetups all in one place. Find things to do including weekly meetups, classes, and fun stuff to do in ${cityName}.`;
+  const resolvedLead = introDescription || t.heroFallbackLead(cityName);
 
   const metaBlock =
     (typeof eventCount === 'number' && eventCount > 0) || lastUpdated ? (
@@ -33,7 +35,7 @@ export default function CityHeroCard({
       >
         {typeof eventCount === 'number' && eventCount > 0 && (
           <span className={styles.metaSubtitle}>
-            {eventCount} {eventCount === 1 ? 'Event & Activity' : 'Events & Activities'}
+            {eventCount} {eventCount === 1 ? t.heroEventSingular : t.heroEventsPlural}
           </span>
         )}
         {lastUpdated && (
@@ -53,7 +55,7 @@ export default function CityHeroCard({
               <circle cx="12" cy="12" r="9" />
               <path d="M9 12.5l2 2 4-4.5" />
             </svg>
-            <span className={styles.lastUpdatedLabel}>Last updated:</span>
+            <span className={styles.lastUpdatedLabel}>{t.heroLastUpdated}</span>
             <time
               dateTime={lastUpdatedIso ?? undefined}
               className={styles.lastUpdatedDate}
@@ -77,7 +79,7 @@ export default function CityHeroCard({
           {isLandingPage ? `Someplace Social · ${cityName}` : 'Someplace Social'}
         </p>
         <h1 id="city-intro-heading" className={styles.title}>
-          {introTitle || `${cityName} Community Listings`}
+          {introTitle || t.heroFallbackTitle(cityName)}
         </h1>
         {isLandingPage ? (
           <>

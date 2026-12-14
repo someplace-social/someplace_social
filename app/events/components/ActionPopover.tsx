@@ -1,10 +1,12 @@
 'use client';
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { type Lang, ui } from '../../lib/i18n';
 import { copyToClipboard } from '../event-helpers';
 import { CheckIcon, CloseIcon, CopyIcon } from './EventIcons';
 import styles from './ActionPopover.module.css';
 
 interface ActionPopoverProps {
+  lang?: Lang;
   triggerLabel: string;
   triggerIcon: React.ReactNode;
   btnClassName: string;
@@ -20,6 +22,7 @@ interface PopoverCopyRowProps {
   text: string;
   copyValue?: string;
   copyLabel: string;
+  lang?: Lang;
   wrap?: boolean;
 }
 
@@ -27,8 +30,10 @@ export function PopoverCopyRow({
   text,
   copyValue,
   copyLabel,
+  lang = 'en',
   wrap = false,
 }: PopoverCopyRowProps) {
+  const t = ui(lang);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const valueToCopy = copyValue ?? text;
@@ -67,8 +72,8 @@ export function PopoverCopyRow({
           copied ? styles.copyIconBtnCopied : ''
         }`}
         onClick={handleCopy}
-        title={copied ? 'Copied to clipboard' : copyLabel}
-        aria-label={copied ? 'Copied to clipboard' : copyLabel}
+        title={copied ? t.copiedToClipboard : copyLabel}
+        aria-label={copied ? t.copiedToClipboard : copyLabel}
       >
         {copied ? <CheckIcon size={15} strokeWidth={2.6} /> : <CopyIcon />}
       </button>
@@ -77,6 +82,7 @@ export function PopoverCopyRow({
 }
 
 export default function ActionPopover({
+  lang = 'en',
   triggerLabel,
   triggerIcon,
   btnClassName,
@@ -87,6 +93,7 @@ export default function ActionPopover({
   align = 'right',
   children,
 }: ActionPopoverProps) {
+  const t = ui(lang);
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -144,7 +151,7 @@ export default function ActionPopover({
                 type="button"
                 className={styles.popoverCloseBtn}
                 onClick={close}
-                aria-label={`Close ${headerLabel}`}
+                aria-label={t.closeLabel(headerLabel)}
               >
                 <CloseIcon />
               </button>

@@ -1,4 +1,9 @@
 import type { Event } from '../lib/google-sheets';
+import {
+  type Lang,
+  translatePreRegistration,
+  translateRecurrenceText,
+} from '../lib/i18n';
 import { getCityToday, matchesDay } from './day-utils';
 import {
   extractAnchorDate,
@@ -34,7 +39,7 @@ export type EventDisplayDetails = {
 };
 
 export type ProveItSource = {
-  prefix: 'Listed at ' | 'Also, at ';
+  prefix: string;
   url: string;
   href: string;
   notes: string;
@@ -123,7 +128,8 @@ export function groupEventsForDirectory(events: Event[]): DirectoryGroup[] {
 }
 
 export function buildProveItSources(
-  event: Pick<Event, 'url1' | 'url1Notes' | 'url2' | 'url2Notes'>
+  event: Pick<Event, 'url1' | 'url1Notes' | 'url2' | 'url2Notes'>,
+  lang: Lang = 'en'
 ): ProveItSource[] {
   const entries = [
     { url: cleanOptionalField(event.url1), notes: cleanOptionalField(event.url1Notes) },
@@ -134,7 +140,14 @@ export function buildProveItSources(
     const href = entry.url ? ensureExternalUrl(entry.url) : '';
     if (entry.url && href) {
       sources.push({
-        prefix: sources.length === 0 ? 'Listed at ' : 'Also, at ',
+        prefix:
+          sources.length === 0
+            ? lang === 'es'
+              ? 'Publicado en '
+              : 'Listed at '
+            : lang === 'es'
+            ? 'También en '
+            : 'Also, at ',
         url: entry.url,
         href,
         notes: entry.notes,
@@ -146,7 +159,8 @@ export function buildProveItSources(
 
 export function getEventDisplayDetails(
   event: Event,
-  cityName: string
+  cityName: string,
+  lang: Lang = 'en'
 ): EventDisplayDetails {
   const displayVenue = (event.venue || event.location || '').trim();
   const venueUrl =
@@ -165,13 +179,17 @@ export function getEventDisplayDetails(
   const showOrganizer = Boolean(
     organizerName && organizerName.toLowerCase() !== displayVenue.toLowerCase()
   );
-  const recurrenceText = formatRecurrenceText(event.frequency, event.frequencyNotes);
+  const recurrenceText = translateRecurrenceText(
+    formatRecurrenceText(event.frequency, event.frequencyNotes),
+    lang
+  );
   const rawPreReg = (event.preRegistration || '').trim();
   const registrationUrl = event.registrationUrl
     ? ensureExternalUrl(event.registrationUrl)
     : '';
-  const preRegistrationText = rawPreReg || (registrationUrl ? 'Registration' : '');
-  const regLower = preRegistrationText.toLowerCase();
+  const preRegistrationTextEn = rawPreReg || (registrationUrl ? 'Registration' : '');
+  const preRegistrationText = translatePreRegistration(preRegistrationTextEn, lang);
+  const regLower = preRegistrationTextEn.toLowerCase();
   const isDropInOrNoReg =
     regLower.startsWith('drop') ||
     regLower.startsWith('no ') ||
@@ -208,22 +226,27 @@ export function getEventDisplayDetails(
   };
 }
 
-export function formatOccurrenceLabel(date: Date, offsetDays: number): string {
-  if (offsetDays === 0) return 'Today';
-  if (offsetDays === 1) return 'Tomorrow';
-  const formatted = date.toLocaleDateString('en-US', {
+export function formatOccurrenceLabel(
+  date: Date,
+  offsetDays: number,
+  lang: Lang = 'en'
+): string {
+  if (offsetDays === 0) return lang === 'es' ? 'Hoy' : 'Today';
+  if (offsetDays === 1) return lang === 'es' ? 'Mañana' : 'Tomorrow';
+  const formatted = date.toLocaleDateString(lang === 'es' ? 'es' : 'en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
   });
-  return `Next: ${formatted}`;
+  return `${lang === 'es' ? 'Próximo' : 'Next'}: ${formatted}`;
 }
 
 export function getNextEventOccurrence(
   event: Event,
   timeZone: string,
   maxDays: number = 90,
-  now: Date = new Date()
+  now: Date = new Date(),
+  lang: Lang = 'en'
 ): NextOccurrenceResult | null {
   const startDay = getCityToday(timeZone, now);
   for (let offset = 0; offset <= maxDays; offset++) {
@@ -233,7 +256,7 @@ export function getNextEventOccurrence(
       return {
         date: candidate,
         offsetDays: offset,
-        label: formatOccurrenceLabel(candidate, offset),
+        label: formatOccurrenceLabel(candidate, offset, lang),
         isToday: offset === 0,
         isTomorrow: offset === 1,
       };
@@ -246,15 +269,16 @@ export function getCertainNextEventOccurrence(
   event: Event,
   timeZone: string,
   maxDays: number = 90,
-  now: Date = new Date()
+  now: Date = new Date(),
+  lang: Lang = 'en'
 ): NextOccurrenceResult | null {
   if (!hasCertainOccurrenceSchedule(event)) {
     return null;
   }
-  return getNextEventOccurrence(event, timeZone, maxDays, now);
+  return getNextEventOccurrence(event, timeZone, maxDays, now, lang);
 }
 
-export function buildScheduleLine(event: Event): string {
+export function buildScheduleLine(event: Event, lang: Lang = 'en'): string {
   const { start, end } = formatTimeRange(event.startTime, event.endTime);
   const timePart = start && end ? `${start} – ${end}` : start || '';
   const freqRaw = (event.frequency || '').trim();
@@ -272,13 +296,24 @@ export function buildScheduleLine(event: Event): string {
   } else {
     whenPart = dayRaw || recurrencePart;
   }
-  return [whenPart, timePart].filter(Boolean).join(' · ');
+  const line = [whenPart, timePart].filter(Boolean).join(' · ');
+  return lang === 'es' ? translateRecurrenceText(line, lang) : line;
 }
 
-export function buildEventInviteText(event: Event, citySlug: string): string {
-  const url = getEventAbsoluteUrl(citySlug, event);
+export function buildEventInviteText(
+  event: Event,
+  citySlug: string,
+  lang: Lang = 'en'
+): string {
+  const url =
+    lang === 'es'
+      ? getEventAbsoluteUrl(citySlug, event).replace(
+          `/${citySlug}/`,
+          `/es/${citySlug}/`
+        )
+      : getEventAbsoluteUrl(citySlug, event);
   const title = event.title.trim();
-  const scheduleLine = buildScheduleLine(event);
+  const scheduleLine = buildScheduleLine(event, lang);
   const venue = (event.venue || event.location || '').trim();
   const area = (event.area || '').trim();
   const placePart =

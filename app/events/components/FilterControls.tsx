@@ -1,6 +1,7 @@
 'use client';
 import { memo, useMemo, useState } from 'react';
 import type { CityPriceConfig } from '../../lib/cities';
+import { type Lang, ui } from '../../lib/i18n';
 import { getEffectiveSelectedValues } from '../event-filter';
 import type { FilterLandingPageSummary } from '../filter-url-utils';
 import { ChevronDownIcon, CloseIcon, RotateCcwIcon } from './EventIcons';
@@ -8,6 +9,7 @@ import FilterDropdownGroup from './FilterDropdownGroup';
 import styles from './FilterControls.module.css';
 
 interface FilterControlsProps {
+  lang?: Lang;
   citySlug?: string;
   landingPages?: FilterLandingPageSummary[];
   isAllEventsTab?: boolean;
@@ -66,12 +68,14 @@ const filterSliderIcon = (
 );
 
 function FilterControls({
+  lang = 'en',
   searchQuery,
   onSearchChange,
   hasActiveFilters,
   onClearAllFilters,
   ...dropdownProps
 }: FilterControlsProps) {
+  const t = ui(lang);
   const [mobileAccordionOpen, setMobileAccordionOpen] = useState(true);
 
   const {
@@ -133,9 +137,9 @@ function FilterControls({
         type="text"
         value={searchQuery}
         onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="Search events, places, tags..."
+        placeholder={t.searchPlaceholder}
         className={styles.searchInput}
-        aria-label="Search events"
+        aria-label={t.searchLabel}
         autoComplete="off"
         spellCheck={false}
       />
@@ -144,7 +148,7 @@ function FilterControls({
           type="button"
           className={styles.searchClearBtn}
           onClick={() => onSearchChange('')}
-          aria-label="Clear search query"
+          aria-label={t.clearSearch}
         >
           <CloseIcon size={13} strokeWidth={2.5} />
         </button>
@@ -156,20 +160,21 @@ function FilterControls({
     <>
       <div className={styles.filterBlockDesktop}>
         <div className={styles.filterHeaderRow}>
-          <span className={styles.filterTitle}>Filters</span>
+          <span className={styles.filterTitle}>{t.filters}</span>
           {hasActiveFilters && (
             <button
               type="button"
               className={styles.clearFiltersLink}
               onClick={onClearAllFilters}
             >
-              Reset all
+              {t.resetAll}
             </button>
           )}
         </div>
         <div className={styles.filterListVertical}>
           {searchBox}
           <FilterDropdownGroup
+            lang={lang}
             isMobile={false}
             hasActiveFilters={hasActiveFilters}
             {...dropdownProps}
@@ -189,14 +194,14 @@ function FilterControls({
         >
           <div className={styles.mobileTriggerLeft}>
             <span className={styles.mobileTriggerIcon}>{filterSliderIcon}</span>
-            <span className={styles.mobileTriggerText}>Filters &amp; Search</span>
+            <span className={styles.mobileTriggerText}>{t.filtersAndSearch}</span>
             {activeFilterCount > 0 && (
               <span className={styles.mobileActiveBadge}>{activeFilterCount}</span>
             )}
           </div>
           <div className={styles.mobileTriggerRight}>
             <span className={styles.mobileTriggerStatus}>
-              {mobileAccordionOpen ? 'Hide' : activeFilterCount > 0 ? 'Edit' : 'Show'}
+              {mobileAccordionOpen ? t.hide : activeFilterCount > 0 ? t.edit : t.show}
             </span>
             <ChevronDownIcon
               className={`${styles.mobileAccordionChevron} ${
@@ -213,6 +218,7 @@ function FilterControls({
             {searchBox}
             <div className={styles.mobileFiltersRow}>
               <FilterDropdownGroup
+                lang={lang}
                 isMobile
                 hasActiveFilters={hasActiveFilters}
                 {...dropdownProps}
@@ -226,12 +232,12 @@ function FilterControls({
                 disabled={!hasActiveFilters}
                 aria-label={
                   hasActiveFilters
-                    ? `Reset all ${activeFilterCount} filters`
-                    : 'Reset filters'
+                    ? t.resetAllCount(activeFilterCount)
+                    : t.resetFilters
                 }
               >
                 <RotateCcwIcon size={15} strokeWidth={2.2} />
-                <span>Reset</span>
+                <span>{t.reset}</span>
               </button>
             </div>
           </div>

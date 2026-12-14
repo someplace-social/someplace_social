@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { type CityConfig, getAllCities } from '../lib/cities';
+import { type Lang, localizeHref, ui } from '../lib/i18n';
 import styles from './Footer.module.css';
 
 interface FooterProps {
   city?: CityConfig;
+  lang?: Lang;
 }
 
-export default function Footer({ city }: FooterProps) {
+export default function Footer({ city, lang = 'en' }: FooterProps) {
+  const t = ui(lang);
   const contactHref = city ? `/${city.slug}/contact` : '/contact';
 
   return (
@@ -14,14 +17,14 @@ export default function Footer({ city }: FooterProps) {
       <div className={styles.footerInner}>
         <div className={styles.footerContent}>
           <div className={styles.footerSupportText}>
-            Free for all, no ads.{' '}
+            {t.footerSupport}{' '}
             <a
               href="https://buymeacoffee.com/someplacesocial"
               target="_blank"
               rel="noopener noreferrer"
               className={styles.buyDrinkLink}
             >
-              Buy me a drink.
+              {t.footerBuyDrink}
             </a>
           </div>
           <div className={styles.footerQuoteSection}>
@@ -33,11 +36,11 @@ export default function Footer({ city }: FooterProps) {
             </blockquote>
             <div className={styles.footerAuthor}>- Kurt Vonnegut</div>
           </div>
-          <nav className={styles.footerCities} aria-label="Cities">
+          <nav className={styles.footerCities} aria-label={t.footerCitiesLabel}>
             {getAllCities().map((c) => (
               <Link
                 key={c.slug}
-                href={`/${c.slug}/events`}
+                href={localizeHref(`/${c.slug}/events`, lang)}
                 className={styles.footerCityLink}
               >
                 {c.name}
@@ -73,8 +76,8 @@ export default function Footer({ city }: FooterProps) {
               <Link
                 href={contactHref}
                 className={styles.footerIconLink}
-                aria-label="Contact us"
-                title="Contact us"
+                aria-label={t.footerContactLabel}
+                title={t.footerContactLabel}
               >
                 <svg
                   width="18"
