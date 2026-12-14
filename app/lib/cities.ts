@@ -84,11 +84,6 @@ export const CITIES: Record<string, CityConfig> = {
       underLabel: 'Up to $10',
       midLabel: '$25',
     },
-    alertBanner: {
-      message: 'November, 2026: This page is new! Having issues?',
-      linkText: 'Contact.',
-      linkHref: '/fort-collins-colorado/contact',
-    },
   },
   'boulder-colorado': {
     slug: 'boulder-colorado',
