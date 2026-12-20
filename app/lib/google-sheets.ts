@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { CityConfig, CITIES, MAIN_SPREADSHEET_ID } from './cities';
 import { normalizeDayOfWeek } from '../events/day-utils';
 import { expandEventSchedules } from '../events/schedule-splitter';
@@ -156,9 +157,9 @@ function resolveCityConfig(cityOrTab?: CityConfig | string): CityConfig {
   return cityOrTab || CITIES['medellin-colombia'];
 }
 
-export async function getEvents(
+async function loadEvents(
   cityOrTab?: CityConfig | string,
-  revalidateSeconds: number = 30
+  revalidateSeconds: number = 14400
 ): Promise<Event[]> {
   try {
     const cityConfig = resolveCityConfig(cityOrTab);
@@ -263,6 +264,35 @@ export async function getEvents(
     return events.flatMap(expandEventSchedules);
   } catch (error) {
     console.error('Error fetching events:', error);
+    return [];
+  }
+}
+
+// Cache the parsed events, not just the sheet fetch: event/city pages are
+// dynamic (searchParams), so without this every visit re-parses the whole
+// city sheet. Empty results throw so a sheet outage is never cached.
+export async function getEvents(
+  cityOrTab?: CityConfig | string,
+  revalidateSeconds: number = 14400
+): Promise<Event[]> {
+  if (process.env.NODE_ENV === 'development') {
+    return loadEvents(cityOrTab, revalidateSeconds);
+  }
+  const cityConfig = resolveCityConfig(cityOrTab);
+  const targetId = cityConfig.spreadsheetId || MAIN_SPREADSHEET_ID;
+  try {
+    return await unstable_cache(
+      async () => {
+        const events = await loadEvents(cityConfig, revalidateSeconds);
+        if (events.length === 0) {
+          throw new Error(`No events loaded for ${cityConfig.sheetTab}`);
+        }
+        return events;
+      },
+      ['events', cityConfig.slug, cityConfig.sheetTab, targetId],
+      { revalidate: revalidateSeconds }
+    )();
+  } catch {
     return [];
   }
 }

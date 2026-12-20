@@ -78,8 +78,8 @@ export async function eventRouteMetadata(
   }
 
   const [pageDescriptions, events] = await Promise.all([
-    getPageDescriptionsForCity(city, 60, lang),
-    getEvents(city, 60),
+    getPageDescriptionsForCity(city, 14400, lang),
+    getEvents(city, 14400),
   ]);
 
   const landingPage = matchPageDescriptionBySlug(pageDescriptions, eventSlug);
@@ -172,8 +172,8 @@ export async function EventRoutePage({
   }
 
   const [pageDescriptions, events] = await Promise.all([
-    getPageDescriptionsForCity(city, 60, lang),
-    getEvents(city, 60),
+    getPageDescriptionsForCity(city, 14400, lang),
+    getEvents(city, 14400),
   ]);
 
   const t = ui(lang);

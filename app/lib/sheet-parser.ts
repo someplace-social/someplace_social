@@ -10,7 +10,7 @@ export function normalizeHeader(header: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
-function getFetchOptions(revalidateSeconds: number = 30): RequestInit {
+function getFetchOptions(revalidateSeconds: number = 14400): RequestInit {
   const signal = AbortSignal.timeout(SHEET_FETCH_TIMEOUT_MS);
   if (process.env.NODE_ENV === 'development') {
     return { cache: 'no-store', signal };
@@ -154,7 +154,7 @@ function parseSheetData(rawText: string): string[][] {
 
 async function fetchValidSheetText(
   url: string,
-  revalidateSeconds: number = 30
+  revalidateSeconds: number = 14400
 ): Promise<string | null> {
   try {
     const response = await fetch(url, {
@@ -199,7 +199,7 @@ async function fetchValidSheetText(
 
 export async function fetchSheetRows(
   candidateUrls: string[],
-  revalidateSeconds: number = 30
+  revalidateSeconds: number = 14400
 ): Promise<string[][]> {
   for (const url of candidateUrls) {
     const text = await fetchValidSheetText(url, revalidateSeconds);
@@ -236,7 +236,7 @@ function findTabGidInHtml(html: string, tabNames: string[]): string | null {
 export async function discoverTabGid(
   targetId: string,
   tabNames: string[],
-  revalidateSeconds: number = 30
+  revalidateSeconds: number = 14400
 ): Promise<string | null> {
   const htmlviewUrl = `https://docs.google.com/spreadsheets/d/${targetId}/htmlview`;
   try {
@@ -271,7 +271,7 @@ export async function fetchSheetTabRows(
     sheetGid?: string;
     csvUrl?: string;
   },
-  revalidateSeconds: number = 30
+  revalidateSeconds: number = 14400
 ): Promise<string[][]> {
   const targetId = options.spreadsheetId || MAIN_SPREADSHEET_ID;
   let rows: string[][] = [];

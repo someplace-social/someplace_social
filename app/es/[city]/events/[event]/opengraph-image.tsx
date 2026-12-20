@@ -1,6 +1,6 @@
 export { default } from '../../../../[city]/events/[event]/opengraph-image';
 
-export const revalidate = 3600;
+export const revalidate = 14400;
 export const size = {
   width: 1200,
   height: 630,

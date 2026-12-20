@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import {
   type EventFilterState,
   createEmptyFilterState,
@@ -160,8 +161,8 @@ export function parsePageDescriptionRows(rows: string[][]): PageDescription[] {
   return parsed;
 }
 
-export async function getAllPageDescriptions(
-  revalidateSeconds: number = 60
+async function loadAllPageDescriptions(
+  revalidateSeconds: number = 14400
 ): Promise<PageDescription[]> {
   try {
     const rows = await fetchSheetTabRows(
@@ -178,8 +179,35 @@ export async function getAllPageDescriptions(
   }
 }
 
+
+// Cache parsed page descriptions for the same reason as getEvents: dynamic
+// pages would otherwise re-parse this sheet on every visit. Empty results
+// throw so a sheet outage is never cached.
+export async function getAllPageDescriptions(
+  revalidateSeconds: number = 14400
+): Promise<PageDescription[]> {
+  if (process.env.NODE_ENV === 'development') {
+    return loadAllPageDescriptions(revalidateSeconds);
+  }
+  try {
+    return await unstable_cache(
+      async () => {
+        const rows = await loadAllPageDescriptions(revalidateSeconds);
+        if (rows.length === 0) {
+          throw new Error('No page descriptions loaded');
+        }
+        return rows;
+      },
+      ['page-descriptions', MAIN_SPREADSHEET_ID],
+      { revalidate: revalidateSeconds }
+    )();
+  } catch {
+    return [];
+  }
+}
+
 export async function getHomePageCopy(
-  revalidateSeconds: number = 60
+  revalidateSeconds: number = 14400
 ): Promise<PageDescription | null> {
   const all = await getAllPageDescriptions(revalidateSeconds);
   return (
@@ -198,7 +226,7 @@ export async function getHomePageCopy(
 
 export async function getCityPageDescriptions(
   city: CityConfig,
-  revalidateSeconds: number = 60,
+  revalidateSeconds: number = 14400,
   lang: Lang = 'en'
 ): Promise<{
   mainCopy: PageDescription | null;
@@ -218,7 +246,7 @@ export async function getCityPageDescriptions(
 
 export async function getPageDescriptionsForCity(
   city: CityConfig,
-  revalidateSeconds: number = 60,
+  revalidateSeconds: number = 14400,
   lang: Lang = 'en'
 ): Promise<PageDescription[]> {
   const { landingPages } = await getCityPageDescriptions(city, revalidateSeconds, lang);

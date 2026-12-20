@@ -9,7 +9,7 @@ import { buildScheduleLine } from '../../../events/event-helpers';
 import { isFreePrice } from '../../../events/price-utils';
 import { resolveEventBySlug } from '../../../events/slug-utils';
 
-export const revalidate = 3600;
+export const revalidate = 14400;
 export const size = {
   width: 1200,
   height: 630,
@@ -32,8 +32,8 @@ export default async function EventOpenGraphImage({
   const city = getCityBySlug(citySlug);
   const [pageDescriptions, events] = city
     ? await Promise.all([
-        getPageDescriptionsForCity(city, 3600),
-        getEvents(city, 3600),
+        getPageDescriptionsForCity(city, 14400),
+        getEvents(city, 14400),
       ])
     : [[], []];
 

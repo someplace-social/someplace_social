@@ -53,7 +53,7 @@ export async function cityEventsMetadata(
     };
   }
 
-  const { mainCopy } = await getCityPageDescriptions(city, 60, lang);
+  const { mainCopy } = await getCityPageDescriptions(city, 14400, lang);
   const basePath = eventsBasePath(city.slug, lang);
   const t = ui(lang);
 
@@ -141,8 +141,8 @@ export async function CityEventsRoutePage({
   }
 
   const [events, { mainCopy, landingPages }] = await Promise.all([
-    getEvents(city, 60),
-    getCityPageDescriptions(city, 60, lang),
+    getEvents(city, 14400),
+    getCityPageDescriptions(city, 14400, lang),
   ]);
   const lastUpdated = getLastUpdatedFromEvents(events, lang);
   const initialFilters = parseFilterQueryParams(

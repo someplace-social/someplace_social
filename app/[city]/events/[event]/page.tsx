@@ -8,7 +8,7 @@ import {
   eventRouteMetadata,
 } from '../../../events/EventRoute';
 
-export const revalidate = 60;
+export const revalidate = 14400;
 
 type PageProps = {
   params: Promise<{ city: string; event: string }>;
@@ -20,8 +20,8 @@ export async function generateStaticParams() {
   const allParams = await Promise.all(
     cities.map(async (city) => {
       const [events, pageDescriptions] = await Promise.all([
-        getEvents(city, 60),
-        getPageDescriptionsForCity(city, 60),
+        getEvents(city, 14400),
+        getPageDescriptionsForCity(city, 14400),
       ]);
       const seen = new Set<string>();
       const out: { city: string; event: string }[] = [];

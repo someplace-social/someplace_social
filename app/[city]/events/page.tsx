@@ -5,7 +5,7 @@ import {
   cityEventsMetadata,
 } from '../../events/CityEventsRoute';
 
-export const revalidate = 60;
+export const revalidate = 14400;
 
 type PageProps = {
   params: Promise<{ city: string }>;
