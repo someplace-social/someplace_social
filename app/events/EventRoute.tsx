@@ -110,7 +110,7 @@ export async function eventRouteMetadata(
         title: landingPage.title,
         description: landingPage.intro,
       },
-      robots: hasQueryParams ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+      robots: hasQueryParams || city.unlisted ? ROBOTS_NOINDEX : ROBOTS_INDEX,
     };
   }
 
@@ -150,7 +150,7 @@ export async function eventRouteMetadata(
       title: fullTitle,
       description,
     },
-    robots: ROBOTS_INDEX,
+    robots: city.unlisted ? ROBOTS_NOINDEX : ROBOTS_INDEX,
   };
 }
 

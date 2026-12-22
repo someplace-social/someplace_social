@@ -94,6 +94,15 @@
   color: var(--ink);
 }
 
+.oneTimeDate {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--accent);
+}
+
 .venue {
   display: flex;
   align-items: flex-start;

@@ -21,6 +21,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
   return {
+    ...(city.unlisted
+      ? { robots: { index: false, follow: false } }
+      : {}),
     title: `About — ${city.name}`,
     description: `Learn about Someplace Social and community event listings in ${city.heroLocation}.`,
     alternates: {

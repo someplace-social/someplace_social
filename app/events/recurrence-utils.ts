@@ -283,9 +283,24 @@ function getMondayWeekStartEpochDay(d: Date): number {
   return epochDay - ((d.getDay() + 6) % 7);
 }
 
+export function parseOneTimeDate(
+  date?: string
+): { year: number; month: number; day: number } | null {
+  const match = (date || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return parseValidLocalDate(year, month, day) ? { year, month, day } : null;
+}
+
 export function hasCertainOccurrenceSchedule(
-  event: Pick<Event, 'dayOfWeek' | 'frequency' | 'frequencyNotes'>
+  event: Pick<Event, 'dayOfWeek' | 'frequency' | 'frequencyNotes'> &
+    Partial<Pick<Event, 'date'>>
 ): boolean {
+  if (parseOneTimeDate(event.date)) {
+    return true;
+  }
   const { anchorDate, cleanedNotes } = extractAnchorDate(event.frequencyNotes);
   if (parseIrregularNextDate(cleanedNotes)) {
     return true;
@@ -338,6 +353,15 @@ export function hasCertainOccurrenceSchedule(
 }
 
 export function isEventActiveOnDate(event: Event, targetDate: Date): boolean {
+  const oneTime = parseOneTimeDate(event.date);
+  if (oneTime) {
+    return (
+      targetDate.getFullYear() === oneTime.year &&
+      targetDate.getMonth() + 1 === oneTime.month &&
+      targetDate.getDate() === oneTime.day
+    );
+  }
+
   const { anchorDate, cleanedNotes } = extractAnchorDate(event.frequencyNotes);
   const nextIrregular = parseIrregularNextDate(cleanedNotes);
   if (nextIrregular) {

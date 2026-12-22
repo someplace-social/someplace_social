@@ -112,6 +112,7 @@ function EventCard({
     organizerUrl,
     showOrganizer,
     recurrenceText,
+    oneTimeDateLabel,
     preRegistrationText,
     registrationUrl,
     needsSignupIcon,
@@ -141,6 +142,11 @@ function EventCard({
         <div className={styles.main}>
           {isNextUp && <span className={styles.next}>{t.nextUp}</span>}
           <h3 className={styles.title}>{event.title}</h3>
+          {oneTimeDateLabel && (
+            <span className={styles.oneTimeDate}>
+              {lang === 'es' ? 'Una sola vez' : 'One-time'} · {oneTimeDateLabel}
+            </span>
+          )}
           {displayVenue && (
             <div className={styles.venue}>
               <PinIcon className={`${styles.icon} ${styles.venueIcon}`} />

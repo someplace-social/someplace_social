@@ -241,3 +241,26 @@ describe('weekly, bi-weekly, anchor, and ordinal recurrence parsing', () => {
     assert.equal(isEventActiveOnDate(pluralTue, feb17Tue), true);
   });
 });
+describe('one-time events', () => {
+  it('is active only on its exact date', () => {
+    const ev = makeEvent({
+      frequency: 'One-time',
+      dayOfWeek: 'Fri',
+      date: '2026-01-09',
+    });
+    assert.equal(isEventActiveOnDate(ev, jan9Fri), true);
+    assert.equal(isEventActiveOnDate(ev, jan2Fri), false);
+    assert.equal(isEventActiveOnDate(ev, jan16Fri), false);
+    assert.equal(isEventActiveOnDate(ev, jan3Sat), false);
+  });
+
+  it('ignores an invalid date and falls back to recurrence rules', () => {
+    const ev = makeEvent({
+      frequency: 'Weekly',
+      dayOfWeek: 'Fri',
+      date: '2026-13-40',
+    });
+    assert.equal(isEventActiveOnDate(ev, jan9Fri), true);
+    assert.equal(isEventActiveOnDate(ev, jan3Sat), false);
+  });
+});

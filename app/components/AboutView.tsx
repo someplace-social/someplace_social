@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { CityConfig, getAllCities } from '../lib/cities';
+import { CityConfig, getListedCities } from '../lib/cities';
 import Header from './Header';
 import Footer from './Footer';
 import styles from '../about/About.module.css';
@@ -38,7 +38,7 @@ interface AboutViewProps {
 }
 
 export default function AboutView({ city }: AboutViewProps) {
-  const cities = getAllCities();
+  const cities = getListedCities();
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>

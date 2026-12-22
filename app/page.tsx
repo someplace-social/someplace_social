@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SITE_URL, getAllCities } from './lib/cities';
+import { SITE_URL, getListedCities } from './lib/cities';
 import { getEvents } from './lib/google-sheets';
 import { getHomePageCopy } from './lib/page-descriptions';
 import HomeView from './components/HomeView';
@@ -41,7 +41,7 @@ export default async function Home() {
   const homeCopy = await getHomePageCopy(14400);
   const description = homeCopy?.intro || DEFAULT_HOME_DESCRIPTION;
   const cities = await Promise.all(
-    getAllCities().map(async (city) => ({
+    getListedCities().map(async (city) => ({
       slug: city.slug,
       name: city.name,
       region: city.region,

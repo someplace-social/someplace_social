@@ -31,6 +31,10 @@ export type CityConfig = {
   priceConfig?: CityPriceConfig;
   alertBanner?: CityAlertBanner;
   unlisted?: boolean;
+  // Extra sheet tab whose rows merge into this city's events (test pages
+  // use it to layer one-time events over a live recurring tab).
+  mergeSheetTab?: string;
+  mergeSheetGid?: string;
 };
 
 export const SITE_URL = 'https://www.someplacesocial.org';
@@ -113,6 +117,26 @@ export const CITIES: Record<string, CityConfig> = {
     introDescription:
       'Regular community events, weekly activities, and recurring meetups all in one place. Find local pub trivia, book clubs, board game nights, dance socials, and other stuff to do in Denver, Colorado.',
   },
+  // Test page (2026-12-21): Medellín recurring events plus one-time events
+  // from the TEST Medellin tab. Unlisted and noindex; delete this entry,
+  // the sheet tab, and the test-medellin-nightly job to remove it.
+  'medellin-preview-a1qoypa9': {
+    slug: 'medellin-preview-a1qoypa9',
+    name: 'Medellín (Test)',
+    region: 'Colombia',
+    countryCode: 'CO',
+    heroLocation: 'Medellín, Colombia',
+    timeZone: 'America/Bogota',
+    sheetTab: 'TEST Medellin',
+    sheetGid: '823637100',
+    mergeSheetTab: 'Medellin',
+    mergeSheetGid: '0',
+    spreadsheetId: MAIN_SPREADSHEET_ID,
+    unlisted: true,
+    introTitle: 'Medellín (Test) Community Listings',
+    introDescription:
+      'Test page: regular community events plus one-time shows, DJ nights, and special events in Medellín, Colombia.',
+  },
 };
 
 export const DEFAULT_USD_PRICE_CONFIG: CityPriceConfig = {
@@ -161,4 +185,8 @@ export function getAllCitySlugs(): string[] {
 
 export function getAllCities(): CityConfig[] {
   return Object.values(CITIES).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function getListedCities(): CityConfig[] {
+  return getAllCities().filter((city) => !city.unlisted);
 }

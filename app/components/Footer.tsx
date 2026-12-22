@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { type CityConfig, getAllCities } from '../lib/cities';
+import { type CityConfig, getListedCities } from '../lib/cities';
 import { type Lang, localizeHref, ui } from '../lib/i18n';
 import styles from './Footer.module.css';
 
@@ -37,7 +37,7 @@ export default function Footer({ city, lang = 'en' }: FooterProps) {
             <div className={styles.footerAuthor}>- Kurt Vonnegut</div>
           </div>
           <nav className={styles.footerCities} aria-label={t.footerCitiesLabel}>
-            {getAllCities().map((c) => (
+            {getListedCities().map((c) => (
               <Link
                 key={c.slug}
                 href={localizeHref(`/${c.slug}/events`, lang)}

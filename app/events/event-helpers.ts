@@ -10,6 +10,7 @@ import {
   hasCertainOccurrenceSchedule,
   isDateRecurringEvent,
   isEventActiveOnDate,
+  parseOneTimeDate,
 } from './recurrence-utils';
 import { getEventAbsoluteUrl } from './slug-utils';
 import { formatRecurrenceText, formatTimeRange, parseHour } from './time-utils';
@@ -31,6 +32,8 @@ export type EventDisplayDetails = {
   organizerUrl: string;
   showOrganizer: boolean;
   recurrenceText: string;
+  // One-time events only: e.g. "Fri, Dec 26, 2026". Empty otherwise.
+  oneTimeDateLabel: string;
   preRegistrationText: string;
   registrationUrl: string;
   needsSignupIcon: boolean;
@@ -179,10 +182,21 @@ export function getEventDisplayDetails(
   const showOrganizer = Boolean(
     organizerName && organizerName.toLowerCase() !== displayVenue.toLowerCase()
   );
-  const recurrenceText = translateRecurrenceText(
-    formatRecurrenceText(event.frequency, event.frequencyNotes),
-    lang
-  );
+  const oneTime = parseOneTimeDate(event.date);
+  const oneTimeDateLabel = oneTime
+    ? new Date(oneTime.year, oneTime.month - 1, oneTime.day).toLocaleDateString(
+        lang === 'es' ? 'es-CO' : 'en-US',
+        { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }
+      )
+    : '';
+  const recurrenceText = oneTime
+    ? lang === 'es'
+      ? `Una sola vez · ${oneTimeDateLabel}`
+      : `One-time · ${oneTimeDateLabel}`
+    : translateRecurrenceText(
+        formatRecurrenceText(event.frequency, event.frequencyNotes),
+        lang
+      );
   const rawPreReg = (event.preRegistration || '').trim();
   const registrationUrl = event.registrationUrl
     ? ensureExternalUrl(event.registrationUrl)
@@ -218,6 +232,7 @@ export function getEventDisplayDetails(
     organizerUrl,
     showOrganizer,
     recurrenceText,
+    oneTimeDateLabel,
     preRegistrationText,
     registrationUrl,
     needsSignupIcon,

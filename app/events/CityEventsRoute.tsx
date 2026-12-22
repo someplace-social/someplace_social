@@ -102,8 +102,9 @@ export async function cityEventsMetadata(
       title: fullTitle,
       description,
     },
-    robots: hasQueryParams
-      ? {
+    robots:
+      hasQueryParams || city.unlisted
+        ? {
           index: false,
           follow: true,
           googleBot: {
