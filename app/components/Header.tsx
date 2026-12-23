@@ -11,6 +11,8 @@ import {
   ui,
 } from '../lib/i18n';
 import ThemeToggle from './ThemeToggle';
+import AlertBanner from '../events/components/AlertBanner';
+import { holidayBannerActive } from '../lib/holidays';
 import styles from './Header.module.css';
 
 interface HeaderProps {
@@ -22,6 +24,19 @@ export default function Header({ city, lang = 'en' }: HeaderProps) {
   const pathname = usePathname();
   const t = ui(lang);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [showHolidayBanner, setShowHolidayBanner] = useState(false);
+
+  // Computed after mount so cached pages still get today's answer.
+  // City pages use that city's country; site-wide pages show it when
+  // either country's bigger holidays are on.
+  useEffect(() => {
+    setShowHolidayBanner(
+      city
+        ? holidayBannerActive(city.countryCode, city.timeZone)
+        : holidayBannerActive('US', 'America/Denver') ||
+            holidayBannerActive('CO', 'America/Bogota')
+    );
+  }, [city]);
 
   useEffect(() => {
     if (!mobileDrawerOpen) return;
@@ -143,6 +158,16 @@ export default function Header({ city, lang = 'en' }: HeaderProps) {
           </div>
         </div>
       </header>
+      {showHolidayBanner && (
+        <AlertBanner
+          banner={{
+            message:
+              lang === 'es'
+                ? 'Los festivos pueden afectar estos eventos. Confirma antes de ir.'
+                : 'Holidays may affect these events. Check before you go.',
+          }}
+        />
+      )}
       {mobileDrawerOpen && (
         <div
           className={styles.drawerBackdrop}
