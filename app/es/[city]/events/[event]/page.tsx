@@ -13,7 +13,6 @@ export const revalidate = 14400;
 
 type PageProps = {
   params: Promise<{ city: string; event: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateStaticParams() {
@@ -43,24 +42,19 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-  searchParams,
 }: PageProps): Promise<Metadata> {
   const { city: citySlug, event: eventSlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  return eventRouteMetadata(citySlug, eventSlug, sParams, 'es');
+  return eventRouteMetadata(citySlug, eventSlug, 'es');
 }
 
 export default async function EventOrLandingPageEs({
   params,
-  searchParams,
 }: PageProps) {
   const { city: citySlug, event: eventSlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
   return (
     <EventRoutePage
       citySlug={citySlug}
       eventSlug={eventSlug}
-      searchParams={sParams}
       lang="es"
     />
   );

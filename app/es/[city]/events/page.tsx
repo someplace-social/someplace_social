@@ -9,7 +9,6 @@ export const revalidate = 14400;
 
 type PageProps = {
   params: Promise<{ city: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateStaticParams() {
@@ -18,17 +17,14 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-  searchParams,
 }: PageProps): Promise<Metadata> {
   const { city: citySlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  return cityEventsMetadata(citySlug, sParams, 'es');
+  return cityEventsMetadata(citySlug, 'es');
 }
 
-export default async function CityEventsPageEs({ params, searchParams }: PageProps) {
+export default async function CityEventsPageEs({ params }: PageProps) {
   const { city: citySlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
   return (
-    <CityEventsRoutePage citySlug={citySlug} searchParams={sParams} lang="es" />
+    <CityEventsRoutePage citySlug={citySlug} lang="es" />
   );
 }

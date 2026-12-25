@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import {
   SITE_URL,
   getCityBySlug,
-  getCityPriceConfig,
 } from '../lib/cities';
 import {
   type Lang,
@@ -18,13 +17,8 @@ import {
   buildEventItemListJsonLd,
   getEventsMatchingFilterState,
 } from './event-seo';
-import {
-  hasAnySearchParams,
-  parseFilterQueryParams,
-} from './filter-url-utils';
-import CityEventsView from './CityEventsView';
-
-type SearchParams = Record<string, string | string[] | undefined> | undefined;
+import { createEmptyFilterState } from './filter-url-utils';
+import CityEventsViewWithQuery from './CityEventsViewWithQuery';
 
 function languageAlternates(citySlug: string): Metadata['alternates'] {
   if (!cityHasSpanish({ slug: citySlug })) return undefined;
@@ -39,12 +33,8 @@ function languageAlternates(citySlug: string): Metadata['alternates'] {
 
 export async function cityEventsMetadata(
   citySlug: string,
-  searchParams: SearchParams,
   lang: Lang
 ): Promise<Metadata> {
-  const sParams = searchParams;
-  const hasQueryParams = hasAnySearchParams(sParams);
-  const isAllTab = sParams?.tab === 'all';
   const city = getCityBySlug(citySlug);
   if (!city || (lang === 'es' && !cityHasSpanish(city))) {
     return {
@@ -61,23 +51,12 @@ export async function cityEventsMetadata(
     lang === 'es'
       ? `Eventos y actividades en ${city.name} esta semana`
       : `${city.name} Events & Activities This Week`;
-  const allTabTitle =
-    lang === 'es'
-      ? `Todos los eventos y actividades de ${city.name} · Directorio completo`
-      : `All ${city.name} Events & Activities · Full Directory`;
-  const title = isAllTab
-    ? allTabTitle
-    : mainCopy?.title
+  const title = mainCopy?.title
     ? { absolute: mainCopy.title }
     : fallbackTitle;
-  const fullTitle = isAllTab
-    ? `${allTabTitle} | Someplace Social`
-    : mainCopy?.title || `${fallbackTitle} | Someplace Social`;
-  const description = isAllTab
-    ? lang === 'es'
-      ? `Directorio completo de todos los eventos comunitarios semanales, encuentros recurrentes, clases y reuniones sociales en ${city.heroLocation}.`
-      : `Complete directory of all weekly community events, recurring meetups, classes, and social gatherings in ${city.heroLocation}.`
-    : mainCopy?.intro ||
+  const fullTitle = mainCopy?.title || `${fallbackTitle} | Someplace Social`;
+  const description =
+    mainCopy?.intro ||
       (lang === 'es'
         ? `Eventos comunitarios semanales, clases y actividades sociales en ${city.heroLocation}. Planes gratis y económicos.`
         : `Weekly community events, classes, and social activities in ${city.heroLocation}. Free and affordable group gatherings.`);
@@ -102,8 +81,7 @@ export async function cityEventsMetadata(
       title: fullTitle,
       description,
     },
-    robots:
-      hasQueryParams || city.unlisted
+    robots: city.unlisted
         ? {
           index: false,
           follow: true,
@@ -125,14 +103,11 @@ export async function cityEventsMetadata(
 
 export async function CityEventsRoutePage({
   citySlug,
-  searchParams,
   lang,
 }: {
   citySlug: string;
-  searchParams: SearchParams;
   lang: Lang;
 }) {
-  const sParams = searchParams;
   const city = getCityBySlug(citySlug);
   if (!city || (lang === 'es' && !cityHasSpanish(city))) {
     notFound();
@@ -146,11 +121,6 @@ export async function CityEventsRoutePage({
     getCityPageDescriptions(city, 14400, lang),
   ]);
   const lastUpdated = getLastUpdatedFromEvents(events, lang);
-  const initialFilters = parseFilterQueryParams(
-    sParams,
-    getCityPriceConfig(city)
-  );
-  const filterViewKey = `${city.slug}:${lang}:${JSON.stringify(initialFilters)}`;
   const t = ui(lang);
   const basePath = eventsBasePath(city.slug, lang);
 
@@ -174,7 +144,7 @@ export async function CityEventsRoutePage({
   };
 
   const itemListJsonLd = buildEventItemListJsonLd(
-    getEventsMatchingFilterState(events, city, initialFilters),
+    getEventsMatchingFilterState(events, city, createEmptyFilterState()),
     city,
     lang
   );
@@ -195,14 +165,11 @@ export async function CityEventsRoutePage({
           }}
         />
       )}
-      <CityEventsView
-        key={filterViewKey}
+      <CityEventsViewWithQuery
         city={city}
         lang={lang}
         initialEvents={events}
         lastUpdated={lastUpdated}
-        initialTab={sParams?.tab === 'all' ? 'all' : undefined}
-        initialFilters={initialFilters}
         landingPages={landingPages}
         mainPageCopy={mainCopy}
       />

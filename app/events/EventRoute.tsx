@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import {
   SITE_URL,
   getCityBySlug,
-  getCityPriceConfig,
   getCityTimeZone,
 } from '../lib/cities';
 import {
@@ -26,16 +25,9 @@ import {
   buildEventMetaDescription,
   getEventsMatchingFilterState,
 } from './event-seo';
-import {
-  hasAnySearchParams,
-  mergeFilterStates,
-  parseFilterQueryParams,
-} from './filter-url-utils';
 import { resolveEventBySlug } from './slug-utils';
-import CityEventsView from './CityEventsView';
+import CityEventsViewWithQuery from './CityEventsViewWithQuery';
 import EventDetailView from '../[city]/events/[event]/EventDetailView';
-
-type SearchParams = Record<string, string | string[] | undefined> | undefined;
 
 function languageAlternates(
   citySlug: string,
@@ -65,10 +57,8 @@ const ROBOTS_NOINDEX: Metadata['robots'] = {
 export async function eventRouteMetadata(
   citySlug: string,
   eventSlug: string,
-  searchParams: SearchParams,
   lang: Lang
 ): Promise<Metadata> {
-  const sParams = searchParams;
   const city = getCityBySlug(citySlug);
   if (!city || (lang === 'es' && !cityHasSpanish(city))) {
     return {
@@ -84,11 +74,8 @@ export async function eventRouteMetadata(
 
   const landingPage = matchPageDescriptionBySlug(pageDescriptions, eventSlug);
   if (landingPage) {
-    const hasQueryParams = hasAnySearchParams(sParams);
     const selfPath = `${eventsBasePath(city.slug, lang)}/${landingPage.slug}`;
-    const canonicalPath = hasQueryParams
-      ? eventsBasePath(city.slug, lang)
-      : selfPath;
+    const canonicalPath = selfPath;
 
     return {
       title: { absolute: landingPage.title },
@@ -110,7 +97,7 @@ export async function eventRouteMetadata(
         title: landingPage.title,
         description: landingPage.intro,
       },
-      robots: hasQueryParams || city.unlisted ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+      robots: city.unlisted ? ROBOTS_NOINDEX : ROBOTS_INDEX,
     };
   }
 
@@ -157,15 +144,12 @@ export async function eventRouteMetadata(
 export async function EventRoutePage({
   citySlug,
   eventSlug,
-  searchParams,
   lang,
 }: {
   citySlug: string;
   eventSlug: string;
-  searchParams: SearchParams;
   lang: Lang;
 }) {
-  const sParams = searchParams;
   const city = getCityBySlug(citySlug);
   if (!city || (lang === 'es' && !cityHasSpanish(city))) {
     notFound();
@@ -186,17 +170,6 @@ export async function EventRoutePage({
     }
 
     const lastUpdated = getLastUpdatedFromEvents(events, lang);
-    const queryFilters = parseFilterQueryParams(
-      sParams,
-      getCityPriceConfig(city)
-    );
-    const effectiveFilters = mergeFilterStates(
-      landingPage.filters,
-      queryFilters
-    );
-    const landingKey = `${city.slug}:${lang}:${landingPage.slug}:${JSON.stringify(
-      effectiveFilters
-    )}`;
 
     const breadcrumbsJsonLd = {
       '@context': 'https://schema.org',
@@ -224,7 +197,7 @@ export async function EventRoutePage({
     };
 
     const itemListJsonLd = buildEventItemListJsonLd(
-      getEventsMatchingFilterState(events, city, effectiveFilters),
+      getEventsMatchingFilterState(events, city, landingPage.filters),
       city,
       lang
     );
@@ -245,13 +218,12 @@ export async function EventRoutePage({
             }}
           />
         )}
-        <CityEventsView
-          key={landingKey}
+        <CityEventsViewWithQuery
           city={city}
           lang={lang}
           initialEvents={events}
           lastUpdated={lastUpdated}
-          initialFilters={effectiveFilters}
+          baseFilters={landingPage.filters}
           landingPages={pageDescriptions}
           activeLandingPage={landingPage}
         />
