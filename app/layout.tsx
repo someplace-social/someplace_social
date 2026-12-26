@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Karla } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
 import ThemeScript from './components/ThemeScript';
+import ServiceWorkerRegister from './components/ServiceWorkerRegister';
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -80,6 +81,7 @@ export default function RootLayout({
     <html lang="en" className={`${bricolage.variable} ${karla.variable}`} suppressHydrationWarning>
       <body>
         <ThemeScript />
+        <ServiceWorkerRegister />
         {children}
         <Analytics />
       </body>
