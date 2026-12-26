@@ -19,6 +19,10 @@ const karla = Karla({
 });
 
 export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fff9ec' },
+    { media: '(prefers-color-scheme: dark)', color: '#14120f' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
