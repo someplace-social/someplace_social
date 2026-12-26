@@ -1,6 +1,5 @@
 'use client';
 import { useMemo } from 'react';
-import Link from 'next/link';
 import { type Lang, ui } from '../../lib/i18n';
 import { buildProveItSources } from '../event-helpers';
 import {
@@ -20,7 +19,6 @@ interface ProveItButtonProps {
   url2?: string;
   url2Notes?: string;
   contact?: string;
-  contactPageHref: string;
   btnClassName: string;
   btnActiveClassName: string;
   btnDisabledClassName: string;
@@ -55,7 +53,6 @@ export default function ProveItButton({
   url2,
   url2Notes,
   contact,
-  contactPageHref,
   btnClassName,
   btnActiveClassName,
   btnDisabledClassName,
@@ -134,22 +131,13 @@ export default function ProveItButton({
               )}
             </div>
           ))}
-          <p className={`${styles.proveItText} ${styles.proveItContactDivider}`}>
-            <span>{t.wantMoreProof}</span>
-            {cleanContact ? (
-              <>
-                {renderTextSegments(contactSegments)}
-                {needsTrailingPeriod ? '.' : ''}
-              </>
-            ) : (
-              <>
-                <Link href={contactPageHref} className={styles.proveItLink}>
-                  {t.contactUsWord}
-                </Link>
-                .
-              </>
-            )}
-          </p>
+          {cleanContact && (
+            <p className={`${styles.proveItText} ${styles.proveItContactDivider}`}>
+              <span>{t.wantMoreProof}</span>
+              {renderTextSegments(contactSegments)}
+              {needsTrailingPeriod ? '.' : ''}
+            </p>
+          )}
         </div>
       )}
     </ActionPopover>

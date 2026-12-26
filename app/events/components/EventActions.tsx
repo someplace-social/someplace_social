@@ -39,7 +39,6 @@ export default function EventActions({
           url2={event.url2}
           url2Notes={event.url2Notes}
           contact={event.contact}
-          contactPageHref={`/${city.slug}/contact`}
           btnClassName={`${styles.btn} ${styles.btnPrimary}`}
           btnActiveClassName={styles.btnActive}
           btnDisabledClassName={styles.btnDisabled}

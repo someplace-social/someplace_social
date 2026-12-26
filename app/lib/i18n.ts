@@ -148,7 +148,6 @@ export interface UiStrings {
   noSourceYet: string;
   proveItDialog: string;
   wantMoreProof: string;
-  contactUsWord: string;
   share: string;
   copied: string;
   copyInviteTitle: string;
@@ -259,7 +258,6 @@ export const UI: Record<Lang, UiStrings> = {
     noSourceYet: 'No source details listed yet',
     proveItDialog: 'Event source and verification details',
     wantMoreProof: 'Want more proof? Contact ',
-    contactUsWord: 'us',
     share: 'Share',
     copied: 'Copied!',
     copyInviteTitle: 'Copy invite and link',
@@ -369,7 +367,6 @@ export const UI: Record<Lang, UiStrings> = {
     noSourceYet: 'Aún no hay fuentes listadas',
     proveItDialog: 'Fuente del evento y detalles de verificación',
     wantMoreProof: '¿Quieres más pruebas? Contacta a ',
-    contactUsWord: 'nosotros',
     share: 'Compartir',
     copied: '¡Copiado!',
     copyInviteTitle: 'Copiar invitación y enlace',
