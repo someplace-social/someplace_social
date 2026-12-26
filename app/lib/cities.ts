@@ -122,7 +122,7 @@ export const CITIES: Record<string, CityConfig> = {
   // the sheet tab, and the test-medellin-nightly job to remove it.
   'medellin-preview-a1qoypa9': {
     slug: 'medellin-preview-a1qoypa9',
-    name: 'Medellín (Test)',
+    name: 'Medellín (Custom)',
     region: 'Colombia',
     countryCode: 'CO',
     heroLocation: 'Medellín, Colombia',
@@ -133,9 +133,9 @@ export const CITIES: Record<string, CityConfig> = {
     mergeSheetGid: '0',
     spreadsheetId: MAIN_SPREADSHEET_ID,
     unlisted: true,
-    introTitle: 'Medellín (Test) Community Listings',
+    introTitle: 'Medellín (Custom) Community Listings',
     introDescription:
-      'Test page: regular community events plus one-time shows, DJ nights, and special events in Medellín, Colombia.',
+      'Custom page: regular community events plus one-time shows, DJ nights, and special events in Medellín, Colombia.',
   },
 };
 
