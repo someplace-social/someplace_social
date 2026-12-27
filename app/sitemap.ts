@@ -9,17 +9,17 @@ import {
 import { getLastUpdatedFromEvents, parseLastUpdatedDate } from './events/date-utils';
 import { getEventSlug } from './events/slug-utils';
 
-export const revalidate = 14400;
+export const revalidate = 28800;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_URL;
   const cities = getAllCities().filter((city) => !city.unlisted);
 
   const [allPageDescriptions, cityData] = await Promise.all([
-    getAllPageDescriptions(14400),
+    getAllPageDescriptions(28800),
     Promise.all(
       cities.map(async (city) => {
-        const events = await getEvents(city, 14400);
+        const events = await getEvents(city, 28800);
         const lastUpdatedRaw = getLastUpdatedFromEvents(events);
         return {
           city,

@@ -162,7 +162,7 @@ export function parsePageDescriptionRows(rows: string[][]): PageDescription[] {
 }
 
 async function loadAllPageDescriptions(
-  revalidateSeconds: number = 14400
+  revalidateSeconds: number = 28800
 ): Promise<PageDescription[]> {
   try {
     const rows = await fetchSheetTabRows(
@@ -184,7 +184,7 @@ async function loadAllPageDescriptions(
 // pages would otherwise re-parse this sheet on every visit. Empty results
 // throw so a sheet outage is never cached.
 export async function getAllPageDescriptions(
-  revalidateSeconds: number = 14400
+  revalidateSeconds: number = 28800
 ): Promise<PageDescription[]> {
   if (process.env.NODE_ENV === 'development') {
     return loadAllPageDescriptions(revalidateSeconds);
@@ -207,7 +207,7 @@ export async function getAllPageDescriptions(
 }
 
 export async function getHomePageCopy(
-  revalidateSeconds: number = 14400
+  revalidateSeconds: number = 28800
 ): Promise<PageDescription | null> {
   const all = await getAllPageDescriptions(revalidateSeconds);
   return (
@@ -226,7 +226,7 @@ export async function getHomePageCopy(
 
 export async function getCityPageDescriptions(
   city: CityConfig,
-  revalidateSeconds: number = 14400,
+  revalidateSeconds: number = 28800,
   lang: Lang = 'en'
 ): Promise<{
   mainCopy: PageDescription | null;
@@ -246,7 +246,7 @@ export async function getCityPageDescriptions(
 
 export async function getPageDescriptionsForCity(
   city: CityConfig,
-  revalidateSeconds: number = 14400,
+  revalidateSeconds: number = 28800,
   lang: Lang = 'en'
 ): Promise<PageDescription[]> {
   const { landingPages } = await getCityPageDescriptions(city, revalidateSeconds, lang);

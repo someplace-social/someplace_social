@@ -256,7 +256,7 @@ function parseEventRows(rows: string[][], isMedellin: boolean): Event[] {
 
 async function loadEvents(
   cityOrTab?: CityConfig | string,
-  revalidateSeconds: number = 14400
+  revalidateSeconds: number = 28800
 ): Promise<Event[]> {
   try {
     const cityConfig = resolveCityConfig(cityOrTab);
@@ -309,7 +309,7 @@ async function loadEvents(
 // city sheet. Empty results throw so a sheet outage is never cached.
 export async function getEvents(
 cityOrTab?: CityConfig | string,
-revalidateSeconds: number = 14400
+revalidateSeconds: number = 28800
 ): Promise<Event[]> {
 if (process.env.NODE_ENV === 'development') {
   return loadEvents(cityOrTab, revalidateSeconds);

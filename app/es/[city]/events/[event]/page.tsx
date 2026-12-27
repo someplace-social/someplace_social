@@ -9,7 +9,7 @@ import {
   eventRouteMetadata,
 } from '../../../../events/EventRoute';
 
-export const revalidate = 14400;
+export const revalidate = 28800;
 
 type PageProps = {
   params: Promise<{ city: string; event: string }>;
@@ -19,8 +19,8 @@ export async function generateStaticParams() {
   const city = getCityBySlug(SPANISH_CITY_SLUG);
   if (!city) return [];
   const [events, pageDescriptions] = await Promise.all([
-    getEvents(city, 14400),
-    getPageDescriptionsForCity(city, 14400, 'es'),
+    getEvents(city, 28800),
+    getPageDescriptionsForCity(city, 28800, 'es'),
   ]);
   const seen = new Set<string>();
   const out: { city: string; event: string }[] = [];
