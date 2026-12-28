@@ -1,0 +1,20 @@
+# Someplace Social
+
+> Someplace Social is a free directory of regular, recurring things to do in Denver, Boulder, and Fort Collins, Colorado, and Medellín, Colombia. Every listing is a repeating event (weekly, bi-weekly, or monthly) that is open to everyone, free or cheap, and verified to actually be happening. Events include trivia nights, dance lessons and socials, board games, language exchanges, open mics, book clubs, art and craft nights, comedy, karaoke, live music, yoga, run clubs, chess, farmers markets, and volunteer shifts.
+
+Key facts:
+- Free to use. No ads, no account needed, no cookies.
+- US events cost $15 or less. Medellín events cost under 50,000 COP. Most events are free.
+- Only recurring events are listed, never one-off events, so anything listed happens on a regular schedule.
+- Listings are checked and updated regularly.
+- Medellín pages are available in English and Spanish.
+
+## City pages
+
+- [Denver events](https://www.someplacesocial.org/denver-colorado/events): recurring things to do in the Denver metro area
+- [Boulder events](https://www.someplacesocial.org/boulder-colorado/events): recurring things to do in Boulder
+- [Fort Collins events](https://www.someplacesocial.org/fort-collins-colorado/events): recurring things to do in Fort Collins
+- [Medellín events](https://www.someplacesocial.org/medellin-colombia/events): recurring things to do in Medellín, Envigado, Sabaneta, Itagui, and Bello, chosen to be welcoming for visitors with little Spanish
+- [Eventos en Medellín](https://www.someplacesocial.org/es/medellin-colombia/events): the Medellín page in Spanish
+
+Each city page can be filtered by activity, age group, area, time of day, and price, and every event has its own page with the day, time, venue, price, and a link to the organizer's own listing as proof.
