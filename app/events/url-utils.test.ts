@@ -47,3 +47,59 @@ describe('ensureExternalUrl protocol hardening', () => {
     assert.equal(ensureExternalUrl('tel:+19705551234'), 'tel:+19705551234');
   });
 });
+describe('ensureExternalUrl Google Maps normalization', () => {
+  const search = (q: string) =>
+    `https://www.google.com/maps/search/?api=1&query=${q}`;
+
+  it('rewrites place links to pin coordinates (OLSA, MDE0064)', () => {
+    assert.equal(
+      ensureExternalUrl(
+        'google.com/maps/place/OLSA+Spanish+English+School/@6.2604695,-75.5947616,17z/data=!3m1!4b1!4m6!3m5!1s0x8e44291218c0baf5:0x33d89b1dc9dd35c7!8m2!3d6.2604642!4d-75.5921867!16s%2Fg%2F11g6x8zm5x?entry=ttu'
+      ),
+      search('6.2604642,-75.5921867')
+    );
+  });
+
+  it('falls back to viewport center, then place name', () => {
+    assert.equal(
+      ensureExternalUrl(
+        'google.com/maps/place/The+Wandering+Paisa/@6.2499115,-75.5874298,15z/data=!4m2!3m1!1s0x0:0xec88d58eefc4fc52?sa=X'
+      ),
+      search('6.2499115,-75.5874298')
+    );
+    assert.equal(
+      ensureExternalUrl('www.google.com/maps/place/Casa+Kiwi'),
+      search('Casa+Kiwi')
+    );
+  });
+
+  it('lifts q=/query= from any other Maps URL', () => {
+    assert.equal(
+      ensureExternalUrl('google.com/maps?q=Casa+Kiwi%2C+Medellin'),
+      search('Casa+Kiwi%2C+Medellin')
+    );
+    assert.equal(
+      ensureExternalUrl('https://www.google.com/maps/search/?query=Casa+Kiwi'),
+      search('Casa+Kiwi')
+    );
+  });
+
+  it('leaves official search URLs, shortlinks, and non-Maps links unchanged', () => {
+    assert.equal(
+      ensureExternalUrl('google.com/maps/search/?api=1&query=Casa+Kiwi%2C+Medellin'),
+      'https://google.com/maps/search/?api=1&query=Casa+Kiwi%2C+Medellin'
+    );
+    assert.equal(
+      ensureExternalUrl('maps.app.goo.gl/CPcfqnCnDxFGYPz48'),
+      'https://maps.app.goo.gl/CPcfqnCnDxFGYPz48'
+    );
+    assert.equal(
+      ensureExternalUrl('www.olsainternational.edu.co/spanish-programs'),
+      'https://www.olsainternational.edu.co/spanish-programs'
+    );
+    assert.equal(
+      ensureExternalUrl('google.com/search?q=medellin+events'),
+      'https://google.com/search?q=medellin+events'
+    );
+  });
+});
