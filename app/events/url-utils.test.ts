@@ -22,7 +22,26 @@ describe('ensureExternalUrl protocol hardening', () => {
     assert.equal(ensureExternalUrl('blooddancecompany.com/#calendario'), 'https://blooddancecompany.com/#calendario');
     assert.equal(
       ensureExternalUrl('maps.google.com/?q=I.E.+Marco+Fidel+Suarez+Sede+Cuarta+Brigada%2C+Cra+70+#49-70%2C+Medellin'),
-      'https://maps.google.com/?q=I.E.+Marco+Fidel+Suarez+Sede+Cuarta+Brigada%2C+Cra+70+%2349-70%2C+Medellin'
+      'https://www.google.com/maps/search/?api=1&query=I.E.+Marco+Fidel+Suarez+Sede+Cuarta+Brigada%2C+Cra+70+%2349-70%2C+Medellin'
+    );
+    // Legacy maps.google.com links must deep-link to the pin on Android,
+    // with or without scheme/www, preserving the query encoding.
+    assert.equal(
+      ensureExternalUrl('maps.google.com/?q=Mutiny+Information+Cafe%2C+2+S+Broadway%2C+Denver%2C+CO'),
+      'https://www.google.com/maps/search/?api=1&query=Mutiny+Information+Cafe%2C+2+S+Broadway%2C+Denver%2C+CO'
+    );
+    assert.equal(
+      ensureExternalUrl('https://maps.google.com/?q=Mutiny+Information+Cafe%2C+Denver'),
+      'https://www.google.com/maps/search/?api=1&query=Mutiny+Information+Cafe%2C+Denver'
+    );
+    assert.equal(
+      ensureExternalUrl('http://www.maps.google.com/maps?q=Mutiny+Information+Cafe%2C+Denver'),
+      'https://www.google.com/maps/search/?api=1&query=Mutiny+Information+Cafe%2C+Denver'
+    );
+    // Already-official Maps URLs pass through unchanged.
+    assert.equal(
+      ensureExternalUrl('google.com/maps/search/?api=1&query=Casa+Kiwi%2C+Medellin'),
+      'https://google.com/maps/search/?api=1&query=Casa+Kiwi%2C+Medellin'
     );
     assert.equal(ensureExternalUrl('mailto:info@venue.com'), 'mailto:info@venue.com');
     assert.equal(ensureExternalUrl('tel:+19705551234'), 'tel:+19705551234');
