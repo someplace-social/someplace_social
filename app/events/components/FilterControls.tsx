@@ -2,7 +2,7 @@
 import { memo, useMemo, useState } from 'react';
 import type { CityPriceConfig } from '../../lib/cities';
 import { type Lang, ui } from '../../lib/i18n';
-import { getEffectiveSelectedValues } from '../event-filter';
+import { getEffectiveSelectedValues, type EventTypeFilter } from '../event-filter';
 import type { FilterLandingPageSummary } from '../filter-url-utils';
 import { ChevronDownIcon, CloseIcon, RotateCcwIcon } from './EventIcons';
 import FilterDropdownGroup from './FilterDropdownGroup';
@@ -41,6 +41,10 @@ interface FilterControlsProps {
   onClearAreas: () => void;
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
+  showOneTimeFilter?: boolean;
+  eventType?: EventTypeFilter;
+  onEventTypeChange?: (val: EventTypeFilter) => void;
+  eventTypeCounts?: { all: number; recurring: number; oneTime: number };
 }
 
 const filterSliderIcon = (
@@ -73,6 +77,10 @@ function FilterControls({
   onSearchChange,
   hasActiveFilters,
   onClearAllFilters,
+  showOneTimeFilter = false,
+  eventType = 'all',
+  onEventTypeChange,
+  eventTypeCounts,
   ...dropdownProps
 }: FilterControlsProps) {
   const t = ui(lang);
@@ -95,6 +103,7 @@ function FilterControls({
     let count = 0;
     if (searchQuery.trim().length > 0) count++;
     if (maxPrice < priceConfig.maxPrice) count++;
+    if (eventType !== 'all') count++;
     return (
       count +
       getEffectiveSelectedValues(selectedAges, ages).length +
@@ -114,7 +123,38 @@ function FilterControls({
     activities,
     selectedAreas,
     areas,
+    eventType,
   ]);
+
+  const eventTypeOptions: { value: EventTypeFilter; label: string; count?: number }[] = [
+    { value: 'all', label: t.eventTypeAll, count: eventTypeCounts?.all },
+    { value: 'recurring', label: t.eventTypeRecurring, count: eventTypeCounts?.recurring },
+    { value: 'one-time', label: t.eventTypeOneTime, count: eventTypeCounts?.oneTime },
+  ];
+  const eventTypeFilter = showOneTimeFilter ? (
+    <div
+      className={styles.eventTypeSegmented}
+      role="group"
+      aria-label={t.eventTypeLabel}
+    >
+      {eventTypeOptions.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          className={`${styles.eventTypeBtn} ${
+            eventType === opt.value ? styles.eventTypeBtnActive : ''
+          }`}
+          aria-pressed={eventType === opt.value}
+          onClick={() => onEventTypeChange?.(opt.value)}
+        >
+          <span>{opt.label}</span>
+          {typeof opt.count === 'number' && (
+            <span className={styles.eventTypeCount}>{opt.count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  ) : null;
 
   const searchBox = (
     <div className={styles.searchWrapper}>
@@ -172,6 +212,7 @@ function FilterControls({
           )}
         </div>
         <div className={styles.filterListVertical}>
+          {eventTypeFilter}
           {searchBox}
           <FilterDropdownGroup
             lang={lang}
@@ -215,6 +256,7 @@ function FilterControls({
 
         {mobileAccordionOpen && (
           <div id="mobile-filters-content" className={styles.mobileAccordionContent}>
+            {eventTypeFilter}
             {searchBox}
             <div className={styles.mobileFiltersRow}>
               <FilterDropdownGroup

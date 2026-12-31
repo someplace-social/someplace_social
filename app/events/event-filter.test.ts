@@ -7,6 +7,7 @@ import {
   filterAndCountEvents,
   getEffectiveSelectedValues,
   indexEvents,
+  isOneTimeEvent,
 } from './event-filter';
 import { makeEvent } from './test-fixtures';
 
@@ -390,5 +391,28 @@ describe('filterAndCountEvents with Date-of-Month, Irregular Next, Age, and Time
       TIME_GROUPS
     );
     assert.deepEqual(withoutMorningResult.currentList.map((e) => e.title), ['Evening Quiz']);
+  });
+});
+
+describe('one-time event type filter', () => {
+  const rollingWeek = Array.from({ length: 7 }, (_, i) => new Date(2026, 11, 31 + i));
+  const events = [
+    makeEvent({ id: 'r1', title: 'Weekly Trivia', dayOfWeek: 'Thu', frequency: 'Weekly', startTime: '7p', price: 'Free' }),
+    makeEvent({ id: 'o1', title: 'NYE Party', dayOfWeek: 'Thu', frequency: 'One-time', date: '2026-12-31', startTime: '9p', price: '20k COP' }),
+    makeEvent({ id: 'o2', title: 'Dated Show', dayOfWeek: 'Thu', frequency: '', date: '2026-12-31', startTime: '8p', price: 'Free' }),
+  ];
+  const indexed = indexEvents(events, rollingWeek, 'COP');
+  const run = (eventType: 'all' | 'recurring' | 'one-time') =>
+    filterAndCountEvents(indexed, 7, 100, CITIES['medellin-colombia'].priceConfig!, [], [], [], [], '', TIME_GROUPS, eventType);
+
+  it('detects one-time by frequency or date', () => {
+    assert.equal(isOneTimeEvent(events[0]), false);
+    assert.equal(isOneTimeEvent(events[1]), true);
+    assert.equal(isOneTimeEvent(events[2]), true);
+  });
+  it('filters all / recurring / one-time', () => {
+    assert.equal(run('all').allCount, 3);
+    assert.deepEqual(run('recurring').currentList.map((e) => e.title), ['Weekly Trivia']);
+    assert.deepEqual(run('one-time').currentList.map((e) => e.title).sort(), ['Dated Show', 'NYE Party']);
   });
 });

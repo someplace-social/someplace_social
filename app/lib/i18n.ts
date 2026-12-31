@@ -115,6 +115,10 @@ export interface UiStrings {
   categoryActivity: string;
   categoryTime: string;
   categoryArea: string;
+  eventTypeLabel: string;
+  eventTypeAll: string;
+  eventTypeRecurring: string;
+  eventTypeOneTime: string;
   selectAges: string;
   ages: string;
   selectActivities: string;
@@ -225,6 +229,10 @@ export const UI: Record<Lang, UiStrings> = {
     categoryActivity: 'Activity',
     categoryTime: 'Time',
     categoryArea: 'Area',
+    eventTypeLabel: 'Event type',
+    eventTypeAll: 'All',
+    eventTypeRecurring: 'Recurring',
+    eventTypeOneTime: 'One-time',
     selectAges: 'Select ages',
     ages: 'Ages',
     selectActivities: 'Select activities',
@@ -333,6 +341,10 @@ export const UI: Record<Lang, UiStrings> = {
     categoryActivity: 'Actividad',
     categoryTime: 'Hora',
     categoryArea: 'Zona',
+    eventTypeLabel: 'Tipo de evento',
+    eventTypeAll: 'Todos',
+    eventTypeRecurring: 'Recurrentes',
+    eventTypeOneTime: 'Únicos',
     selectAges: 'Seleccionar edades',
     ages: 'Edades',
     selectActivities: 'Seleccionar actividades',

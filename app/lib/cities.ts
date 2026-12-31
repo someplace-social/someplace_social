@@ -38,6 +38,9 @@ export type CityConfig = {
   // Page/data revalidate override in seconds. One-time-event pages set a
   // short window so same-day adds appear quickly; default is 8 hours.
   revalidateSeconds?: number;
+  // Prototype (2026-12-31): show All / Recurring / One-time filter.
+  // Only pages mixing one-time events set this; others unchanged.
+  showOneTimeFilter?: boolean;
 };
 
 export const DEFAULT_REVALIDATE_SECONDS = 28800;
@@ -143,6 +146,7 @@ export const CITIES: Record<string, CityConfig> = {
     spreadsheetId: MAIN_SPREADSHEET_ID,
     unlisted: true,
     revalidateSeconds: 900,
+    showOneTimeFilter: true,
     introTitle: 'Medellín (Custom) Community Listings',
     introDescription:
       'Custom page: regular community events plus one-time shows, DJ nights, and special events in Medellín, Colombia.',

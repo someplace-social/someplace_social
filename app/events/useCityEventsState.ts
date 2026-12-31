@@ -29,6 +29,7 @@ import {
   filterAndCountEvents,
   getEffectiveSelectedValues,
   indexEvents,
+  isOneTimeEvent,
 } from './event-filter';
 import { groupEventsForDirectory } from './event-helpers';
 import {
@@ -38,6 +39,7 @@ import {
   parseFilterQueryParams,
   reconcileFilterValues,
   type EventFilterState,
+  type EventTypeFilter,
   type FilterLandingPageSummary,
 } from './filter-url-utils';
 import { getEffectivePriceConfig } from './price-utils';
@@ -161,6 +163,17 @@ export function useCityEventsState(
   const [selectedAreas, setSelectedAreas] = useState<string[]>(() =>
     reconcileFilterValues(initialFilters?.areas || [], areas)
   );
+  const showOneTimeFilter = Boolean(city.showOneTimeFilter);
+  const [eventType, setEventTypeState] = useState<EventTypeFilter>(() =>
+    showOneTimeFilter ? initialFilters?.eventType ?? 'all' : 'all'
+  );
+  const eventTypeCounts = useMemo(() => {
+    let oneTime = 0;
+    allEvents.forEach((ev) => {
+      if (isOneTimeEvent(ev)) oneTime++;
+    });
+    return { all: allEvents.length, recurring: allEvents.length - oneTime, oneTime };
+  }, [allEvents]);
   const [openEventId, setOpenEventId] = useState<string | null>(null);
   const pendingScrollIdRef = useRef<string | null>(null);
   const handledInitialHashRef = useRef<string | null>(null);
@@ -299,6 +312,7 @@ export function useCityEventsState(
       );
       setSelectedAreas(reconcileFilterValues(effective.areas, areas));
       setSearchQueryState(effective.searchQuery);
+      setEventTypeState(showOneTimeFilter ? effective.eventType ?? 'all' : 'all');
       setSelectedMaxPrice(
         effective.maxPrice !== null
           ? { citySlug: city.slug, value: effective.maxPrice }
@@ -319,6 +333,7 @@ export function useCityEventsState(
     city.slug,
     defaultDayIdx,
     priceConfig,
+    showOneTimeFilter,
     timeOptionNames,
   ]);
 
@@ -338,6 +353,7 @@ export function useCityEventsState(
           : activeDayIdx === 0
           ? 'today'
           : null,
+      eventType,
     };
 
     if (
@@ -373,6 +389,7 @@ export function useCityEventsState(
     effectiveAges,
     effectiveAreas,
     effectiveTimes,
+    eventType,
     hasSelectedPriceCap,
     maxPrice,
     priceConfig,
@@ -461,6 +478,10 @@ export function useCityEventsState(
     userMutatedRef.current = true;
     setSelectedAreas([]);
   }, []);
+  const setEventType = useCallback((v: EventTypeFilter) => {
+    userMutatedRef.current = true;
+    setEventTypeState(v);
+  }, []);
 
   const { currentList, dayCounts, allCount } = useMemo(
     () =>
@@ -474,7 +495,8 @@ export function useCityEventsState(
         effectiveActivities,
         effectiveAreas,
         deferredSearchQuery,
-        TIME_GROUPS
+        TIME_GROUPS,
+        eventType
       ),
     [
       indexedEvents,
@@ -486,6 +508,7 @@ export function useCityEventsState(
       effectiveActivities,
       effectiveAreas,
       deferredSearchQuery,
+      eventType,
     ]
   );
 
@@ -545,7 +568,8 @@ export function useCityEventsState(
     effectiveAges.length > 0 ||
     effectiveTimes.length > 0 ||
     effectiveActivities.length > 0 ||
-    effectiveAreas.length > 0;
+    effectiveAreas.length > 0 ||
+    eventType !== 'all';
 
   const clearAllFilters = useCallback(() => {
     userMutatedRef.current = true;
@@ -555,6 +579,7 @@ export function useCityEventsState(
     setSelectedTimes([]);
     setSelectedActivities([]);
     setSelectedAreas([]);
+    setEventTypeState('all');
   }, []);
 
   const t = ui(lang);
@@ -613,6 +638,10 @@ export function useCityEventsState(
     clearAreas,
     hasActiveFilters,
     clearAllFilters,
+    showOneTimeFilter,
+    eventType,
+    setEventType,
+    eventTypeCounts,
     currentList,
     dayCounts,
     allCount,

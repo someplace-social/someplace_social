@@ -3,6 +3,16 @@ import type { CityPriceConfig } from '../lib/cities';
 import { parseHour } from './time-utils';
 import { isFreeOrDonation, parseEventPrice } from './price-utils';
 import { extractAnchorDate, isEventActiveOnDate } from './recurrence-utils';
+import type { EventTypeFilter } from './filter-url-utils';
+
+export type { EventTypeFilter };
+
+export function isOneTimeEvent(ev: Pick<Event, 'frequency' | 'date'>): boolean {
+  return (
+    (ev.frequency || '').trim().toLowerCase() === 'one-time' ||
+    Boolean((ev.date || '').trim())
+  );
+}
 
 export type IndexedEvent = Event & {
   parsedHour: number;
@@ -126,7 +136,8 @@ export function filterAndCountEvents(
   selectedActivities: string[],
   selectedAreas: string[],
   searchQuery: string,
-  timeGroups: { name: string; predicate: (h: number) => boolean }[]
+  timeGroups: { name: string; predicate: (h: number) => boolean }[],
+  eventType: EventTypeFilter = 'all'
 ): { currentList: IndexedEvent[]; dayCounts: number[]; allCount: number } {
   const dayCounts = [0, 0, 0, 0, 0, 0, 0, 0];
   const currentList: IndexedEvent[] = [];
@@ -146,6 +157,9 @@ export function filterAndCountEvents(
   let allCount = 0;
 
   for (const ev of indexedEvents) {
+    if (eventType !== 'all' && isOneTimeEvent(ev) !== (eventType === 'one-time')) {
+      continue;
+    }
     if (isPriceFiltered) {
       if (maxPrice === 0) {
         if (!ev.isFreeOrDonationPrice) continue;

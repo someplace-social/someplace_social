@@ -131,6 +131,10 @@ export default function CityEventsView({
               onClearAreas={state.clearAreas}
               hasActiveFilters={state.hasActiveFilters}
               onClearAllFilters={state.clearAllFilters}
+              showOneTimeFilter={state.showOneTimeFilter}
+              eventType={state.eventType}
+              onEventTypeChange={state.setEventType}
+              eventTypeCounts={state.eventTypeCounts}
             />
           </aside>
           <EventListSection

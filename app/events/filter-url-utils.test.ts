@@ -228,3 +228,17 @@ describe('filter URL serialization and Page Descriptions spec parsing', () => {
     assert.equal(hasAnySearchParams(new URLSearchParams('activity=Trivia')), true);
   });
 });
+
+describe('event type URL param', () => {
+  it('parses and builds type=one-time / recurring, omits all', () => {
+    assert.equal(parseFilterQueryParams(new URLSearchParams('type=one-time')).eventType, 'one-time');
+    assert.equal(parseFilterQueryParams(new URLSearchParams('type=recurring')).eventType, 'recurring');
+    assert.equal(parseFilterQueryParams(new URLSearchParams('type=bogus')).eventType, 'all');
+    const base = parseFilterQueryParams(new URLSearchParams('type=one-time'));
+    assert.equal(buildFilterSearchParams(base, DEFAULT_USD_PRICE_CONFIG).get('type'), 'one-time');
+    assert.equal(
+      buildFilterSearchParams({ ...base, eventType: 'all' }, DEFAULT_USD_PRICE_CONFIG).get('type'),
+      null
+    );
+  });
+});

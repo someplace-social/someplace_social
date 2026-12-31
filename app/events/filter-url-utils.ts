@@ -1,5 +1,7 @@
 import type { CityPriceConfig } from '../lib/cities';
 
+export type EventTypeFilter = 'all' | 'recurring' | 'one-time';
+
 export type EventFilterState = {
   ages: string[];
   activities: string[];
@@ -8,6 +10,7 @@ export type EventFilterState = {
   maxPrice: number | null;
   searchQuery: string;
   tab: 'all' | 'today' | null;
+  eventType?: EventTypeFilter;
 };
 
 export type FilterLandingPageSummary = {
@@ -30,6 +33,7 @@ export function createEmptyFilterState(): EventFilterState {
     maxPrice: null,
     searchQuery: '',
     tab: null,
+    eventType: 'all',
   };
 }
 
@@ -136,6 +140,11 @@ export function parseFilterQueryParams(
     state.tab = rawTab;
   }
 
+  const rawType = getFirstParam(rawParams, 'type').trim().toLowerCase();
+  if (rawType === 'one-time' || rawType === 'recurring') {
+    state.eventType = rawType;
+  }
+
   return state;
 }
 
@@ -209,6 +218,10 @@ export function mergeFilterStates(
     maxPrice: overrides.maxPrice !== null ? overrides.maxPrice : base.maxPrice,
     searchQuery: overrides.searchQuery || base.searchQuery,
     tab: overrides.tab ?? base.tab,
+    eventType:
+      overrides.eventType && overrides.eventType !== 'all'
+        ? overrides.eventType
+        : base.eventType ?? 'all',
   };
 }
 
@@ -314,6 +327,14 @@ export function buildFilterSearchParams(
 
   if (state.searchQuery.trim() && !(omit && omit.searchQuery === state.searchQuery.trim())) {
     params.set('q', state.searchQuery.trim());
+  }
+
+  if (
+    state.eventType &&
+    state.eventType !== 'all' &&
+    !(omit && omit.eventType === state.eventType)
+  ) {
+    params.set('type', state.eventType);
   }
 
   const defaultTab = options?.defaultTab ?? 'today';
