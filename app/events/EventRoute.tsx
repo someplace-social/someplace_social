@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import {
   SITE_URL,
   getCityBySlug,
+  getCityRevalidateSeconds,
   getCityTimeZone,
 } from '../lib/cities';
 import {
@@ -69,7 +70,7 @@ export async function eventRouteMetadata(
 
   const [pageDescriptions, events] = await Promise.all([
     getPageDescriptionsForCity(city, 28800, lang),
-    getEvents(city, 28800),
+    getEvents(city, getCityRevalidateSeconds(city)),
   ]);
 
   const landingPage = matchPageDescriptionBySlug(pageDescriptions, eventSlug);
@@ -157,7 +158,7 @@ export async function EventRoutePage({
 
   const [pageDescriptions, events] = await Promise.all([
     getPageDescriptionsForCity(city, 28800, lang),
-    getEvents(city, 28800),
+    getEvents(city, getCityRevalidateSeconds(city)),
   ]);
 
   const t = ui(lang);

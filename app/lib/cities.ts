@@ -35,7 +35,16 @@ export type CityConfig = {
   // use it to layer one-time events over a live recurring tab).
   mergeSheetTab?: string;
   mergeSheetGid?: string;
+  // Page/data revalidate override in seconds. One-time-event pages set a
+  // short window so same-day adds appear quickly; default is 8 hours.
+  revalidateSeconds?: number;
 };
+
+export const DEFAULT_REVALIDATE_SECONDS = 28800;
+
+export function getCityRevalidateSeconds(city?: CityConfig): number {
+  return city?.revalidateSeconds ?? DEFAULT_REVALIDATE_SECONDS;
+}
 
 export const SITE_URL = 'https://www.someplacesocial.org';
 export const MAIN_SPREADSHEET_ID = '1dI6cIB28uxBDz9Vq6B4H9l2N2iu1ayTBkPDCkiWsHsU';
@@ -133,6 +142,7 @@ export const CITIES: Record<string, CityConfig> = {
     mergeSheetGid: '0',
     spreadsheetId: MAIN_SPREADSHEET_ID,
     unlisted: true,
+    revalidateSeconds: 900,
     introTitle: 'Medellín (Custom) Community Listings',
     introDescription:
       'Custom page: regular community events plus one-time shows, DJ nights, and special events in Medellín, Colombia.',

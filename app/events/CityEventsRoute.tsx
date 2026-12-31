@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import {
   SITE_URL,
   getCityBySlug,
+  getCityRevalidateSeconds,
 } from '../lib/cities';
 import {
   type Lang,
@@ -117,7 +118,7 @@ export async function CityEventsRoutePage({
   }
 
   const [events, { mainCopy, landingPages }] = await Promise.all([
-    getEvents(city, 28800),
+    getEvents(city, getCityRevalidateSeconds(city)),
     getCityPageDescriptions(city, 28800, lang),
   ]);
   const lastUpdated = getLastUpdatedFromEvents(events, lang);

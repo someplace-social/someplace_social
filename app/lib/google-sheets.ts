@@ -325,7 +325,7 @@ try {
       }
       return events;
     },
-    ['events', cityConfig.slug, cityConfig.sheetTab, targetId],
+    ['events', cityConfig.slug, cityConfig.sheetTab, targetId, String(revalidateSeconds)],
     { revalidate: revalidateSeconds }
   )();
 } catch {
