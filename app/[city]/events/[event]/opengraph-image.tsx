@@ -9,7 +9,7 @@ import { buildScheduleLine } from '../../../events/event-helpers';
 import { isFreePrice } from '../../../events/price-utils';
 import { resolveEventBySlug } from '../../../events/slug-utils';
 
-export const revalidate = 28800;
+export const revalidate = 604800;
 export const size = {
   width: 1200,
   height: 630,
