@@ -1,0 +1,47 @@
+.hero {
+  border: 2px solid var(--accent);
+  border-radius: 18px;
+  background: var(--card);
+  padding: 26px 28px;
+}
+.heroTitle {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.heroHeart {
+  color: var(--accent);
+}
+.heroText {
+  font-size: 16px;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+.heroNote {
+  font-size: 13.5px;
+  margin: 0;
+  color: var(--muted);
+}
+.cityLabel {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 14px 2px 6px;
+}
+.cityLabel:first-child {
+  margin-top: 0;
+}
+@media (max-width: 899px) {
+  .hero {
+    padding: 20px;
+  }
+  .heroTitle {
+    font-size: 32px;
+  }
+}

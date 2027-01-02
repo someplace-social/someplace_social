@@ -7,6 +7,7 @@ import { getEventDisplayDetails } from '../event-helpers';
 import { getEventPath } from '../slug-utils';
 import { formatTimeRange } from '../time-utils';
 import EventActions from './EventActions';
+import HeartButton from './HeartButton';
 import EventFacts from './EventFacts';
 import { ChevronDownIcon, PinIcon } from './EventIcons';
 import EventMeta from './EventMeta';
@@ -184,6 +185,12 @@ function EventCard({
             className={styles.meta}
           />
         </div>
+        <HeartButton
+          citySlug={city.slug}
+          eventId={event.id}
+          eventTitle={event.title}
+          lang={lang}
+        />
         <button
           type="button"
           className={styles.chev}

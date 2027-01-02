@@ -15,6 +15,7 @@ import {
 import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
 import EventActions from '../../../events/components/EventActions';
+import HeartButton from '../../../events/components/HeartButton';
 import EventFacts from '../../../events/components/EventFacts';
 import EventMeta from '../../../events/components/EventMeta';
 import InlineExternalLink from '../../../events/components/InlineExternalLink';
@@ -71,7 +72,16 @@ export default function EventDetailView({
         <article className={styles.card}>
           <div className={styles.head}>
             <p className={styles.eyebrow}>{eyebrowText}</p>
-            <h1 className={styles.title}>{event.title}</h1>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <h1 className={styles.title} style={{ flex: 1 }}>{event.title}</h1>
+              <HeartButton
+                citySlug={city.slug}
+                eventId={event.id}
+                eventTitle={event.title}
+                lang={lang}
+                large
+              />
+            </div>
             {(scheduleSummary || initialNextLabel) && (
               <div className={styles.scheduleRow}>
                 {scheduleSummary && (

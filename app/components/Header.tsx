@@ -57,6 +57,8 @@ export default function Header({ city, lang = 'en' }: HeaderProps) {
   const eventsHref = city ? localizeHref(`/${city.slug}/events`, lang) : '';
   const aboutHref = city ? `/${city.slug}/about` : '/about';
   const contactHref = city ? `/${city.slug}/contact` : '/contact';
+  const likedHref = lang === 'es' ? '/es/liked' : '/liked';
+  const isLikedActive = Boolean(pathname && (pathname === '/liked' || pathname === '/es/liked'));
 
   const showLangToggle = Boolean(city && cityHasSpanish(city));
   const langToggleHref = !city
@@ -128,6 +130,15 @@ export default function Header({ city, lang = 'en' }: HeaderProps) {
               }`}
             >
               {t.navContact}
+            </Link>
+            <Link
+              href={likedHref}
+              className={`${styles.navLink} ${
+                isLikedActive ? styles.navLinkActive : ''
+              }`}
+            >
+              <span aria-hidden="true" style={{ color: 'var(--accent)' }}>♥</span>{' '}
+              {t.navLiked}
             </Link>
             {showLangToggle && (
               <Link href={langToggleHref} className={styles.navLink}>
@@ -231,6 +242,16 @@ export default function Header({ city, lang = 'en' }: HeaderProps) {
                 onClick={() => setMobileDrawerOpen(false)}
               >
                 {t.navContact}
+              </Link>
+              <Link
+                href={likedHref}
+                className={`${styles.drawerNavLink} ${
+                  isLikedActive ? styles.drawerNavLinkActive : ''
+                }`}
+                onClick={() => setMobileDrawerOpen(false)}
+              >
+                <span aria-hidden="true" style={{ color: 'var(--accent)' }}>♥</span>{' '}
+                {t.navLiked}
               </Link>
               {showLangToggle && (
                 <Link

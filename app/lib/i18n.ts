@@ -119,6 +119,17 @@ export interface UiStrings {
   eventTypeAll: string;
   eventTypeRecurring: string;
   eventTypeOneTime: string;
+  navLiked: string;
+  likeLabel: string;
+  likedLabel: string;
+  likeEvent: (title: string) => string;
+  unlikeEvent: (title: string) => string;
+  likedHeading: string;
+  likedSubheading: string;
+  likedEmptyTitle: string;
+  likedEmptyText: string;
+  likedEmptyDay: string;
+  likedStorageNote: string;
   selectAges: string;
   ages: string;
   selectActivities: string;
@@ -233,6 +244,17 @@ export const UI: Record<Lang, UiStrings> = {
     eventTypeAll: 'All',
     eventTypeRecurring: 'Recurring',
     eventTypeOneTime: 'One-time',
+    navLiked: 'Liked',
+    likeLabel: 'Like',
+    likedLabel: 'Liked',
+    likeEvent: (title) => `Like ${title}`,
+    unlikeEvent: (title) => `Remove ${title} from liked events`,
+    likedHeading: 'Liked events',
+    likedSubheading: 'Only events you liked, from every city.',
+    likedEmptyTitle: 'No liked events yet',
+    likedEmptyText: 'Tap the heart on any event and it will show up here.',
+    likedEmptyDay: 'No liked events this day.',
+    likedStorageNote: 'Saved on this device only. Clearing your browser history or site data removes them.',
     selectAges: 'Select ages',
     ages: 'Ages',
     selectActivities: 'Select activities',
@@ -345,6 +367,17 @@ export const UI: Record<Lang, UiStrings> = {
     eventTypeAll: 'Todos',
     eventTypeRecurring: 'Recurrentes',
     eventTypeOneTime: 'Únicos',
+    navLiked: 'Favoritos',
+    likeLabel: 'Me gusta',
+    likedLabel: 'Favorito',
+    likeEvent: (title) => `Marcar ${title} como favorito`,
+    unlikeEvent: (title) => `Quitar ${title} de favoritos`,
+    likedHeading: 'Eventos favoritos',
+    likedSubheading: 'Solo los eventos que marcaste, de todas las ciudades.',
+    likedEmptyTitle: 'Aún no tienes favoritos',
+    likedEmptyText: 'Toca el corazón en cualquier evento y aparecerá aquí.',
+    likedEmptyDay: 'No tienes eventos favoritos este día.',
+    likedStorageNote: 'Guardado solo en este dispositivo. Si borras el historial o los datos del sitio, se eliminan.',
     selectAges: 'Seleccionar edades',
     ages: 'Edades',
     selectActivities: 'Seleccionar actividades',
